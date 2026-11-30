@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 import re
 import subprocess
 import tempfile
@@ -89,6 +90,17 @@ def sync():
                 "commit", "-qm", "운영에 공개된 세금 FAQ 검색 목록 갱신")
             git(repo, "-c", "credential.helper=", "-c", "credential.helper=!/opt/homebrew/bin/gh auth git-credential",
                 "push", "origin", "HEAD:refs/heads/main")
+        else:
+            if get("/" + SITEMAP, {"release": head}) == target:
+                print(f"공개 FAQ {len(paths)}개 반영 확인 {head}", flush=True)
+                return
+            # A previous push may have succeeded while its Pages build failed.
+            if git(repo, "ls-remote", "origin", "refs/heads/main").decode().split()[0] != head:
+                raise RuntimeError("다른 배포가 시작되어 다음 회차에 다시 확인합니다")
+            builds = "repos/h6nwt5tv4m-byte/finance-fixer/pages/builds"
+            latest = json.loads(subprocess.check_output(["gh", "api", builds + "/latest"]))
+            if latest.get("status") not in ("queued", "building"):
+                subprocess.run(["gh", "api", "-X", "POST", builds], check=True, stdout=subprocess.DEVNULL)
         release = git(repo, "rev-parse", "HEAD").decode().strip()
         for attempt in range(25):
             if get("/" + SITEMAP, {"release": release, "check": attempt}) == target:
