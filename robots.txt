@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://finance-fixer.net/sitemap.xml
+Sitemap: https://finance-fixer.net/faq/sitemap.xml
+Sitemap: https://finance-fixer.net/accounting-firms/sitemap.xml

@@ -16,6 +16,7 @@ import openpyxl
 import requests
 
 import aggregate
+import details
 import filings
 import pension
 import workbook
@@ -133,6 +134,8 @@ def build(site, cache, key):
                 shutil.copyfile(stage/name, target)
         for file in stage.iterdir():
             file.replace(site/file.name)
+    details.write_details(site, rows, releases[0]["month"], releases[-1]["month"],
+                         {f.code: f.monthly.keys() for f in entities if f.code})
     print(f"{releases[0]['month']} ~ {releases[-1]['month']}, {len(rows)}곳, 버전 {digest}",flush=True)
 
 

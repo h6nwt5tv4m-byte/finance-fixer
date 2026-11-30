@@ -39,6 +39,15 @@
     filing.textContent = firm.name;
     filing.setAttribute('aria-label', firm.name + ' DART 사업보고서');
     heading.append(filing);
+    if (/^[0-9]{8}$/.test(firm.code)) {
+      const link = document.createElement('a');
+      link.href = 'firm/' + firm.code + '.html';
+      link.textContent = '상세 보기';
+      link.setAttribute('aria-label', firm.name + ' 매출·가입 변동 상세 보기');
+      const line = document.createElement('small');
+      line.append(link);
+      heading.append(line);
+    }
     row.append(heading);
     const revenue = cell(row, '매출 (억원)', decimal.format(firm.revenue / 100000000));
     detail(revenue, firm.start + ' ~ ' + firm.end);

@@ -1,5 +1,6 @@
 """Daily publisher for the existing GitHub Pages site. Run from the dedicated mini."""
 import fcntl
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
 import json
@@ -31,27 +32,62 @@ def publication_files(site):
     return FILES + [snapshot + name for name in ("firms.json","accounting-firms.xlsx")]
 
 
+def detail_files(site):
+    records = json.loads((site / "accounting-firms/firms.json").read_text())
+    codes = [row["code"] for row in records]
+    if not codes or len(set(codes)) != len(codes) or any(not re.fullmatch(r"[0-9]{8}", s) for s in codes):
+        raise ValueError("법인 상세 목록의 코드 확인 필요")
+    paths = {f"accounting-firms/firm/{code}.html" for code in codes}
+    paths.add("accounting-firms/firm/index.html")
+    directory = site / "accounting-firms/firm"
+    if paths != {p.relative_to(site).as_posix() for p in directory.glob("*.html")}:
+        raise ValueError("공개 JSON과 법인 상세 파일 목록 불일치")
+    return paths
+
+
 class PublicationMismatch(RuntimeError):
     pass
 
 
 def verify_publication(site):
+    inventory = STATE / "verified-details.json"
+    current = detail_files(site)
+    previous = set(json.loads(inventory.read_text())) if inventory.exists() else set()
+    removed = previous - current
+    if any(not re.fullmatch(r"accounting-firms/firm/[0-9]{8}\.html", name) for name in removed):
+        raise ValueError("기존 상세 주소 기록 확인 필요")
     expected = {}
-    for name in [*publication_files(site), "accounting-firms/firms.js"]:
+    for name in [*publication_files(site), "accounting-firms/firms.js", "accounting-firms/firms.css",
+                 "accounting-firms/sitemap.xml", *sorted(current)]:
         file = site / name
         route = file.relative_to(site / "accounting-firms").as_posix()
-        expected["" if route == "index.html" else route] = hashlib.sha256(file.read_bytes()).digest()
+        expected[route.removesuffix("index.html") if route.endswith("/index.html") or route == "index.html" else route] = hashlib.sha256(file.read_bytes()).digest()
+    for name in removed:
+        expected[name.removeprefix("accounting-firms/")] = None
+
+    def matches(item):
+        path, sha = item
+        params = {"release": sha.hex()[:16] if sha else "removed", "check": attempt}
+        for retry in range(2):
+            try:
+                response = requests.get(BASE_URL + path, params=params, timeout=(10, 25))
+                if retry == 0 and (response.status_code == 429 or response.status_code >= 500):
+                    continue
+                if sha is None:
+                    return response.status_code in (404, 410)
+                return response.ok and hashlib.sha256(response.content).digest() == sha
+            except requests.RequestException:
+                if retry:
+                    return False
+
     for attempt in range(20):
-        try:
-            matches = []
-            for path, sha in expected.items():
-                response = requests.get(BASE_URL+path, params={"release":sha.hex()[:16],"check":attempt},
-                                        timeout=(10,25))
-                matches.append(response.ok and hashlib.sha256(response.content).digest() == sha)
-            if all(matches):
-                return
-        except requests.RequestException:
-            pass
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            complete = all(pool.map(matches, expected.items()))
+        if complete:
+            pending = inventory.with_suffix(".tmp")
+            pending.write_text(json.dumps(sorted(current)))
+            pending.replace(inventory)
+            return
         if attempt < 19:
             time.sleep(10)
     raise PublicationMismatch("운영 HTML·표·엑셀 버전 불일치")
@@ -106,7 +142,7 @@ def update():
             cmd = [sys.executable,str(checkout/"scripts/firm_refresh/build.py"),
                    "--site",str(checkout/"accounting-firms"),"--cache",str(STATE/"cache")]
             subprocess.run(cmd,env=env,check=True)
-            git(checkout,"add","--",*publication_files(checkout))
+            git(checkout,"add","--",*publication_files(checkout),"accounting-firms/firm","accounting-firms/sitemap.xml")
             changed = git(checkout,"diff","--cached","--name-only")
             if changed:
                 git(checkout,"-c","user.name=재무해결사 자료 갱신","-c","user.email=accounting-firms@users.noreply.github.com",

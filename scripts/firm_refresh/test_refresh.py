@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import aggregate
 import build
+import details
 import filings
 import pension
 import workbook
@@ -20,6 +21,30 @@ class Response:
 
 
 class RefreshTests(unittest.TestCase):
+    def test_search_pages_follow_the_latest_public_records(self):
+        from xml.etree import ElementTree as ET
+
+        row = dict(code="00001234", receipt="20261111000001", name="가 & 나 회계법인",
+                   start="2025-04-01", end="2026-03-31", revenue=50000000,
+                   months=8, personMonths=329, gained=0, lost=3)
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            missing = dict(row, code="00001235", name="다 회계법인", months=0, personMonths=0)
+            observed = {row["code"]: [f"2026-{n:02d}" for n in range(1, 9)], missing["code"]: []}
+            details.write_details(site, [row, missing], "2025-11", "2026-10", observed)
+            page = (site / "firm/00001234.html").read_text()
+            self.assertIn("가 &amp; 나 회계법인", page)
+            self.assertIn("실제 관측월 2026-01, 2026-02", page)
+            self.assertIn("41.1명", page)
+            self.assertIn("0건", page)
+            self.assertIn("2025-11 ~ 2026-10", page)
+            self.assertIn("미관측", (site / "firm/00001235.html").read_text())
+            details.write_details(site, [dict(row, name="새 이름")], "2025-12", "2026-11", observed)
+            self.assertFalse((site / "firm/00001235.html").exists())
+            self.assertIn("새 이름", (site / "firm/00001234.html").read_text())
+            locs = {e.text for e in ET.parse(site / "sitemap.xml").findall("{*}url/{*}loc")}
+            self.assertEqual(locs, {details.BASE, details.BASE + "00001234.html"})
+
     def test_recent_amendment_to_older_year_cannot_replace_new_year(self):
         reports = [("2026.03","20260630000001"),("2025.03","20261127000001"),("2026.03","20261125000001")]
         entries = [dict(corp_code="12345678",corp_name="가회계법인",rm="",rcept_no=r,
