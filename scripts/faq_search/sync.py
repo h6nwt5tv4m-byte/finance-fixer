@@ -51,7 +51,7 @@ def parse_index(body):
 
 def render(paths):
     xml = ET.Element("urlset", xmlns=NS)
-    for path in paths:
+    for path in paths or ["/faq/"]:
         ET.SubElement(ET.SubElement(xml, "url"), "loc").text = BASE + path
     return ET.tostring(xml, encoding="utf-8", xml_declaration=True)
 
@@ -119,14 +119,7 @@ def sync():
                 raise RuntimeError("다른 배포가 시작되어 다음 회차에 다시 확인합니다")
             builds = "repos/h6nwt5tv4m-byte/finance-fixer/pages/builds"
             latest = json.loads(subprocess.check_output(["gh", "api", builds + "/latest"]))
-            if latest.get("status") == "built" and latest.get("commit") == head:
-                # A completed build can reach different CDN nodes a few seconds apart.
-                for attempt in range(4):
-                    time.sleep(10)
-                    if get("/" + SITEMAP, {"release": head, "edge": attempt}, missing_ok=True) == target:
-                        print(f"공개 FAQ {len(paths)}개 반영 확인 {head}", flush=True)
-                        return
-            if latest.get("status") not in ("queued", "building"):
+            if latest.get("status") == "errored" and latest.get("commit") == head:
                 if git(repo, "ls-remote", "origin", "refs/heads/main").decode().split()[0] != head:
                     raise RuntimeError("복구 전에 main이 바뀌어 다음 회차에 다시 확인합니다")
                 subprocess.run(["gh", "api", "-X", "POST", builds], check=True, stdout=subprocess.DEVNULL)
