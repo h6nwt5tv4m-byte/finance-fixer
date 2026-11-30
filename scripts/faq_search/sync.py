@@ -22,18 +22,30 @@ class Articles(HTMLParser):
     def __init__(self):
         super().__init__()
         self.paths = []
+        self.in_list = False
+        self.finished = False
 
     def handle_starttag(self, tag, attrs):
-        href = dict(attrs).get("href", "")
-        if tag == "a" and re.fullmatch(r"/faq/[a-z0-9_-]+\.html", href) and href != "/faq/index.html":
+        attrs = dict(attrs)
+        if tag == "ul" and attrs.get("id") == "list":
+            self.in_list = True
+        if self.in_list and tag == "a":
+            href = attrs.get("href", "")
+            if not re.fullmatch(r"/faq/[\w.-]+\.html", href) or href == "/faq/index.html":
+                raise ValueError("공개 목록의 FAQ 주소 형식 확인 필요")
             self.paths.append(href)
+
+    def handle_endtag(self, tag):
+        if self.in_list and tag == "ul":
+            self.in_list = False
+            self.finished = True
 
 
 def parse_index(body):
     links = Articles()
     links.feed(body.decode("utf-8"))
-    if not links.paths or len(set(links.paths)) != len(links.paths):
-        raise ValueError("공개 FAQ 목록이 비었거나 주소가 중복됩니다")
+    if not links.finished or len(set(links.paths)) != len(links.paths):
+        raise ValueError("공개 FAQ 목록을 확인할 수 없거나 주소가 중복됩니다")
     return sorted(links.paths)
 
 
@@ -44,10 +56,12 @@ def render(paths):
     return ET.tostring(xml, encoding="utf-8", xml_declaration=True)
 
 
-def get(path, params=None):
-    response = requests.get(BASE + path, params=params, timeout=(10, 25))
+def get(path, params=None, *, method="GET", missing_ok=False):
+    response = requests.request(method, BASE + path, params=params, timeout=(10, 25), allow_redirects=False)
+    if missing_ok and response.status_code in (404, 410):
+        return None
     response.raise_for_status()
-    if response.url.split("?", 1)[0] != BASE + path:
+    if response.status_code != 200:
         raise ValueError("공개 주소가 리디렉션되었습니다: " + path)
     return response.content
 
@@ -58,9 +72,15 @@ def git(repo, *args):
 
 def sync():
     index = get("/faq/")
-    paths = parse_index(index)
+    listed = parse_index(index)
+    def published(path):
+        if get(path, method="HEAD", missing_ok=True) is not None:
+            return True
+        return get(path, {"verify": "missing"}, missing_ok=True) is not None
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        paths = [path for path, ok in zip(listed, pool.map(published, listed)) if ok]
     target = render(paths)
-    if get("/" + SITEMAP) == target:
+    if get("/" + SITEMAP, missing_ok=True) == target:
         print(f"공개 FAQ {len(paths)}개와 사이트맵 일치", flush=True)
         return
     with tempfile.TemporaryDirectory() as tmp:
@@ -91,7 +111,7 @@ def sync():
             git(repo, "-c", "credential.helper=", "-c", "credential.helper=!/opt/homebrew/bin/gh auth git-credential",
                 "push", "origin", "HEAD:refs/heads/main")
         else:
-            if get("/" + SITEMAP, {"release": head}) == target:
+            if get("/" + SITEMAP, {"release": head}, missing_ok=True) == target:
                 print(f"공개 FAQ {len(paths)}개 반영 확인 {head}", flush=True)
                 return
             # A previous push may have succeeded while its Pages build failed.
@@ -99,11 +119,18 @@ def sync():
                 raise RuntimeError("다른 배포가 시작되어 다음 회차에 다시 확인합니다")
             builds = "repos/h6nwt5tv4m-byte/finance-fixer/pages/builds"
             latest = json.loads(subprocess.check_output(["gh", "api", builds + "/latest"]))
+            if latest.get("status") == "built" and latest.get("commit") == head:
+                # A completed build can reach different CDN nodes a few seconds apart.
+                for attempt in range(4):
+                    time.sleep(10)
+                    if get("/" + SITEMAP, {"release": head, "edge": attempt}, missing_ok=True) == target:
+                        print(f"공개 FAQ {len(paths)}개 반영 확인 {head}", flush=True)
+                        return
             if latest.get("status") not in ("queued", "building"):
                 subprocess.run(["gh", "api", "-X", "POST", builds], check=True, stdout=subprocess.DEVNULL)
         release = git(repo, "rev-parse", "HEAD").decode().strip()
         for attempt in range(25):
-            if get("/" + SITEMAP, {"release": release, "check": attempt}) == target:
+            if get("/" + SITEMAP, {"release": release, "check": attempt}, missing_ok=True) == target:
                 print(f"공개 FAQ {len(paths)}개 반영 확인 {release}", flush=True)
                 return
             if attempt < 24:
