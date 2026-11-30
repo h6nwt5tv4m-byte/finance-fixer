@@ -127,6 +127,8 @@ def sync():
                         print(f"공개 FAQ {len(paths)}개 반영 확인 {head}", flush=True)
                         return
             if latest.get("status") not in ("queued", "building"):
+                if git(repo, "ls-remote", "origin", "refs/heads/main").decode().split()[0] != head:
+                    raise RuntimeError("복구 전에 main이 바뀌어 다음 회차에 다시 확인합니다")
                 subprocess.run(["gh", "api", "-X", "POST", builds], check=True, stdout=subprocess.DEVNULL)
         release = git(repo, "rev-parse", "HEAD").decode().strip()
         for attempt in range(25):
