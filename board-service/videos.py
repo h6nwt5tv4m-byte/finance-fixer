@@ -2,6 +2,7 @@
 from contextlib import closing
 import json
 import math
+import re
 import sqlite3
 import subprocess
 from tempfile import TemporaryDirectory
@@ -15,30 +16,57 @@ VIDEO_STORAGE = 256 * 1024**2
 CHUNK = 256 * 1024
 
 
+def complete_boxes(data):
+    """A regular box declares its full extent; a zero size extends to EOF."""
+    offset = 0
+    while offset < len(data):
+        header = 8
+        if offset + header > len(data):
+            return False
+        size = int.from_bytes(data[offset:offset + 4], "big")
+        if size == 0:
+            return True
+        if size == 1:
+            header = 16
+            size = int.from_bytes(data[offset + 8:offset + header], "big")
+        if size < header or size > len(data) - offset:
+            return False
+        offset += size
+    return True
+
+
 def read_mp4(stream):
     data = stream.read(MAX_VIDEO + 1)
     if len(data) > MAX_VIDEO:
         raise ValueError("동영상은 32MB까지 올릴 수 있습니다.")
     invalid = "H.264 영상과 AAC 소리를 담은 MP4를 선택해 주세요. 무음 영상도 올릴 수 있습니다."
-    if len(data) < 16 or data[4:8] != b"ftyp" or data[8:12] == b"qt  ":
+    if len(data) < 16 or data[4:8] != b"ftyp" or data[8:12] == b"qt  " or not complete_boxes(data):
         raise ValueError(invalid)
     with TemporaryDirectory() as folder:
         path = Path(folder) / "upload.mp4"
         path.write_bytes(data)
         try:
             result = subprocess.run([
-                "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov",
-                "-show_entries", "format=duration:stream=codec_type,codec_name,pix_fmt:stream_disposition=attached_pic",
+                "ffprobe", "-v", "error", "-protocol_whitelist", "file", "-f", "mov", "-ignore_editlist", "1", "-count_packets",
+                "-show_entries", "format=duration:stream=codec_type,codec_name,pix_fmt,nb_read_packets,nb_frames:stream_disposition=attached_pic",
                 "-of", "json", str(path)
             ], capture_output=True, check=True, timeout=8)
             info = json.loads(result.stdout)
             duration = float(info.get("format", {}).get("duration", "0"))
         except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             raise ValueError(invalid) from exc
-    videos = [s for s in info.get("streams", []) if s.get("codec_type") == "video"]
+    videos = [s for s in info.get("streams", [])
+              if s.get("codec_type") == "video" and not s.get("disposition", {}).get("attached_pic")]
     sound = [s for s in info.get("streams", []) if s.get("codec_type") == "audio"]
+    if result.stderr:
+        raise ValueError(invalid)
+    for media in videos + sound:
+        packets = media.get("nb_read_packets", "0")
+        frames = media.get("nb_frames", "0")
+        if not packets.isdecimal() or int(packets) == 0 or (frames.isdecimal() and int(frames) > int(packets)):
+            raise ValueError(invalid)
     if (not math.isfinite(duration) or duration <= 0 or len(videos) != 1
-            or videos[0].get("codec_name") != "h264" or videos[0].get("disposition", {}).get("attached_pic")
+            or videos[0].get("codec_name") != "h264"
             or videos[0].get("pix_fmt") not in {"yuv420p", "yuvj420p"}
             or any(s.get("codec_name") != "aac" for s in sound)):
         raise ValueError(invalid)
@@ -61,6 +89,8 @@ def video_response(db, database, pid):
     start, stop, status = 0, size, 200
     headers = {"Accept-Ranges": "bytes"}
     if request.method == "GET" and "Range" in request.headers and "If-Range" not in request.headers:
+        if re.fullmatch(r"bytes\s*=\s*-0+", request.headers["Range"].strip(), re.IGNORECASE):
+            raise RequestedRangeNotSatisfiable(length=size)
         ranges = request.range
         bounds = ranges.range_for_length(size) if ranges else None
         if ranges and ranges.units == "bytes" and len(ranges.ranges) == 1 and ranges.ranges[0][0] <= -size:

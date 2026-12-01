@@ -801,8 +801,9 @@ class BoardTest(unittest.TestCase):
             part = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
             self.assertEqual((part.status_code, part.data), (206, expected))
             self.assertIn("no-store", part.headers["Cache-Control"])
-        bad = self.guest.get(video, base_url=ORIGIN, headers={"Range": "bytes=999999-"})
-        self.assertEqual((bad.status_code, bad.headers["Content-Range"]), (416, f"bytes */{len(data)}"))
+        for header in ("bytes=999999-", "bytes=-0"):
+            bad = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
+            self.assertEqual((bad.status_code, bad.headers["Content-Range"]), (416, f"bytes */{len(data)}"))
         target = Path(self.tmp.name) / "backups"
         backup(self.path, target)
         with closing(sqlite3.connect(next(target.glob("*.sqlite")))) as snapshot:
@@ -826,7 +827,7 @@ class BoardTest(unittest.TestCase):
         def send(files):
             return self.send(admin, "/write", dict(title="용량 시험", body="검증", visibility="public",
                 video=[(io.BytesIO(content), "video.mp4") for content in files]))
-        for content in ([b"not an MP4"], [data, data]):
+        for content in ([b"not an MP4"], [data[:-111]], [data[:-1]], [data, data]):
             self.assertEqual(send(content).status_code, 400)
         with patch("videos.VIDEO_STORAGE", len(data)-1):
             self.assertEqual(send([data]).status_code, 400)
