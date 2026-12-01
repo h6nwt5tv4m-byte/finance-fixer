@@ -1,9 +1,10 @@
 #!/usr/bin/python3
 """Send one sanitized hj snapshot, encrypted for the independent recovery workstation."""
 from contextlib import closing
-from datetime import date
+from datetime import date, datetime, timezone
 import fcntl
 import hashlib
+import json
 from pathlib import Path
 import shutil
 import sqlite3
@@ -37,10 +38,28 @@ def validate(path, identity):
                     raise ValueError("consultations are not gated for restore")
 
 
+def escrow_check():
+    subprocess.run(["/usr/bin/sha256sum", "--check", "--status", CONFIG / "escrow.sha256"], check=True)
+
+
+def manifest():
+    today = datetime.now(timezone.utc).date().isoformat()
+    with (SNAPSHOTS / ".snapshot.lock").open("rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        paths = sorted(p for p in SNAPSHOTS.glob("????-??-??.sqlite")
+                       if p.stem <= today and not p.is_symlink() and p.is_file())[-7:]
+        result = {}
+        for path in paths:
+            if date.fromisoformat(path.stem).isoformat() != path.stem:
+                raise ValueError("unexpected source date")
+            with path.open("rb") as data:
+                result[path.stem] = hashlib.file_digest(data, "sha256").hexdigest()
+        return result
+
+
 def export(day, output):
     if date.fromisoformat(day).isoformat() != day:
         raise ValueError("expected ISO date")
-    subprocess.run(["/usr/bin/sha256sum", "--check", "--status", CONFIG / "escrow.sha256"], check=True)
     with (SNAPSHOTS / ".snapshot.lock").open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_SH)
         path = SNAPSHOTS / (day + ".sqlite")
@@ -51,7 +70,7 @@ def export(day, output):
             with zipfile.ZipFile(output, "w") as archive:
                 archive.comment = digest.encode("ascii")
                 with archive.open(day + ".sqlite.cms", "w", force_zip64=True) as entry:
-                    cmd = ["/usr/bin/openssl", "cms", "-encrypt", "-binary", "-aes-256-gcm",
+                    cmd = ["/usr/bin/openssl", "cms", "-encrypt", "-binary", "-stream", "-aes-256-gcm",
                            "-outform", "DER", "-recip", CONFIG / "recipient.pem"]
                     with subprocess.Popen(cmd, stdin=plain, stdout=subprocess.PIPE) as child:
                         with child.stdout:
@@ -63,4 +82,8 @@ def export(day, output):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("expected one snapshot date")
-    export(sys.argv[1], sys.stdout.buffer)
+    escrow_check()
+    if sys.argv[1] == "--manifest":
+        print(json.dumps(manifest()))
+    else:
+        export(sys.argv[1], sys.stdout.buffer)

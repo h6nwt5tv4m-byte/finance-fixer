@@ -10,6 +10,8 @@ systemd는 앱에 세션 서명 키(board.key)와 작성자 식별 키(identity.
 
 ## 복구
 
+맥미니 사본을 사용하는 경우 아래 ‘맥미니의 암호화 백업’에 정한 복호화·댓글/사진 확인·빈 상담 사본의 삭제 기록 병합까지 완료한 뒤 서비스를 기동한다.
+
 1. 선택한 스냅샷을 아래의 비공개 복구 작업 디렉터리로 복사하여 무결성, 글 수, 식별 키 지문을 확인한다. 백업 날짜 이후 글·삭제·차단 변경분의 복구 가능 여부를 확인한다.
 2. 칼럼 타이머와 백업 타이머, finance-board-web.socket, finance-board.service를 멈춘다. 이미 실행 중인 finance-board-columns.service와 finance-board-backup.service도 종료되었는지 확인한 뒤 복구를 시작한다. 복구에 쓸 사본은 이 과정 전에 별도 위치에 복사해 둔다. 현재 DB 및 같은 이름의 WAL·SHM 파일을 한꺼번에 별도 보호 경로에 보관한다.
 3. 확인한 DB 사본을 finance-board 사용자 소유, 0600 권한으로 설치한다. 스냅샷에 대응하는 identity.key를 복구한다. 이전 방식으로 만든 사본에는 로그인 세션과 OTP가 들어 있을 수 있으므로 서비스 기동 전에 sessions와 challenges를 비운다.
@@ -32,10 +34,15 @@ systemd는 앱에 세션 서명 키(board.key)와 작성자 식별 키(identity.
 
 ## 맥미니의 암호화 백업
 
-hj의 03:35 한국시간 스냅샷을 미니의 `com.user.finance-board-offsite`가 03:55와 05:55 및 미니 시작 때 가져온다. 날짜명은 hj의 UTC 기준이다. 예를 들어 한국 12월 1일 03:35 사본은 `11월 30일.zip`이다. 미니에서 관리하는 경로는 `/private/var/db/finance-board-offsite`(root 0700, Time Machine 제외)다. 최근 7회차의 ZIP은 날짜별로 1개이며 안에는 CMS AES-256-GCM 암호문 1개와 원본 SQLite SHA-256이 있다. 이미 받은 날짜도 원본과 다시 확인한다. 수신이 끊겨도 정해진 보존기간이 지난 사본은 정리하므로 연속 실패는 7일 이내에 대응한다. 시스템 작업의 종료 코드와 `/var/log/finance-board-offsite.log`에 실패 날짜가 남는다.
+hj의 03:35 한국시간 스냅샷을 미니의 `com.user.finance-board-offsite`가 매시 55분과 미니 시작 때 가져온다. 날짜명은 hj의 UTC 기준이다. 예를 들어 한국 12월 1일 03:35 사본은 `2026-11-30.zip`이다. 미니에서 관리하는 경로는 `/private/var/db/finance-board-offsite`(root 0700, Time Machine 제외)다. 최근 7회차의 ZIP은 날짜별로 1개이며 안에는 CMS AES-256-GCM 암호문 1개와 원본 SQLite SHA-256이 있다. hj의 실제 최신 날짜를 조회하므로 지연 또는 재부팅 뒤 생성된 사본도 같은 방식으로 받는다. 이미 받은 날짜도 원본과 다시 확인한다. 같은 날짜 원본 지문이 바뀌면 기존 사본을 보존하고 실패를 기록한다. 운영자는 두 판본을 격리 복원한 뒤 정본을 결정한다. 03:35 정기 백업 직후의 첫 수신은 03:55다. 날짜와 지문이 일치하면 미니에서 ZIP 전체 무결성만 검사하고 전송은 생략한다. 수신이 끊겨도 정해진 보존기간이 지난 사본은 정리하므로 연속 실패는 7일 이내에 대응한다. 시스템 작업의 종료 코드와 `/var/log/finance-board-offsite.log`에 실패 날짜가 남는다.
 
-hj에는 `finance-board-export`를 `/usr/local/libexec/`의 root 소유 0755로 설치한다. `/etc/finance-board-offsite/`에는 공개 수신 인증서 `recipient.pem`과 관리 맥에서 검증한 `escrow.sha256`을 root 소유로 설치한다. 후자는 `/etc/finance-board/{board,identity,mail}.key` 각각과 수신 인증서의 절대 경로 SHA-256 목록이다. 미니에는 `finance-board-receive`를 같은 실행 경로에, plist를 `/Library/LaunchDaemons/`에 설치한다. 미니 root 소유 0600 `/etc/finance-board-offsite/ssh.conf`에 `board-backup-source` 호스트, 로그인 계정·키·검증된 호스트키·엄격한 확인·접속 제한시간을 구성한다. 게시판은 두 장비에서 복호화 개인키를 사용하지 않는다.
+hj에는 `finance-board-export`를 `/usr/local/libexec/`의 root 소유 0755로 설치한다. `/etc/finance-board-offsite/`에는 공개 수신 인증서 `recipient.pem`과 관리 맥에서 검증한 `escrow.sha256`을 root 소유로 설치한다. 후자는 `/etc/finance-board/{board,identity,mail}.key` 각각, 메일 릴레이 설정 `/etc/finance-board/smtp.json`과 수신 인증서의 절대 경로 SHA-256 목록이다. 미니에는 `finance-board-receive`를 같은 실행 경로에, plist를 `/Library/LaunchDaemons/`에 설치한다. 미니 root 소유 0600 `/etc/finance-board-offsite/ssh.conf`에 `board-backup-source` 호스트, 로그인 계정·키·검증된 호스트키·엄격한 확인·접속 제한시간을 구성한다. 게시판은 두 장비에서 복호화 개인키를 사용하지 않는다.
 
-복구 개인키·공개 인증서·암호화된 서비스 키 에스크로는 FileVault가 켜진 별도 관리 맥의 `~/.local/share/finance-board-recovery/`에 사용자 전용으로 보관한다. 운영 키를 교체할 때는 새 에스크로를 별도 파일로 만들고 실제 복호화한 세 파일의 지문과 운영 키를 대조한 후 hj의 기대 지문을 갱신한다. 이전 7일 사본에 필요한 키는 그 기간 동안 보존한다. 이 장비를 교체할 때는 복구 자산을 먼저 이전·검증한다.
+복구 개인키·공개 인증서·암호화된 서비스 키 에스크로·별도 암호화 SMTP 설정는 FileVault가 켜진 별도 관리 맥의 `~/.local/share/finance-board-recovery/`에 사용자 전용으로 보관한다. 운영 키나 메일 릴레이 설정을 교체할 때는 새 에스크로를 별도 파일로 만들고 실제 복호화한 변경된 파일의 지문과 운영 원본을 대조한 후 hj의 기대 지문을 갱신한다. 이전 7일 사본에 필요한 키는 그 기간 동안 보존한다. 이 장비를 교체할 때는 복구 자산을 먼저 이전·검증한다.
 
-복구할 때는 미니에서 고른 날짜의 ZIP을 읽고 `unzip -p 날짜.zip 날짜.sqlite.cms` 출력을 관리 맥의 OpenSSL 3 이상 `openssl cms -decrypt -binary -inform DER -recip recipient.pem -inkey decryption.pem`에 연결한다. 종료 성공을 확인하고, 평문은 접근이 제한된 임시 복구 환경에서만 다룬다. 원본 SHA-256은 ZIP 주석에 있다. 복원 DB의 지문·무결성·식별 키 및 세션/OTP 각 0건을 확인한다. 같은 절차로 서비스 키 에스크로를 열면 `board.key`, `identity.key`, `mail.key`를 얻는다. 실제 기동 전 위의 게시글·사진 숨김 및 상담 삭제 기록 대조를 적용한다. 상담 행·삭제표식·폐기 이력이 없는 사본에는 복구 대기 표식이 없을 수 있다. 최신 기록이 소실된 경우 이전 사본 조합으로 상담이 되살아나는 것을 막으려면, 현재 스키마인 **격리 작업 사본**에만 `INSERT OR REPLACE INTO settings(name,value) VALUES ('consultation-restore-pending','1')`을 적용한 뒤 기존 `restore-consultations <작업사본> --discard`를 실행한다. 이로써 기존 복구 도구가 상담 이력과 폐기 기준 시각을 함께 처리한다. 운영 DB에는 이 SQL을 실행하지 않는다.
+복구할 때는 미니에서 고른 날짜의 ZIP을 읽고 `unzip -p 날짜.zip 날짜.sqlite.cms` 출력을 관리 맥의 OpenSSL 3 이상 `openssl cms -decrypt -binary -inform DER -recip recipient.pem -inkey decryption.pem`에 연결한다. 종료 성공을 확인하고, 평문은 접근이 제한된 임시 복구 환경에서만 다룬다. 원본 SHA-256은 ZIP 주석에 있다. 복원 DB의 지문·무결성·식별 키 및 세션/OTP 각 0건을 확인한다. 같은 절차로 서비스 키 에스크로를 열면 `board.key`, `identity.key`, `mail.key`를 얻는다. 별도 SMTP 에스크로를 복호화해 `/etc/finance-board/smtp.json`에 root 0600으로 설치하고 운영 원본의 지문과 형식을 확인한다. 웹·메일 소켓과 릴레이 서비스는 기존 배포 유닛을 사용한다. 이메일 재인증 기능은 격리 시험의 메일 대역으로 검증한다.
+
+운영 DB 교체 전에 다음 확인을 별도 복원 사본에 적용한다.
+
+- 최신 삭제 기록이 있으면 비어 있던 상담 사본에도 최신 표식과 폐기 기준일을 병합한다. 현재 스키마에 `consultation-ledger-id`가 있고 복구 대기 표식이 없다면 **격리 작업 사본**에 `INSERT OR REPLACE INTO settings(name,value) VALUES ('consultation-restore-pending','1')`을 먼저 적용한다. 이어서 위의 `restore-consultations <작업사본> <검증된-최신DB>`를 수행한다. 최신 기록을 잃었으면 같은 준비를 거쳐 `--discard`로 상담·진행 이력을 폐기하고 기준 시각을 남긴다. 구버전은 위의 구버전 폐기 절차를 사용한다.
+- 현재 DB와 대조할 수 있으면 글뿐 아니라 댓글별 ID·원글 ID·삭제·숨김 상태, 사진의 존재와 공개 범위도 최신 상태를 반영한다. 이후 삭제한 댓글·사진은 제거하고, 이후 숨긴 댓글을 숨긴다. 대조할 수 없으면 확인 전 사용자 글과 댓글을 숨긴다. 댓글은 공개 운영자 글에 달린 것도 포함한다. 사진은 부모 글의 공개 범위를 따르며, 최신 개별 사진 삭제 여부를 확인할 수 없는 첨부는 일단 제공을 중지한다. 확정 전에는 공개 서비스를 시작하지 않는다.
