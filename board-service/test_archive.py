@@ -91,7 +91,9 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(column["title"], "두 번의 ‘자료 없음’ 끝에 나온 57건")
         for line in column["body"].split("\n\n"):         # 칼럼 문장은 한 글자도 바꾸지 않는다
             self.assertIn(line, text)
-        self.assertEqual(len(column["body"].split("\n\n")), 11)
+        lines = column["body"].split("\n\n")
+        self.assertEqual(len(lines), 13)
+        self.assertEqual(lines[:2], ["오피스텔·지식산업센터 관리 기록을 수도권 67곳에 물었다", "이형준 공인회계사 · 2026년 11월 25일"])   # 부제·작성자 줄도 원문 그대로
         self.assertEqual(column["source_url"], "https://finance-fixer.net/columns/collective-buildings/")
         self.assertEqual((column["source_date"], datetime.fromtimestamp(column["created"], KST).hour), ("2026-11-25", 14))
         self.assertNotIn(column["id"], players)
@@ -156,6 +158,19 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(dump(self.path), before)
         self.assertEqual(self.sql("SELECT 1 FROM posts WHERE id=?", (deleted,)), [])
         self.assertEqual(self.sql("SELECT 1 FROM youtube WHERE post=?", (deleted,)), [])           # 영상 연결도 글과 함께 사라진다
+
+    def test_hidden_import_for_a_restored_copy_shows_nothing_to_strangers(self):
+        """복구본에서는 숨김으로 넣어, 그사이의 숨김·삭제를 대조하기 전에 공개되지 않게 한다."""
+        self.assertEqual(archive.bring(self.path, hidden=True), (14, 0))
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM posts WHERE hidden=1")[0][0], 14)
+        listing = "".join(self.get(self.guest, f"/?page={n}").get_data(as_text=True) for n in range(1, 4))
+        self.assertNotIn("57건", listing)
+        self.assertNotIn(">영상<", listing)
+        gone = self.get(self.guest, f"/p/{self.short()}")
+        self.assertEqual(gone.status_code, 404)
+        self.assertNotIn("frame-src", gone.headers["Content-Security-Policy"])
+        self.assertEqual(archive.bring(self.path), (0, 14))    # 숨김으로 넣은 뒤 다시 돌려도 공개로 바뀌지 않는다
+        self.assertEqual(self.sql("SELECT COUNT(*) FROM posts WHERE hidden=1")[0][0], 14)
 
     def test_refuses_a_database_from_before_this_release(self):
         with closing(connect(self.path)) as db:

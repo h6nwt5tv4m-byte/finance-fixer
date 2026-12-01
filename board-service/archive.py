@@ -51,8 +51,11 @@ def load(path=None):
     return rows
 
 
-def bring(database, rows=None):
-    """Add the entries that have no marker yet. Returns (added, already present)."""
+def bring(database, rows=None, hidden=False):
+    """Add the entries that have no marker yet. Returns (added, already present).
+
+    With hidden=True the new posts start hidden, for a restored copy whose later hides and
+    deletions have not been compared yet."""
     rows = load() if rows is None else rows
     db = connect(database)
     try:
@@ -64,8 +67,8 @@ def bring(database, rows=None):
                 if not db.execute("INSERT OR IGNORE INTO seeded VALUES (?)", (seeded,)).rowcount:
                     already += 1
                     continue
-                db.execute("""INSERT INTO posts(id,owner,title,body,private,created,source_date,source_url)
-                              VALUES (?,'editorial',?,?,0,?,?,?)""", (pid, title, body, created, day, link))
+                db.execute("""INSERT INTO posts(id,owner,title,body,private,hidden,created,source_date,source_url)
+                              VALUES (?,'editorial',?,?,0,?,?,?,?)""", (pid, title, body, int(bool(hidden)), created, day, link))
                 if video:
                     db.execute("INSERT INTO youtube(post,video) VALUES (?,?)", (pid, video))
                 added += 1
@@ -75,7 +78,8 @@ def bring(database, rows=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: python3 archive.py /var/lib/finance-board/board.sqlite")
-    done, present = bring(sys.argv[1])
-    print(json.dumps({"added": done, "already": present}))
+    args = [a for a in sys.argv[1:] if a != "--hidden"]
+    if len(args) != 1 or len(sys.argv) - len(args) > 2:
+        sys.exit("usage: python3 archive.py [--hidden] /var/lib/finance-board/board.sqlite")
+    done, present = bring(args[0], hidden="--hidden" in sys.argv[1:])
+    print(json.dumps({"added": done, "already": present, "hidden": "--hidden" in sys.argv[1:]}))
