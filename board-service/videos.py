@@ -20,7 +20,7 @@ class VideoUnavailable(RuntimeError):
     """The server cannot inspect uploads at the moment."""
 
 
-def complete_segment_index(data, start, end):
+def complete_segment_index(data, start, end, boundaries):
     """Check the bytes promised by an ISO BMFF segment index, even at an intact box boundary."""
     version = data[start:start + 1]
     if version not in (b"\x00", b"\x01"):
@@ -36,14 +36,18 @@ def complete_segment_index(data, start, end):
         return False
     referenced_end = end + int.from_bytes(data[offset_at:offset_at+width], "big")
     for entry in range(entries, table_end, 12):
+        boundaries.add(referenced_end)
         referenced_end += int.from_bytes(data[entry:entry+4], "big") & 0x7fffffff
+        boundaries.add(referenced_end)
     return referenced_end <= len(data)
 
 
 def complete_boxes(data):
     """A regular box declares its full extent; a zero size extends to EOF."""
+    boundaries = set()
     offset = 0
     while offset < len(data):
+        boundaries.discard(offset)
         header = 8
         if offset + header > len(data):
             return False
@@ -55,10 +59,11 @@ def complete_boxes(data):
             size = int.from_bytes(data[offset + 8:offset + header], "big")
         if size < header or size > len(data) - offset:
             return False
-        if data[offset+4:offset+8] == b"sidx" and not complete_segment_index(data, offset + header, offset + size):
+        if data[offset+4:offset+8] == b"sidx" and not complete_segment_index(data, offset + header, offset + size, boundaries):
             return False
         offset += size
-    return True
+    boundaries.discard(offset)
+    return not boundaries
 
 
 def read_mp4(stream):

@@ -837,10 +837,12 @@ class BoardTest(unittest.TestCase):
         # Complete version-zero sidx declaring one additional 512-byte fragment.
         import struct
         missing_fragment = struct.pack(">I4sIIIIIHHIII", 44, b"sidx", 0, 1, 1000, 0, 0, 0, 1, 512, 1000, 0)
+        # A declared 512-byte subsegment ends inside this 520-byte replacement box.
+        split_box = struct.pack(">I4s", 520, b"free") + bytes(512)
         # The last four bytes of this fixture are its final AAC packet.
         bad_audio = data[:-4] + bytes(4)
         for content in ([b"not an MP4"], [data[:-111]], [data[:-1]], [tail[:-1]],
-                        [bad_audio], [data + missing_fragment], [data, data]):
+                        [bad_audio], [data + missing_fragment], [data + missing_fragment + split_box], [data, data]):
             self.assertEqual(send(content).status_code, 400)
         with patch("videos.subprocess.run", side_effect=FileNotFoundError):
             failed = send([data])
