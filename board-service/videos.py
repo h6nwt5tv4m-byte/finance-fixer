@@ -88,7 +88,7 @@ def read_mp4(stream):
                 subprocess.run([
                     "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "2", "-protocol_whitelist", "file",
                     "-f", "mov", "-ignore_editlist", "1", "-i", str(path), "-map", "0:V", "-map", "0:a?",
-                    "-f", "null", "-"
+                    "-enc_time_base:v", "demux", "-f", "null", "-"
                 ], stdout=subprocess.DEVNULL, stderr=errors, check=True, timeout=24)
                 if errors.tell():
                     raise ValueError(invalid)
