@@ -68,7 +68,7 @@ def sync_window(root, pending):
     if label.isoformat() > keep[0]:
         # A provisional catch-up is an additional recovery point, never a replacement for a due day.
         keep.insert(0, label.isoformat())
-    changed = False
+    retry = False
     for day in keep:
         try:
             expected = manifest.get(day)
@@ -77,6 +77,8 @@ def sync_window(root, pending):
             if expected.startswith("early:"):
                 if day <= days(datetime.now(timezone.utc))[0]:
                     failed.append(day)
+                    if day == days(now)[0]:
+                        retry = True
                 print(f"{day}: retaining early capture, separate from its scheduled run", file=sys.stderr, flush=True)
                 expected = expected.removeprefix("early:")
             dest = root / (day + ".zip")
@@ -104,7 +106,7 @@ def sync_window(root, pending):
                 target.flush()
                 os.fsync(target.fileno())
             if check_archive(pending, day) != expected:
-                changed = True
+                retry = True
                 raise ValueError("snapshot changed during transfer")
             pending.replace(dest)
         except (OSError, subprocess.SubprocessError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile) as exc:
@@ -115,7 +117,7 @@ def sync_window(root, pending):
     current = datetime.now(timezone.utc)
     # Recompute expiry if a transfer spanned the regular daily deadline.
     failed.extend(prune(root, days(current)))
-    return keep, failed, changed
+    return keep, failed, retry
 
 
 def receive():
@@ -128,8 +130,8 @@ def receive():
         pending = root / ".incoming"
         pending.unlink(missing_ok=True)
         started = datetime.now(timezone.utc)
-        keep, failed, changed = sync_window(root, pending)
-        if changed or days(datetime.now(timezone.utc))[0] != days(started)[0]:
+        keep, failed, retry = sync_window(root, pending)
+        if retry or days(datetime.now(timezone.utc))[0] != days(started)[0]:
             # The original listing may be for the previous slot, including an early catch-up of the same date.
             keep, failed, _ = sync_window(root, pending)
         folder = os.open(root, os.O_RDONLY)

@@ -1,5 +1,5 @@
 """Initialize board data and take a private, consistent daily snapshot."""
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import fcntl
 import os
 from contextlib import closing
@@ -21,21 +21,25 @@ def backup(database, directory):
         save_snapshot(database,directory)
 
 def prune_backups(directory):
-    today = datetime.now(timezone.utc).date()
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    last_due = (now - timedelta(hours=18, minutes=35)).date()
     for item in directory.glob("*.sqlite"):
         if item.is_symlink() or not item.is_file():
             print(f"Unexpected snapshot entry {item.name!r}", file=sys.stderr)
             continue
         modified = datetime.fromtimestamp(item.stat().st_mtime, timezone.utc).date()
         try:
+            retention_day = last_due
             created = date.fromisoformat(item.stem)
             if created.isoformat() != item.stem or created > modified:
                 raise ValueError("noncanonical snapshot date")
         except ValueError:
             # The directory is reserved for snapshots. A malformed date must not block all backups.
+            retention_day = today
             created = modified
             print(f"Invalid snapshot date {item.name!r}; using modification date for retention", file=sys.stderr)
-        if (today-created).days >= 7:
+        if (retention_day-created).days >= 7:
             item.unlink(missing_ok=True)
     work = directory / "restore-work"
     if work.is_dir() and not work.is_symlink():

@@ -38,7 +38,7 @@ hj의 03:35 한국시간 스냅샷을 미니의 `com.user.finance-board-offsite`
 
 hj에는 `finance-board-export`를 `/usr/local/libexec/`의 root 소유 0755로 설치한다. `/etc/finance-board-offsite/`에는 공개 수신 인증서 `recipient.pem`과 관리 맥에서 검증한 `escrow.sha256`을 root 소유로 설치한다. 후자는 `/etc/finance-board/{board,identity,mail}.key` 각각, 메일 릴레이 설정 `/etc/finance-board/smtp.json`과 수신 인증서의 절대 경로 SHA-256 목록이다. 미니에는 `finance-board-receive`를 같은 실행 경로에, plist를 `/Library/LaunchDaemons/`에 설치한다. 미니 root 소유 0600 `/etc/finance-board-offsite/ssh.conf`에 `board-backup-source` 호스트, 로그인 계정·키·검증된 호스트키·엄격한 확인·접속 제한시간을 구성한다. 게시판은 두 장비에서 복호화 개인키를 사용하지 않는다. hj의 기존 백업 계정으로 `sudo -n /usr/local/libexec/finance-board-export --manifest`가 동작해야 한다. 새 전용 계정이라면 `visudo`로 그 계정에 root 소유의 이 exporter 한 개만 비밀번호 없이 실행하도록 허용하고 같은 명령으로 검증한다. 예를 들어 전용 계정명이 boardbackup이면 sudoers 항목은 `boardbackup ALL=(root) NOPASSWD: /usr/local/libexec/finance-board-export`이다. exporter는 날짜 하나 또는 `--manifest`만 받는다.
 
-복구 개인키·공개 인증서·암호화된 서비스 키 에스크로·별도 암호화 SMTP 설정는 FileVault가 켜진 별도 관리 맥의 `~/.local/share/finance-board-recovery/`에 사용자 전용으로 보관한다. 운영 키나 메일 릴레이 설정을 교체할 때는 새 에스크로를 별도 파일로 만들고 실제 복호화한 변경된 파일의 지문과 운영 원본을 대조한 후 hj의 기대 지문을 갱신한다. 이전 7일 사본에 필요한 키는 그 기간 동안 보존한다. 이 장비를 교체할 때는 복구 자산을 먼저 이전·검증한다.
+복구 개인키·공개 인증서·암호화된 서비스 키 에스크로·별도 암호화 SMTP 설정은 FileVault가 켜진 별도 관리 맥의 `~/.local/share/finance-board-recovery/`에 사용자 전용으로 보관한다. 운영 키나 메일 릴레이 설정을 교체할 때는 새 에스크로를 별도 파일로 만들고 실제 복호화한 변경된 파일의 지문과 운영 원본을 대조한 후 hj의 기대 지문을 갱신한다. 이전 7일 사본에 필요한 키는 그 기간 동안 보존한다. 이 장비를 교체할 때는 복구 자산을 먼저 이전·검증한다.
 
 복구할 때는 미니에서 날짜 ZIP을 읽어 관리 맥의 OpenSSL 3 이상으로 연다. 접근이 제한된 새 작업 디렉터리(0700, 가능한 경우 RAM 파일시스템)를 준비한다. 아래는 Bash에서 실행할 DB 복호화 예시다. 실행 전 `zipfile`, `day`, `escrow`, `work`를 선택한 사본·UTC 날짜·관리 맥 복구 디렉터리·새 전용 작업 디렉터리의 절대 경로/값으로 지정한다.
 
@@ -68,4 +68,4 @@ mv "$part" "$work/board.sqlite"
 
 정제 사본의 settings에는 원본 DB 읽기 직전의 시각(offsite-capture-start-ns)이 남는다. 이전 회차까지 해당 날짜의 정기 시각과 대조한다. 일찍 만든 사본도 전송해 복구에 쓸 수 있게 보존하되 정기분 미생성으로 기록하며, 미니 검사가 03:35를 넘기면 새 원본 목록으로 한 번 더 대조한다. 이 기능 도입 전 사본은 원본 수정시각과 생성 서비스 일지로 확인하며, 기존 파일에 캡처 시각을 소급 기입하지 않는다.
 
-정기 시각 전 보충본은 예정된 최근 7일분에 추가로 보관한다. 목록 확인 직후 hj가 같은 날짜를 새로 쓰면 미니가 원본 목록을 한 번 다시 조회해 최신 판본을 수신한다. 날짜별 ZIP은 실제 수신한 판본을 보호한다. 수신 전에 원본에서 이미 교체된 중간 판본은 별도로 보존되지 않는다.
+정기 시각 전 보충본은 예정된 최근 7일분에 추가로 보관한다. 정기 시각 뒤에도 최신 날짜가 조기분이거나 전송 중 지문 변경을 발견하면 목록을 한 번 다시 조회한다. 그 후의 변경은 다음 시간별 검사에서 확인한다. 첫 ZIP과 가장 최근 대체본을 보존한다. 수신 전에 원본에서 이미 교체된 중간 판본은 별도로 보존되지 않는다.
