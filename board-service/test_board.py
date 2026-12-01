@@ -775,6 +775,65 @@ class BoardTest(unittest.TestCase):
     def photo_ids(self, html):
         return re.findall(r'<img src="/i/([0-9a-f]+)"', html)
 
+    def test_video_upload_playback_visibility_and_backup(self):
+        import io
+        data = (Path(__file__).parent / "test-fixtures/sample.mp4").read_bytes()
+        admin = self.account("admin@example.com")
+        member = self.account("member@example.com")
+        def upload(client, mode):
+            return self.send(client, "/write", dict(title="동영상", body="재생 확인", visibility=mode,
+                video=(io.BytesIO(data), "설명.mp4")))
+        self.assertIn('name="video"', self.get(admin, "/write").text)
+        self.assertNotIn('name="video"', self.get(member, "/write").text)
+        self.assertEqual(upload(member, "public").status_code, 403)
+        result = upload(admin, "public")
+        self.assertEqual(result.status_code, 303)
+        post = result.location
+        video = post + "/video.mp4"
+        page = self.get(self.guest, post)
+        self.assertIn('src="' + video + '"', page.text)
+        self.assertIn("media-src 'self'", page.headers["Content-Security-Policy"])
+        self.assertEqual(self.get(self.guest, video).data, data)
+        head = self.guest.head(video, base_url=ORIGIN)
+        self.assertEqual((head.data, head.content_length, head.mimetype), (b"", len(data), "video/mp4"))
+        for header, expected in [("bytes=0-1", data[:2]), ("bytes=12-25", data[12:26]),
+                                 ("bytes=-3", data[-3:]), ("bytes=-999999", data)]:
+            part = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
+            self.assertEqual((part.status_code, part.data), (206, expected))
+            self.assertIn("no-store", part.headers["Cache-Control"])
+        bad = self.guest.get(video, base_url=ORIGIN, headers={"Range": "bytes=999999-"})
+        self.assertEqual((bad.status_code, bad.headers["Content-Range"]), (416, f"bytes */{len(data)}"))
+        target = Path(self.tmp.name) / "backups"
+        backup(self.path, target)
+        with closing(sqlite3.connect(next(target.glob("*.sqlite")))) as snapshot:
+            self.assertEqual(snapshot.execute("SELECT data FROM videos").fetchone()[0], data)
+        self.assertEqual(self.send(admin, post+"/manage", {"action":"hide"}).status_code, 303)
+        self.assertEqual(self.get(self.guest, video).status_code, 404)
+        self.assertEqual(self.get(admin, video).data, data)
+        self.assertEqual(self.send(admin, post+"/manage", {"action":"delete"}).status_code, 303)
+        self.assertEqual(self.get(admin, video).status_code, 404)
+        self.fresh_quota()
+        private = upload(admin, "private").location + "/video.mp4"
+        self.assertEqual(self.get(member, private).status_code, 404)
+        self.assertEqual(self.get(self.guest, private).status_code, 404)
+        self.assertEqual(self.get(admin, private).data, data)
+
+    def test_video_validation_and_atomic_storage_quota(self):
+        import io
+        from unittest.mock import patch
+        data = (Path(__file__).parent / "test-fixtures/sample.mp4").read_bytes()
+        admin = self.account("admin@example.com")
+        def send(files):
+            return self.send(admin, "/write", dict(title="용량 시험", body="검증", visibility="public",
+                video=[(io.BytesIO(content), "video.mp4") for content in files]))
+        for content in ([b"not an MP4"], [data, data]):
+            self.assertEqual(send(content).status_code, 400)
+        with patch("videos.VIDEO_STORAGE", len(data)-1):
+            self.assertEqual(send([data]).status_code, 400)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM posts WHERE title='용량 시험'").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM videos").fetchone()[0], 0)
+
     def test_photo_upload_shows_and_reencodes(self):
         from PIL import Image
         import io

@@ -19,6 +19,7 @@ from mail_protocol import DeliveryUncertain, address, deliver, mailbox_limit
 from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBudget, Rejected, chosen, convert, gif_poster, reserve_budget
 from public_views import install as install_public_views
 from site_account import install as install_site_account, return_page
+from videos import MAX_VIDEO, read_mp4, save_video, video_response
 from storage import VISIBLE, connect, expire, reserve, write
 
 ORIGIN = "https://board.finance-fixer.net"
@@ -113,9 +114,10 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             # these checks read headers and cookies, never the request body.
             if request.headers.get("Origin") != ORIGIN:
                 abort(403,description="화면을 새로 열고 다시 시도해 주세요.")
-            if not viewer():
+            uid=viewer()
+            if not uid:
                 abort(403,description="이메일 인증을 먼저 해 주세요.")
-            request.max_content_length=REQUEST_LIMIT
+            request.max_content_length=REQUEST_LIMIT + (MAX_VIDEO if editor(uid) else 0)
             request.max_form_memory_size=FORM_MEMORY
         if request.method=="POST":
             supplied=request.form.get("csrf","")
@@ -135,7 +137,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         response.headers.update({
             "Cache-Control":"private, no-store, max-age=0, no-transform",
             "CDN-Cache-Control":"no-store", "Cloudflare-CDN-Cache-Control":"no-store",
-            "Content-Security-Policy":"default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+            "Content-Security-Policy":"default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
             "X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin",
             "X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY"})
         # Only a successful static font may be reused by the same browser.
@@ -175,7 +177,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         detail=error.description if error.description and not error.description.isascii() else messages.get(error.code,"다시 시도해 주세요.")
         if error.code == 413 and request.endpoint == "compose":
             detail="사진 용량이 너무 큽니다. 사진은 한 장에 5MB, 3장까지 올릴 수 있습니다."
-        if request.endpoint == "book_audio" and error.code == 416:
+            if editor(viewer()):
+                detail="첨부 용량을 확인해 주세요. 동영상은 32MB 한 편, 사진은 한 장에 5MB씩 3장까지 올릴 수 있습니다."
+        if request.endpoint in {"book_audio","post_video"} and error.code == 416:
             return error.get_response()
         back = board_return_page(request.form.get("return_to")) if error.code != 413 and request.endpoint in {"confirm", "request_code"} else None
         return render_template("error.html", detail=detail, back=back),error.code
@@ -377,7 +381,12 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             # GET and Flask's automatic HEAD only show the form; nothing below runs without the POST checks.
             return render_template("write.html") if viewer() else move("login")
         files=chosen(request.files.getlist("images"))
+        videos=chosen(request.files.getlist("video"))
+        if videos and not editor(viewer()):
+            abort(403,description="동영상은 운영자만 올릴 수 있습니다.")
         def form_error(status,message):
+            if videos:
+                message+=" 동영상은 다시 골라 주세요."
             if files:
                 message+=" 사진은 다시 골라 주세요."
             return render_template("write.html",error=message),status
@@ -394,6 +403,14 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             return form_error(400,"제목은 1~100자, 본문은 1~4,000자로 작성하고 공개 범위를 선택해 주세요.")
         if len(files)>MAX_FILES:
             return form_error(400,f"사진은 {MAX_FILES}장까지 올릴 수 있습니다.")
+        if len(videos)>1:
+            return form_error(400,"한 글에 동영상 한 편을 올릴 수 있습니다.")
+        video=None
+        if videos:
+            try:
+                video=read_mp4(videos[0].stream)
+            except ValueError as exc:
+                return form_error(400,str(exc))
         photos=[]
         if files:
             # A short wait only: waiting requests hold a server thread that page views also need.
@@ -420,6 +437,13 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                 db().executemany("INSERT INTO images(id,post,seq,width,height,size,created,data) VALUES (?,?,?,?,?,?,?,?)",
                                  [(secrets.token_hex(16),pid,seq,width,height,len(data),now,data)
                                   for seq,(data,width,height) in enumerate(photos,1)])
+                if video is not None:
+                    if not editor(uid):
+                        abort(403)
+                    try:
+                        save_video(db(),pid,video)
+                    except ValueError as exc:
+                        raise FormProblem(400,str(exc)) from exc
                 if visibility == "public" and editor(uid):
                     remember_public_column(db(), title, body)
         except FormProblem as problem:
@@ -438,6 +462,11 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             return Response(gif_poster(row["data"]), mimetype="image/jpeg",headers={"Content-Disposition":"inline"})
         return Response(row["data"],mimetype=row["mime"],headers={"Content-Disposition":"inline"})
 
+    @app.get("/p/<pid>/video.mp4")
+    def post_video(pid):
+        find_post(pid,viewer())
+        return video_response(db(),database,pid)
+
     @app.get("/p/<pid>")
     def post(pid):
         uid=viewer()
@@ -448,7 +477,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         photos=db().execute("SELECT i.id,i.width,i.height,f.body_offset,f.label,f.mime FROM images i LEFT JOIN column_figures f ON f.image=i.id WHERE i.post=? ORDER BY i.seq",(pid,)).fetchall()
         g.public_board_page = not (item["private"] or item["hidden"])
         return render_template("post.html",p=item,replies=replies,blocked=blocked,photos=photos,
-                               pinned=pinned_post()==pid)
+                               pinned=pinned_post()==pid,has_video=db().execute("SELECT 1 FROM videos WHERE post=?",(pid,)).fetchone() is not None)
 
     @app.post("/p/<pid>/reply")
     def reply(pid):

@@ -6,6 +6,7 @@
 {% endmacro %}
 {% block main %}<section class="reading"><a class="back" href="/">← 글 목록</a><article><div class="flags">{% if pinned %}<small class="notice-tag">공지</small>{% endif %}{% if p.private %}<small class="private">비밀글 · 작성자와 운영자만 열람</small>{% endif %}{% if p.hidden %}<small>운영자 숨김</small>{% endif %}</div><h1>{{ p.title }}</h1>
 <div class="byline"><span>{{ label(p.owner) }}</span>{% if p.source_date %}<span>자료일 {{ p.source_date|replace('-','.') }}</span>{% endif %}<span>게시일 {{ p.created|day }}</span></div>
+{% if has_video %}<video class="post-video" aria-label="{{ p.title }}" controls playsinline preload="metadata" src="{{ url_for('post_video',pid=p.id) }}"></video>{% endif %}
 {% set layout = namespace(offset=0) %}
 {% for ph in photos if ph.body_offset is not none %}
   {% if ph.body_offset > layout.offset %}<p class="bodytext">{{ p.body[layout.offset:ph.body_offset].strip('\n') }}</p>{% endif %}
