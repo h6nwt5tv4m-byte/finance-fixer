@@ -1,5 +1,5 @@
 """Initialize board data and take a private, consistent daily snapshot."""
-from datetime import date
+from datetime import date, datetime, timezone
 import fcntl
 import os
 from contextlib import closing
@@ -21,17 +21,20 @@ def backup(database, directory):
         save_snapshot(database,directory)
 
 def prune_backups(directory):
-    for item in directory.glob("????-??-??.sqlite"):
+    today = datetime.now(timezone.utc).date()
+    for item in directory.glob("*.sqlite"):
         if item.is_symlink() or not item.is_file():
             print(f"Unexpected snapshot entry {item.name!r}", file=sys.stderr)
             continue
         try:
             created = date.fromisoformat(item.stem)
+            if created.isoformat() != item.stem or created > today:
+                raise ValueError("noncanonical snapshot date")
         except ValueError:
             # The directory is reserved for snapshots. A malformed date must not block all backups.
-            created = date.fromtimestamp(item.stat().st_mtime)
+            created = datetime.fromtimestamp(item.stat().st_mtime, timezone.utc).date()
             print(f"Invalid snapshot date {item.name!r}; using modification date for retention", file=sys.stderr)
-        if (date.today()-created).days >= 7:
+        if (today-created).days >= 7:
             item.unlink(missing_ok=True)
     work = directory / "restore-work"
     if work.is_dir() and not work.is_symlink():
@@ -41,8 +44,6 @@ def prune_backups(directory):
                 shutil.rmtree(item)
 
 def save_snapshot(database,directory):
-    today=date.today()
-    target=directory/f"{today}.sqlite"
     pending=directory/".snapshot.pending"
     pending.unlink(missing_ok=True)
     source=sqlite3.connect(f"file:{database}?mode=ro",uri=True)
@@ -50,9 +51,13 @@ def save_snapshot(database,directory):
         # SQLite owns and unlinks this unnamed temporary database. Named backup files
         # only ever receive the sanitized snapshot, including after an interrupted run.
         with closing(sqlite3.connect("")) as clean:
+            capture_ns = time.time_ns()
+            target = directory/f"{datetime.fromtimestamp(capture_ns // 1_000_000_000, timezone.utc).date()}.sqlite"
             source.backup(clean)
             clean.execute("PRAGMA secure_delete=ON")
             with clean:
+                clean.execute("INSERT OR REPLACE INTO settings VALUES ('offsite-capture-start-ns',?)",
+                              (str(capture_ns),))
                 clean.execute("DELETE FROM sessions")
                 clean.execute("DELETE FROM challenges")
                 clean.execute("UPDATE consultations SET restore_pending=1")

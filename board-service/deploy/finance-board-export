@@ -58,13 +58,13 @@ def escrow_check():
 
 
 def manifest():
-    now = datetime.now(timezone.utc)
-    today = now.date().isoformat()
-    due = now.replace(hour=18, minute=35, second=0, microsecond=0)
-    if due > now:
-        due -= timedelta(days=1)
     with (SNAPSHOTS / ".snapshot.lock").open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_SH)
+        now = datetime.now(timezone.utc)
+        today = now.date().isoformat()
+        due = now.replace(hour=18, minute=35, second=0, microsecond=0)
+        if due > now:
+            due -= timedelta(days=1)
         paths = []
         for path in SNAPSHOTS.glob("????-??-??.sqlite"):
             try:
@@ -79,18 +79,25 @@ def manifest():
             try:
                 if path.is_symlink() or not path.is_file():
                     raise ValueError("unexpected snapshot type")
-                if path.stem == due.date().isoformat() and path.stat().st_mtime < due.timestamp():
-                    raise ValueError("latest scheduled source snapshot not yet available")
                 for suffix in ("-wal", "-journal"):
                     sidecar = Path(str(path) + suffix)
                     if sidecar.exists() and sidecar.stat().st_size:
                         raise ValueError("snapshot has pending changes")
+                with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+                    marker = db.execute("SELECT value FROM settings WHERE name='offsite-capture-start-ns'").fetchone()
+                # Older snapshots have no capture marker. Their original mtimes remain a legacy estimate.
+                captured = int(marker[0]) if marker else path.stat().st_mtime_ns
+                slot = datetime.fromisoformat(path.stem).replace(hour=18, minute=35, tzinfo=timezone.utc)
+                if marker and (captured <= 0 or captured > int(now.timestamp()*1_000_000_000)
+                               or datetime.fromtimestamp(captured//1_000_000_000, timezone.utc).date().isoformat() != path.stem):
+                    raise ValueError("invalid source capture timestamp")
+                prefix = "early:" if slot <= now and captured < int(slot.timestamp())*1_000_000_000 else ""
                 if path.stem > due.date().isoformat():
                     # Only a usable catch-up date can advance the normal retention window.
                     validate(path, hashlib.sha256(KEY.read_bytes()).hexdigest())
                 with path.open("rb") as data:
-                    result[path.stem] = hashlib.file_digest(data, "sha256").hexdigest()
-            except (OSError, ValueError, sqlite3.Error) as exc:
+                    result[path.stem] = prefix + hashlib.file_digest(data, "sha256").hexdigest()
+            except (OSError, OverflowError, TypeError, ValueError, sqlite3.Error) as exc:
                 print(f"{path.stem}: {exc}", file=sys.stderr)
                 if path.stem <= due.date().isoformat():
                     result[path.stem] = None

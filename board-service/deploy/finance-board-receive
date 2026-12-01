@@ -51,6 +51,70 @@ def check_archive(path, day):
         return archive.comment
 
 
+def sync_window(root, pending):
+    keep = days(datetime.now(timezone.utc))
+    failed = prune(root, keep)
+    result = subprocess.run(SSH + [EXPORT, "--manifest"], capture_output=True, text=True,
+                            check=True, timeout=3 * 3600)
+    if result.stderr:
+        print(result.stderr.rstrip(), file=sys.stderr, flush=True)
+    manifest = json.loads(result.stdout)
+    if not isinstance(manifest, dict) or not 1 <= len(manifest) <= 7:
+        raise ValueError("missing or invalid board snapshot manifest")
+    for key, value in manifest.items():
+        if date.fromisoformat(key).isoformat() != key or (value is not None and not re.fullmatch(r"(?:early:)?[a-f0-9]{64}", value)):
+            raise ValueError("invalid source snapshot fingerprint")
+    label = date.fromisoformat(max(manifest))
+    keep = days(datetime.now(timezone.utc), label)
+    for day in keep:
+        try:
+            expected = manifest.get(day)
+            if not expected:
+                raise ValueError("scheduled snapshot missing on source")
+            if expected.startswith("early:"):
+                failed.append(day)
+                print(f"{day}: retaining early capture; scheduled source still missing", file=sys.stderr, flush=True)
+                expected = expected.removeprefix("early:")
+            dest = root / (day + ".zip")
+            expected = expected.encode("ascii")
+            if dest.exists():
+                try:
+                    same = check_archive(dest, day) == expected
+                except (OSError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile):
+                    same = False
+                if same:
+                    continue
+                # Keep the first version even if only the ZIP metadata was damaged.
+                print(f"{day}: original retained; inspect separate recovery copy", file=sys.stderr, flush=True)
+                failed.append(day)
+                dest = root / (day + ".recovery.zip")
+                if dest.exists():
+                    try:
+                        if check_archive(dest, day) == expected:
+                            continue
+                    except (OSError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile):
+                        pass
+                    # Only the recovery slot is replaceable, after the new copy passes validation.
+            with pending.open("xb") as target:
+                subprocess.run(SSH + [EXPORT, day], stdout=target, check=True, timeout=3 * 3600)
+                target.flush()
+                os.fsync(target.fileno())
+            if check_archive(pending, day) != expected:
+                raise ValueError("snapshot changed during transfer")
+            pending.replace(dest)
+        except (OSError, subprocess.SubprocessError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile) as exc:
+            print(f"{day}: {exc}", file=sys.stderr, flush=True)
+            failed.append(day)
+        finally:
+            pending.unlink(missing_ok=True)
+    current = datetime.now(timezone.utc)
+    # An authenticated catch-up run can create today's UTC file before the normal schedule.
+    # Advance its retention window only once that new date has actually been received.
+    final_window = days(current, label if keep[0] not in failed else None)
+    failed.extend(prune(root, final_window))
+    return keep, failed
+
+
 def receive():
     os.umask(0o077)
     root = STORE
@@ -61,64 +125,10 @@ def receive():
         pending = root / ".incoming"
         pending.unlink(missing_ok=True)
         started = datetime.now(timezone.utc)
-        keep = days(started)
-        failed = prune(root, keep)
-        result = subprocess.run(SSH + [EXPORT, "--manifest"], capture_output=True, text=True,
-                                check=True, timeout=3 * 3600)
-        if result.stderr:
-            print(result.stderr.rstrip(), file=sys.stderr, flush=True)
-        manifest = json.loads(result.stdout)
-        if not isinstance(manifest, dict) or not 1 <= len(manifest) <= 7:
-            raise ValueError("missing or invalid board snapshot manifest")
-        for key, value in manifest.items():
-            if date.fromisoformat(key).isoformat() != key or (value is not None and not re.fullmatch(r"[a-f0-9]{64}", value)):
-                raise ValueError("invalid source snapshot fingerprint")
-        label = date.fromisoformat(max(manifest))
-        keep = days(datetime.now(timezone.utc), label)
-        for day in keep:
-            try:
-                expected = manifest.get(day)
-                if not expected:
-                    raise ValueError("scheduled snapshot missing on source")
-                dest = root / (day + ".zip")
-                expected = expected.encode("ascii")
-                if dest.exists():
-                    try:
-                        same = check_archive(dest, day) == expected
-                    except (OSError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile):
-                        same = False
-                    if same:
-                        continue
-                    # Keep the first version even if only the ZIP metadata was damaged.
-                    print(f"{day}: original retained; inspect separate recovery copy", file=sys.stderr, flush=True)
-                    failed.append(day)
-                    dest = root / (day + ".recovery.zip")
-                    if dest.exists():
-                        try:
-                            if check_archive(dest, day) == expected:
-                                continue
-                        except (OSError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile):
-                            pass
-                        # Only the recovery slot is replaceable, after the new copy passes validation.
-                with pending.open("xb") as target:
-                    subprocess.run(SSH + [EXPORT, day], stdout=target, check=True, timeout=3 * 3600)
-                    target.flush()
-                    os.fsync(target.fileno())
-                if check_archive(pending, day) != expected:
-                    raise ValueError("snapshot changed during transfer")
-                pending.replace(dest)
-            except (OSError, subprocess.SubprocessError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile) as exc:
-                print(f"{day}: {exc}", file=sys.stderr, flush=True)
-                failed.append(day)
-            finally:
-                pending.unlink(missing_ok=True)
-        current = datetime.now(timezone.utc)
-        # An authenticated catch-up run can create today's UTC file before the normal schedule.
-        # Advance its retention window only once that new date has actually been received.
-        final_window = days(current, label if keep[0] not in failed else None)
-        failed.extend(prune(root, final_window))
-        if final_window[0] > keep[0] or days(current)[0] != days(started)[0]:
-            failed.append(final_window[0] + " (new daily snapshot due during this run)")
+        keep, failed = sync_window(root, pending)
+        if days(datetime.now(timezone.utc))[0] != days(started)[0]:
+            # The original listing may be for the previous slot, including an early catch-up of the same date.
+            keep, failed = sync_window(root, pending)
         folder = os.open(root, os.O_RDONLY)
         try:
             os.fsync(folder)
