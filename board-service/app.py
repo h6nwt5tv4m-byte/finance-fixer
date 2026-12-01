@@ -134,10 +134,14 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
 
     @app.after_request
     def privacy(response):
+        policy="default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+        # Only the page that passed the reader check and drew the player may frame YouTube.
+        if g.pop("youtube_frame",False) and response.status_code == 200 and response.mimetype == "text/html":
+            policy+="; frame-src https://www.youtube-nocookie.com"
         response.headers.update({
             "Cache-Control":"private, no-store, max-age=0, no-transform",
             "CDN-Cache-Control":"no-store", "Cloudflare-CDN-Cache-Control":"no-store",
-            "Content-Security-Policy":"default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; script-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'",
+            "Content-Security-Policy":policy,
             "X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin",
             "X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY"})
         # Only a successful static font may be reused by the same browser.
@@ -207,7 +211,8 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         page=request.args.get("page",1,type=int)
         params=dict(args(uid),pinned=pinned_post())
         columns="""p.*, (SELECT COUNT(*) FROM comments c WHERE c.post=p.id AND (c.hidden=0 OR :admin)) AS replies,
-                   (SELECT COUNT(*) FROM images i WHERE i.post=p.id) AS photos"""
+                   (SELECT COUNT(*) FROM images i WHERE i.post=p.id) AS photos,
+                   (EXISTS(SELECT 1 FROM videos v WHERE v.post=p.id) OR EXISTS(SELECT 1 FROM youtube y WHERE y.post=p.id)) AS video"""
         pinned=None
         if not mine:
             # A hidden notice leaves the slot empty for everyone, editors included.
@@ -478,7 +483,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         blocked={r[0] for r in db().execute("SELECT owner FROM blocked")} if editor(uid) else set()
         photos=db().execute("SELECT i.id,i.width,i.height,f.body_offset,f.label,f.mime FROM images i LEFT JOIN column_figures f ON f.image=i.id WHERE i.post=? ORDER BY i.seq",(pid,)).fetchall()
         g.public_board_page = not (item["private"] or item["hidden"])
-        return render_template("post.html",p=item,replies=replies,blocked=blocked,photos=photos,
+        player=db().execute("SELECT video FROM youtube WHERE post=?",(pid,)).fetchone()
+        g.youtube_frame = player is not None
+        return render_template("post.html",p=item,replies=replies,blocked=blocked,photos=photos,youtube=player["video"] if player else None,
                                pinned=pinned_post()==pid,has_video=db().execute("SELECT 1 FROM videos WHERE post=?",(pid,)).fetchone() is not None)
 
     @app.post("/p/<pid>/reply")

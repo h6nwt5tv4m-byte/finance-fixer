@@ -173,3 +173,5 @@ footer a { color: var(--ink-faint); }
 }
 
 .post-video{display:block;width:100%;max-height:80vh;background:#172821;margin:1rem 0;}
+.post-youtube{max-width:360px;margin:1rem 0;}
+.post-youtube iframe{display:block;width:100%;aspect-ratio:9/16;border:0;background:#172821;}
