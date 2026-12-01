@@ -72,8 +72,9 @@ def sync_window(root, pending):
             if not expected:
                 raise ValueError("scheduled snapshot missing on source")
             if expected.startswith("early:"):
-                failed.append(day)
-                print(f"{day}: retaining early capture; scheduled source still missing", file=sys.stderr, flush=True)
+                if day <= days(datetime.now(timezone.utc))[0]:
+                    failed.append(day)
+                print(f"{day}: retaining early capture, separate from its scheduled run", file=sys.stderr, flush=True)
                 expected = expected.removeprefix("early:")
             dest = root / (day + ".zip")
             expected = expected.encode("ascii")

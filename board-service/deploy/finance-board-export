@@ -91,7 +91,7 @@ def manifest():
                 if marker and (captured <= 0 or captured > int(now.timestamp()*1_000_000_000)
                                or datetime.fromtimestamp(captured//1_000_000_000, timezone.utc).date().isoformat() != path.stem):
                     raise ValueError("invalid source capture timestamp")
-                prefix = "early:" if slot <= now and captured < int(slot.timestamp())*1_000_000_000 else ""
+                prefix = "early:" if captured < int(slot.timestamp())*1_000_000_000 else ""
                 if path.stem > due.date().isoformat():
                     # Only a usable catch-up date can advance the normal retention window.
                     validate(path, hashlib.sha256(KEY.read_bytes()).hexdigest())

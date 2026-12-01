@@ -120,6 +120,9 @@ class BoardTest(unittest.TestCase):
         with closing(connect(self.path)) as db:
             db.execute("INSERT OR REPLACE INTO settings VALUES ('bookworm-restore-after-us',?)", (str(cutoff),))
             db.commit()
+        stale = "https://finance-fixer.net/bookworm/3/?read=1#scene-6"
+        returned = client.get("/login", base_url=ORIGIN, query_string={"return_to":stale})
+        self.assertEqual(returned.location,"https://finance-fixer.net/bookworm/")
         headers = {"Origin":origin, "X-Bookworm-CSRF":state["csrf"]}
         choice = dict(chapter=1, scene=1, ms=42, revision=0)
         for timestamp in ({}, {"chosen_at":cutoff}):

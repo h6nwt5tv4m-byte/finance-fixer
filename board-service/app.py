@@ -177,7 +177,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             detail="사진 용량이 너무 큽니다. 사진은 한 장에 5MB, 3장까지 올릴 수 있습니다."
         if request.endpoint == "book_audio" and error.code == 416:
             return error.get_response()
-        back = return_page(request.form.get("return_to")) if error.code != 413 and request.endpoint in {"confirm", "request_code"} else None
+        back = board_return_page(request.form.get("return_to")) if error.code != 413 and request.endpoint in {"confirm", "request_code"} else None
         return render_template("error.html", detail=detail, back=back),error.code
 
     def move(name,**kwargs):
@@ -221,23 +221,32 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return render_template("index.html",posts=rows,count=count+bool(pinned),mine=mine,page=page,last=last,
                                pinned=pinned if page==1 else None)
 
+    def board_return_page(value):
+        target = return_page(value)
+        if target and target.startswith(("https://finance-fixer.net/bookworm/",
+                                         "https://www.finance-fixer.net/bookworm/")):
+            if db().execute("SELECT 1 FROM settings WHERE name='bookworm-restore-after-us'").fetchone():
+                # An old login return link can otherwise turn its scene into a newly timestamped bookmark.
+                return "https://finance-fixer.net/bookworm/"
+        return target
+
     @app.get("/login")
     def login():
-        back = return_page(request.args.get("return_to"))
+        back = board_return_page(request.args.get("return_to"))
         if back and viewer():
             return redirect(back, code=303)
         return render_template("login.html", pending=bool(session.get("challenge")), back=back)
 
     @app.get("/account")
     def account():
-        back = return_page(request.args.get("return_to")) or "https://finance-fixer.net/"
+        back = board_return_page(request.args.get("return_to")) or "https://finance-fixer.net/"
         if not viewer():
             return move("login", return_to=back)
         return render_template("account.html", back=back)
 
     @app.get("/account/continue")
     def continue_site():
-        back = return_page(request.args.get("return_to"))
+        back = board_return_page(request.args.get("return_to"))
         if not back:
             return move("index")
         # The OTP form posts only to this host. Subsequent navigation is a new document.
@@ -294,14 +303,14 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         except DeliveryUncertain:
             session["challenge"]=challenge
             flash("발송 확인이 지연되고 있습니다. 메일이 도착했다면 번호를 입력해 주세요.")
-            return move("login", return_to=return_page(request.form.get("return_to")))
+            return move("login", return_to=board_return_page(request.form.get("return_to")))
         except OSError:
             if not prior:
                 db().execute("DELETE FROM challenges WHERE id=?",(challenge,))
             abort(503,description="인증 메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
         session["challenge"]=challenge
         flash("인증번호를 보냈습니다. 번호는 최초 발급 후 10분 동안 유효합니다.")
-        return move("login", return_to=return_page(request.form.get("return_to")))
+        return move("login", return_to=board_return_page(request.form.get("return_to")))
 
     @app.post("/login/confirm")
     def confirm():
@@ -329,7 +338,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             abort(400,description="인증번호가 만료되었거나 일치하지 않습니다. 번호를 확인하거나 다시 요청해 주세요.")
         reset_login_session()
         flash("이메일 인증이 완료되었습니다.")
-        back = return_page(request.form.get("return_to"))
+        back = board_return_page(request.form.get("return_to"))
         response = move("continue_site", return_to=back) if back else move("index")
         response.set_cookie(AUTH_COOKIE,token,max_age=lifetime,secure=True,httponly=True,samesite="Lax",path="/")
         return response
@@ -339,7 +348,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         db().execute("DELETE FROM sessions WHERE id=?",(digest("session",login_token()),))
         db().execute("DELETE FROM challenges WHERE id=?",(session.get("challenge",""),))
         reset_login_session()
-        back = return_page(request.form.get("return_to"))
+        back = board_return_page(request.form.get("return_to"))
         if back and back.startswith(("https://finance-fixer.net/bookworm/", "https://www.finance-fixer.net/bookworm/")):
             back = "https://finance-fixer.net/bookworm/"
         response = move("continue_site", return_to=back) if back else move("index")
