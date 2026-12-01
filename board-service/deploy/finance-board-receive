@@ -94,7 +94,10 @@ def receive():
         current = datetime.now(timezone.utc)
         # An authenticated catch-up run can create today's UTC file before the normal schedule.
         # Advance its retention window only once that new date has actually been received.
-        prune(root, days(current, label if keep[0] not in failed else None))
+        final_window = days(current, label if keep[0] not in failed else None)
+        prune(root, final_window)
+        if final_window[0] > keep[0]:
+            failed.append(final_window[0] + " (new daily snapshot due during this run)")
         folder = os.open(root, os.O_RDONLY)
         try:
             os.fsync(folder)
