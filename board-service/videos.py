@@ -16,6 +16,10 @@ VIDEO_STORAGE = 256 * 1024**2
 CHUNK = 256 * 1024
 
 
+class VideoUnavailable(RuntimeError):
+    """The server cannot inspect uploads at the moment."""
+
+
 def complete_boxes(data):
     """A regular box declares its full extent; a zero size extends to EOF."""
     offset = 0
@@ -53,6 +57,8 @@ def read_mp4(stream):
             ], capture_output=True, check=True, timeout=8)
             info = json.loads(result.stdout)
             duration = float(info.get("format", {}).get("duration", "0"))
+        except OSError as exc:
+            raise VideoUnavailable("동영상을 확인하는 도구를 실행할 수 없습니다. 잠시 뒤 다시 시도해 주세요.") from exc
         except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             raise ValueError(invalid) from exc
     videos = [s for s in info.get("streams", [])
@@ -92,14 +98,18 @@ def video_response(db, database, pid):
         if re.fullmatch(r"bytes\s*=\s*-0+", request.headers["Range"].strip(), re.IGNORECASE):
             raise RequestedRangeNotSatisfiable(length=size)
         ranges = request.range
-        bounds = ranges.range_for_length(size) if ranges else None
-        if ranges and ranges.units == "bytes" and len(ranges.ranges) == 1 and ranges.ranges[0][0] <= -size:
-            bounds = (0, size)
-        if bounds is None:
+        if ranges is None:
             raise RequestedRangeNotSatisfiable(length=size)
-        start, stop = bounds
-        status = 206
-        headers["Content-Range"] = f"bytes {start}-{stop - 1}/{size}"
+        # Ignore unsupported units and multipart ranges: send the complete representation.
+        if ranges.units == "bytes" and len(ranges.ranges) == 1:
+            bounds = ranges.range_for_length(size)
+            if ranges.ranges[0][0] <= -size:
+                bounds = (0, size)
+            if bounds is None:
+                raise RequestedRangeNotSatisfiable(length=size)
+            start, stop = bounds
+            status = 206
+            headers["Content-Range"] = f"bytes {start}-{stop - 1}/{size}"
 
     def chunks():
         # Release the SQLite read transaction before yielding to a slow client.

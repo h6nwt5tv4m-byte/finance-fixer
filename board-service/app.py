@@ -19,7 +19,7 @@ from mail_protocol import DeliveryUncertain, address, deliver, mailbox_limit
 from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBudget, Rejected, chosen, convert, gif_poster, reserve_budget
 from public_views import install as install_public_views
 from site_account import install as install_site_account, return_page
-from videos import MAX_VIDEO, read_mp4, save_video, video_response
+from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_response
 from storage import VISIBLE, connect, expire, reserve, write
 
 ORIGIN = "https://board.finance-fixer.net"
@@ -409,6 +409,8 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         if videos:
             try:
                 video=read_mp4(videos[0].stream)
+            except VideoUnavailable as exc:
+                return form_error(503,str(exc))
             except ValueError as exc:
                 return form_error(400,str(exc))
         photos=[]
