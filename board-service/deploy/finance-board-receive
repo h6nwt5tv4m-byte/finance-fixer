@@ -16,13 +16,9 @@ SSH = ["/usr/bin/ssh", "-F", SSH_CONFIG, "-n", "board-backup-source"]
 EXPORT = "sudo -n /usr/local/libexec/finance-board-export"
 
 
-def days(now, latest=None):
+def days(now):
     # hj labels its 03:35 KST snapshot with the UTC calendar date at capture.
     last = (now.astimezone(timezone.utc) - timedelta(hours=18, minutes=35)).date()
-    if latest is not None:
-        if latest > now.astimezone(timezone.utc).date():
-            raise ValueError("unexpected future source date")
-        last = max(last, latest)
     return [(last - timedelta(days=n)).isoformat() for n in range(7)]
 
 
@@ -59,13 +55,20 @@ def sync_window(root, pending):
     if result.stderr:
         print(result.stderr.rstrip(), file=sys.stderr, flush=True)
     manifest = json.loads(result.stdout)
-    if not isinstance(manifest, dict) or not 1 <= len(manifest) <= 7:
+    if not isinstance(manifest, dict) or not 1 <= len(manifest) <= 8:
         raise ValueError("missing or invalid board snapshot manifest")
     for key, value in manifest.items():
         if date.fromisoformat(key).isoformat() != key or (value is not None and not re.fullmatch(r"(?:early:)?[a-f0-9]{64}", value)):
             raise ValueError("invalid source snapshot fingerprint")
     label = date.fromisoformat(max(manifest))
-    keep = days(datetime.now(timezone.utc), label)
+    now = datetime.now(timezone.utc)
+    if label > now.date():
+        raise ValueError("unexpected future source date")
+    keep = days(now)
+    if label.isoformat() > keep[0]:
+        # A provisional catch-up is an additional recovery point, never a replacement for a due day.
+        keep.insert(0, label.isoformat())
+    changed = False
     for day in keep:
         try:
             expected = manifest.get(day)
@@ -101,6 +104,7 @@ def sync_window(root, pending):
                 target.flush()
                 os.fsync(target.fileno())
             if check_archive(pending, day) != expected:
+                changed = True
                 raise ValueError("snapshot changed during transfer")
             pending.replace(dest)
         except (OSError, subprocess.SubprocessError, RuntimeError, EOFError, ValueError, zipfile.BadZipFile) as exc:
@@ -109,11 +113,9 @@ def sync_window(root, pending):
         finally:
             pending.unlink(missing_ok=True)
     current = datetime.now(timezone.utc)
-    # An authenticated catch-up run can create today's UTC file before the normal schedule.
-    # Advance its retention window only once that new date has actually been received.
-    final_window = days(current, label if keep[0] not in failed else None)
-    failed.extend(prune(root, final_window))
-    return keep, failed
+    # Recompute expiry if a transfer spanned the regular daily deadline.
+    failed.extend(prune(root, days(current)))
+    return keep, failed, changed
 
 
 def receive():
@@ -126,10 +128,10 @@ def receive():
         pending = root / ".incoming"
         pending.unlink(missing_ok=True)
         started = datetime.now(timezone.utc)
-        keep, failed = sync_window(root, pending)
-        if days(datetime.now(timezone.utc))[0] != days(started)[0]:
+        keep, failed, changed = sync_window(root, pending)
+        if changed or days(datetime.now(timezone.utc))[0] != days(started)[0]:
             # The original listing may be for the previous slot, including an early catch-up of the same date.
-            keep, failed = sync_window(root, pending)
+            keep, failed, _ = sync_window(root, pending)
         folder = os.open(root, os.O_RDONLY)
         try:
             os.fsync(folder)

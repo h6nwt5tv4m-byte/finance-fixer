@@ -26,13 +26,14 @@ def prune_backups(directory):
         if item.is_symlink() or not item.is_file():
             print(f"Unexpected snapshot entry {item.name!r}", file=sys.stderr)
             continue
+        modified = datetime.fromtimestamp(item.stat().st_mtime, timezone.utc).date()
         try:
             created = date.fromisoformat(item.stem)
-            if created.isoformat() != item.stem or created > today:
+            if created.isoformat() != item.stem or created > modified:
                 raise ValueError("noncanonical snapshot date")
         except ValueError:
             # The directory is reserved for snapshots. A malformed date must not block all backups.
-            created = datetime.fromtimestamp(item.stat().st_mtime, timezone.utc).date()
+            created = modified
             print(f"Invalid snapshot date {item.name!r}; using modification date for retention", file=sys.stderr)
         if (today-created).days >= 7:
             item.unlink(missing_ok=True)

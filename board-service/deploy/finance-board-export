@@ -93,7 +93,7 @@ def manifest():
                     raise ValueError("invalid source capture timestamp")
                 prefix = "early:" if captured < int(slot.timestamp())*1_000_000_000 else ""
                 if path.stem > due.date().isoformat():
-                    # Only a usable catch-up date can advance the normal retention window.
+                    # Only advertise an additional catch-up copy after checking its contents.
                     validate(path, hashlib.sha256(KEY.read_bytes()).hexdigest())
                 with path.open("rb") as data:
                     result[path.stem] = prefix + hashlib.file_digest(data, "sha256").hexdigest()
@@ -101,7 +101,7 @@ def manifest():
                 print(f"{path.stem}: {exc}", file=sys.stderr)
                 if path.stem <= due.date().isoformat():
                     result[path.stem] = None
-        return dict(list(result.items())[-7:])
+        return result
 
 
 def export(day, output):
