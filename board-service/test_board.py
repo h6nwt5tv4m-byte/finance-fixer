@@ -112,6 +112,40 @@ class BoardTest(unittest.TestCase):
         self.assertNotIn(back,out_page)
         self.assertNotIn("other.example", self.get(c, "/account?return_to=https://other.example/").location)
 
+    def test_disaster_restore_rejects_queued_bookmark_and_accepts_new_selection(self):
+        client = self.account("reader@example.com")
+        url, origin = "/site/bookworm/oz", "https://finance-fixer.net"
+        state = client.get(url, base_url=ORIGIN, headers={"Origin":origin}).json
+        cutoff = state["server_us"] - 1000
+        with closing(connect(self.path)) as db:
+            db.execute("INSERT OR REPLACE INTO settings VALUES ('bookworm-restore-after-us',?)", (str(cutoff),))
+            db.commit()
+        headers = {"Origin":origin, "X-Bookworm-CSRF":state["csrf"]}
+        choice = dict(chapter=1, scene=1, ms=42, revision=0)
+        for timestamp in ({}, {"chosen_at":cutoff}):
+            self.assertEqual(client.put(url, base_url=ORIGIN, headers=headers,
+                                        json={**choice, **timestamp}).status_code, 409)
+        self.assertIsNone(client.get(url, base_url=ORIGIN, headers={"Origin":origin}).json["bookmark"])
+        self.assertEqual(client.put(url, base_url=ORIGIN, headers=headers,
+                                    json={**choice, "chosen_at":cutoff+1}).status_code, 200)
+
+    def test_malformed_snapshot_date_does_not_block_backup_or_extend_retention(self):
+        import os
+        from maintenance import prune_backups
+        out = Path(self.tmp.name)/"backup"
+        out.mkdir()
+        recent = out/"2026-11-31.sqlite"
+        expired = out/"2026-99-99.sqlite"
+        recent.write_bytes(b"fixture")
+        expired.write_bytes(b"fixture")
+        past = time.time() - 8*86400
+        os.utime(expired,(past,past))
+        prune_backups(out)
+        self.assertTrue(recent.exists())
+        self.assertFalse(expired.exists())
+        backup(self.path,out)
+        self.assertEqual(len(list(out.glob("*.sqlite"))),2)
+
     def test_bookmark_scope_and_concurrent_devices(self):
         origin = "https://finance-fixer.net"
         url = "/site/bookworm/oz"

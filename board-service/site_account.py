@@ -104,6 +104,10 @@ def install(app, db, viewer, label, digest, token):
             chosen = data.get("chosen_at", 0)
             if type(chosen) is not int or not 0 <= chosen <= state["server_us"] + 5_000_000:
                 abort(400)
+            # Set only on an offline recovery copy when the latest bookmark deletion state was lost.
+            cutoff = db().execute("SELECT value FROM settings WHERE name='bookworm-restore-after-us'").fetchone()
+            if cutoff and chosen <= int(cutoff[0]):
+                return jsonify(state), 409
             previous = old["chosen_at"] if old else 0
             marker = data.get("choice_id", "")
             if not isinstance(marker, str) or not re.fullmatch(r"[a-zA-Z0-9/_:-]{0,96}", marker):

@@ -22,8 +22,17 @@ def backup(database, directory):
 
 def prune_backups(directory):
     for item in directory.glob("????-??-??.sqlite"):
-        if (date.today()-date.fromisoformat(item.stem)).days >= 7:
-            item.unlink()
+        if item.is_symlink() or not item.is_file():
+            print(f"Unexpected snapshot entry {item.name!r}", file=sys.stderr)
+            continue
+        try:
+            created = date.fromisoformat(item.stem)
+        except ValueError:
+            # The directory is reserved for snapshots. A malformed date must not block all backups.
+            created = date.fromtimestamp(item.stat().st_mtime)
+            print(f"Invalid snapshot date {item.name!r}; using modification date for retention", file=sys.stderr)
+        if (date.today()-created).days >= 7:
+            item.unlink(missing_ok=True)
     work = directory / "restore-work"
     if work.is_dir() and not work.is_symlink():
         for item in work.iterdir():

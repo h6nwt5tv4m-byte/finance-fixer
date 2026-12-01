@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Send one sanitized hj snapshot, encrypted for the independent recovery workstation."""
 from contextlib import closing
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import fcntl
 import hashlib
 import json
@@ -46,9 +46,11 @@ def escrow_check():
     if len(lines) != len(required):
         raise ValueError("incomplete service recovery escrow")
     for line in lines:
-        digest, separator, name = line.partition("  ")
-        path = Path(name)
-        if not separator or not re.fullmatch(r"[a-f0-9]{64}", digest) or path not in required:
+        digest, separator, field = line.partition(" ")
+        if not separator or not field.startswith((" ", "*")):
+            raise ValueError("unexpected service recovery escrow format")
+        path = Path(field[1:])
+        if not re.fullmatch(r"[a-f0-9]{64}", digest) or path not in required:
             raise ValueError("unexpected service recovery escrow entry")
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError("service recovery escrow needs renewal")
@@ -56,7 +58,11 @@ def escrow_check():
 
 
 def manifest():
-    today = datetime.now(timezone.utc).date().isoformat()
+    now = datetime.now(timezone.utc)
+    today = now.date().isoformat()
+    due = now.replace(hour=18, minute=35, second=0, microsecond=0)
+    if due > now:
+        due -= timedelta(days=1)
     with (SNAPSHOTS / ".snapshot.lock").open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_SH)
         paths = []
@@ -68,20 +74,27 @@ def manifest():
             if valid_day and path.stem <= today:
                 paths.append(path)
         result = {}
-        for path in sorted(paths)[-7:]:
+        oldest = (due.date() - timedelta(days=6)).isoformat()
+        for path in sorted(p for p in paths if p.stem >= oldest):
             try:
                 if path.is_symlink() or not path.is_file():
                     raise ValueError("unexpected snapshot type")
+                if path.stem == due.date().isoformat() and path.stat().st_mtime < due.timestamp():
+                    raise ValueError("latest scheduled source snapshot not yet available")
                 for suffix in ("-wal", "-journal"):
                     sidecar = Path(str(path) + suffix)
                     if sidecar.exists() and sidecar.stat().st_size:
                         raise ValueError("snapshot has pending changes")
+                if path.stem > due.date().isoformat():
+                    # Only a usable catch-up date can advance the normal retention window.
+                    validate(path, hashlib.sha256(KEY.read_bytes()).hexdigest())
                 with path.open("rb") as data:
                     result[path.stem] = hashlib.file_digest(data, "sha256").hexdigest()
-            except (OSError, ValueError) as exc:
+            except (OSError, ValueError, sqlite3.Error) as exc:
                 print(f"{path.stem}: {exc}", file=sys.stderr)
-                result[path.stem] = None
-        return result
+                if path.stem <= due.date().isoformat():
+                    result[path.stem] = None
+        return dict(list(result.items())[-7:])
 
 
 def export(day, output):
