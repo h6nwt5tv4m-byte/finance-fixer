@@ -801,8 +801,9 @@ class BoardTest(unittest.TestCase):
             part = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
             self.assertEqual((part.status_code, part.data), (206, expected))
             self.assertIn("no-store", part.headers["Cache-Control"])
-        multi = self.guest.get(video, base_url=ORIGIN, headers={"Range": "bytes=0-1,12-15"})
-        self.assertEqual((multi.status_code, multi.data), (200, data))
+        for header in ("bytes=0-1,12-15", "bytes=12-15,0-1"):
+            multi = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
+            self.assertEqual((multi.status_code, multi.data), (200, data))
         for header in ("bytes=999999-", "bytes=-0"):
             bad = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
             self.assertEqual((bad.status_code, bad.headers["Content-Range"]), (416, f"bytes */{len(data)}"))
@@ -829,7 +830,11 @@ class BoardTest(unittest.TestCase):
         def send(files):
             return self.send(admin, "/write", dict(title="용량 시험", body="검증", visibility="public",
                 video=[(io.BytesIO(content), "video.mp4") for content in files]))
-        for content in ([b"not an MP4"], [data[:-111]], [data[:-1]], [data, data]):
+        # A final mdat box may legally have no declared length, even when its last packet was cut.
+        tail = bytearray(data)
+        marker = tail.rindex(b"mdat")
+        tail[marker-4:marker] = bytes(4)
+        for content in ([b"not an MP4"], [data[:-111]], [data[:-1]], [tail[:-1]], [data, data]):
             self.assertEqual(send(content).status_code, 400)
         with patch("videos.subprocess.run", side_effect=FileNotFoundError):
             failed = send([data])

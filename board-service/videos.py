@@ -55,6 +55,12 @@ def read_mp4(stream):
                 "-show_entries", "format=duration:stream=codec_type,codec_name,pix_fmt,nb_read_packets,nb_frames:stream_disposition=attached_pic",
                 "-of", "json", str(path)
             ], capture_output=True, check=True, timeout=8)
+            # Check demuxer corruption flags even when a partial final packet is counted.
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file",
+                "-f", "mov", "-i", str(path), "-map", "0:V", "-map", "0:a?", "-c", "copy",
+                "-f", "null", "-"
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=8)
             info = json.loads(result.stdout)
             duration = float(info.get("format", {}).get("duration", "0"))
         except OSError as exc:
@@ -94,22 +100,22 @@ def video_response(db, database, pid):
     ident, size = row
     start, stop, status = 0, size, 200
     headers = {"Accept-Ranges": "bytes"}
-    if request.method == "GET" and "Range" in request.headers and "If-Range" not in request.headers:
-        if re.fullmatch(r"bytes\s*=\s*-0+", request.headers["Range"].strip(), re.IGNORECASE):
+    header = request.headers.get("Range", "")
+    # A player may request multiple disjoint ranges in any order. Serve a whole
+    # representation for multipart or unknown units, without parsing their members.
+    single_bytes = header.partition("=")[0].strip().lower() == "bytes" and "," not in header
+    if request.method == "GET" and single_bytes and "If-Range" not in request.headers:
+        if re.fullmatch(r"bytes\s*=\s*-0+", header.strip(), re.IGNORECASE):
             raise RequestedRangeNotSatisfiable(length=size)
         ranges = request.range
-        if ranges is None:
+        bounds = ranges.range_for_length(size) if ranges else None
+        if ranges and ranges.units == "bytes" and len(ranges.ranges) == 1 and ranges.ranges[0][0] <= -size:
+            bounds = (0, size)
+        if bounds is None:
             raise RequestedRangeNotSatisfiable(length=size)
-        # Ignore unsupported units and multipart ranges: send the complete representation.
-        if ranges.units == "bytes" and len(ranges.ranges) == 1:
-            bounds = ranges.range_for_length(size)
-            if ranges.ranges[0][0] <= -size:
-                bounds = (0, size)
-            if bounds is None:
-                raise RequestedRangeNotSatisfiable(length=size)
-            start, stop = bounds
-            status = 206
-            headers["Content-Range"] = f"bytes {start}-{stop - 1}/{size}"
+        start, stop = bounds
+        status = 206
+        headers["Content-Range"] = f"bytes {start}-{stop - 1}/{size}"
 
     def chunks():
         # Release the SQLite read transaction before yielding to a slow client.

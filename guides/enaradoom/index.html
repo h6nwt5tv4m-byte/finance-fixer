@@ -1,9 +1,9 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>e나라도움 질문별 영상 안내 | 재무해결사</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>e나라도움 질문별 영상 안내 | 재무해결사</title><script src="/ga.js" defer></script>
 <style>
 :root{color-scheme:light;--ink:#182f3a;--green:#0b655c;--line:#d5dfd5;--paper:#fbfbf6}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;letter-spacing:-.025em}header{padding:28px clamp(20px,4vw,65px) 19px;border-bottom:1px solid var(--line)}header p{margin:0;color:var(--green);font-weight:650;font-size:.92rem}h1{font-size:clamp(1.75rem,3.2vw,3rem);margin:5px 0}header small,footer{color:#526560}main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);gap:clamp(20px,3vw,46px);padding:24px clamp(20px,4vw,65px);max-width:1700px;margin:auto}video{display:block;width:100%;aspect-ratio:16/9;background:#102c37;border-radius:12px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}h2{font-size:1.38rem;line-height:1.45;margin:0 0 12px}#detail{padding:22px 0 0}#detail p,#detail li{line-height:1.65;font-size:1rem;word-break:keep-all}#detail ol{padding-left:1.4em;margin:6px 0}#detail li{padding-bottom:4px}#route{color:#48605e}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #c36420;outline-offset:2px}#restart{border:1px solid var(--line);background:white;color:var(--green);border-radius:8px;padding:6px 12px;white-space:nowrap}nav{display:flex;flex-wrap:wrap;gap:7px}nav a{display:inline-block;text-decoration:none;color:#075c58;background:#e8f1e9;border-radius:6px;padding:6px 10px;font-size:.94rem}aside{min-width:0}#q{border:1px solid #93a99f;border-radius:8px;padding:11px 12px;width:100%;background:white}#results{margin:8px 0;padding:0;list-style:none}#results li{border-bottom:1px solid var(--line)}#results button{display:grid;grid-template-columns:1fr 52px;gap:2px 7px;align-items:center;text-align:left;width:100%;color:var(--ink);padding:10px 13px;border:0;border-left:4px solid transparent;background:transparent}#results button:hover{background:#ecf1e9}#results button[aria-current=true]{background:#e1efe6;border-left-color:var(--green)}.group{color:var(--green);font-size:.8rem}.name{font-weight:600;grid-column:1;line-height:1.5}.stamp{font-variant-numeric:tabular-nums;grid-column:2;grid-row:1/3;color:#4c605c;justify-self:end}#count{font-size:.83rem;color:#58685e}footer{padding:12px clamp(20px,4vw,65px) 24px;line-height:1.65;font-size:.83rem;border-top:1px solid var(--line)}a{color:var(--green)}@media(max-width:830px){main{grid-template-columns:1fr}h2{font-size:1.15rem}#detail{padding-top:14px}header{padding-top:15px}#searchTitle{margin-bottom:4px}}@media(prefers-reduced-motion:no-preference){button{transition:background .12s}}
 </style>
 <header><p>재무해결사 · 보조사업자 실무</p><h1>e나라도움 처음부터 끝까지</h1><small>한국어 해설 · 5분 48초 · 예치형 사례 중심 · 2026년 12월 1일 기준</small></header>
-<main><section aria-label="영상과 단계별 안내"><video id="player" controls playsinline preload="metadata" poster="cover.webp" src="https://board.finance-fixer.net/p/f075e551cefab98714ebb04d/video.mp4"></video><div id="detail"><div class="top"><h2 id="current"></h2><button id="restart">처음부터</button></div><p id="route"></p><ol id="steps"></ol><h3 id="refTitle"></h3><nav id="links" aria-labelledby="refTitle"></nav></div></section>
+<main><section aria-label="영상과 단계별 안내"><video id="player" controls playsinline preload="metadata" poster="cover.webp" src="https://board.finance-fixer.net/p/f075e551cefab98714ebb04d/video.mp4"></video><p id="videoStatus" role="status" hidden></p><div id="detail"><div class="top"><h2 id="current"></h2><button id="restart">처음부터</button></div><p id="route"></p><ol id="steps"></ol><h3 id="refTitle"></h3><nav id="links" aria-labelledby="refTitle"></nav></div></section>
 <aside><div class="top"><h2 id="searchTitle"><label for="q">질문으로 찾기</label></h2><span id="count" role="status"></span></div><input id="q" type="search" placeholder="예: 집행잔액, 이체담당자, 교부신청"><ul id="results"></ul><p id="none" hidden>검색 결과가 없습니다. 메뉴 이름이나 짧은 낱말로 다시 찾아보세요.</p></aside></main>
 <footer>화면 출처는 e나라도움 제공 「보조사업자 사용자 매뉴얼」이며, 실습 영상은 한국재정정보원이 제작했습니다. 각 질문에서 해당 장면을 열 수 있습니다. 공식 영상은 인터넷 연결이 필요합니다. <a href="https://www.fis.kr/ko/major_biz/eNara_help_oper/intro/intro" target="_blank" rel="noopener">공식 업무 흐름</a> · <a href="https://board.finance-fixer.net/p/f075e551cefab98714ebb04d">게시판 글 보기</a></footer>
 <script>
@@ -11,9 +11,41 @@ const chapters=[{"group": "이용 준비", "title": "가입했는데 이체 메�
 const el=id=>document.getElementById(id), player=el('player'), results=el('results'), query=el('q');
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');let active=-1;
 function renderDetail(index){active=index;const c=chapters[index];el('current').textContent=c?c.title:'보조사업 업무의 전체 흐름';el('route').textContent=c?c.route:'공모·사업등록 → 교부 → 집행 → 정산·반납 → 정보공시';el('steps').replaceChildren();if(c){for(const step of c.steps){const li=document.createElement('li');li.textContent=step[2];el('steps').append(li);}}el('refTitle').textContent=c?'한국재정정보원 실습 장면':'공식 업무 안내';const refs=c?c.links:[{url:'https://www.fis.kr/ko/major_biz/eNara_help_oper/intro/intro',caption:'보조사업 전체 흐름',time:''}];el('links').replaceChildren();for(const r of refs){const a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=r.url;a.textContent=r.caption+(r.time?' · '+r.time:'')+' ↗';el('links').append(a);}for(const b of results.querySelectorAll('button'))b.setAttribute('aria-current',String(Number(b.dataset.index)===index));}
-function playAt(i){const at=i<0?0:chapters[i].start+.025;const seek=()=>{player.currentTime=at;renderDetail(i);player.play().catch(()=>{});};if(player.readyState>=1)seek();else{player.addEventListener('loadedmetadata',seek,{once:true});player.load();}}
+let pendingTime=null;
+const videoStatus=el('videoStatus');
+function message(text){videoStatus.textContent=text;videoStatus.hidden=!text;}
+function seekPending(){
+  if(pendingTime===null || player.readyState<1)return;
+  player.currentTime=pendingTime;
+  pendingTime=null;
+}
+player.addEventListener('loadedmetadata',seekPending);
+player.addEventListener('playing',()=>message(''));
+player.addEventListener('error',()=>message('영상을 불러오지 못했습니다. 아래 단계와 공식 실습 영상은 계속 볼 수 있습니다.'));
+function playAt(i){
+  renderDetail(i);
+  pendingTime=i<0?0:chapters[i].start+.025;
+  if(player.error)player.load();
+  seekPending();
+  player.play().catch(error=>{
+    if(error.name==='NotAllowedError')message('영상의 재생 버튼을 눌러 주세요.');
+  });
+}
 const norm=s=>s.toLowerCase().normalize('NFC').replace(/[^가-힣a-z0-9]/g,'');
-function score(c,text){if(!text)return 1;const raw=norm(text),title=norm(c.title),keys=c.terms.split(/\s+/);let hit=title.includes(raw)?25:0;for(const k of keys){const n=norm(k);if(raw.includes(n))hit+=2*n.length;else if(n.includes(raw))hit+=2;}return hit;}
+function score(c,text){
+  if(!text)return 1;
+  const raw=norm(text);
+  if(!raw)return 0;
+  let hit=norm(c.title).includes(raw)?25:0;
+  const menus=[c.route,...c.steps.map(step=>step[1])].map(norm);
+  if(menus.some(menu=>menu.includes(raw)))hit+=18;
+  for(const key of c.terms.split(/\s+/)){
+    const term=norm(key);
+    if(term && raw.includes(term))hit+=2*term.length;
+    else if(term && term.includes(raw))hit+=2;
+  }
+  return hit;
+}
 function renderResults(){const txt=query.value.trim();const rows=chapters.map((c,i)=>({c,i,s:score(c,txt)})).filter(r=>r.s).sort((a,b)=>b.s-a.s||a.i-b.i);results.replaceChildren();for(const {c,i} of rows){const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.dataset.index=i;b.setAttribute('aria-current',String(i===active));for(const [cl,tx] of [['group',c.group],['name',c.title],['stamp',clock(c.start)]]){const s=document.createElement('span');s.className=cl;s.textContent=tx;b.append(s);}b.addEventListener('click',()=>{playAt(i);if(matchMedia('(max-width:830px)').matches)player.scrollIntoView({block:'start'});});li.append(b);results.append(li);}el('none').hidden=rows.length!==0;el('count').textContent=rows.length+'개 질문';}
-query.addEventListener('input',renderResults);el('restart').addEventListener('click',()=>playAt(-1));player.addEventListener('timeupdate',()=>{const t=player.currentTime;let i=-1;for(let j=0;j<chapters.length;j++)if(t>=chapters[j].start)i=j;if(i!==active)renderDetail(i);});renderResults();renderDetail(-1);
+query.addEventListener('input',renderResults);el('restart').addEventListener('click',()=>playAt(-1));player.addEventListener('timeupdate',()=>{if(pendingTime!==null||player.seeking||player.error)return;const t=player.currentTime;let i=-1;for(let j=0;j<chapters.length;j++)if(t>=chapters[j].start)i=j;if(i!==active)renderDetail(i);});renderResults();renderDetail(-1);
 </script></html>
