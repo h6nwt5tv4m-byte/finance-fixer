@@ -78,11 +78,15 @@ def read_mp4(stream):
                 "-of", "json", str(path)
             ], capture_output=True, check=True, timeout=8)
             # Decode the selected tracks to check packet contents as well as their lengths.
-            subprocess.run([
-                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "2", "-protocol_whitelist", "file",
-                "-f", "mov", "-i", str(path), "-map", "0:V", "-map", "0:a?",
-                "-f", "null", "-"
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=24)
+            # FFmpeg 6 can log decoder errors and still return success.
+            with (Path(folder) / "decode-errors").open("wb") as errors:
+                subprocess.run([
+                    "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "2", "-protocol_whitelist", "file",
+                    "-f", "mov", "-ignore_editlist", "1", "-i", str(path), "-map", "0:V", "-map", "0:a?",
+                    "-f", "null", "-"
+                ], stdout=subprocess.DEVNULL, stderr=errors, check=True, timeout=24)
+                if errors.tell():
+                    raise ValueError(invalid)
             info = json.loads(result.stdout)
             duration = float(info.get("format", {}).get("duration", "0"))
         except OSError as exc:
