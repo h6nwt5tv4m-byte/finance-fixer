@@ -20,6 +20,26 @@ class VideoUnavailable(RuntimeError):
     """The server cannot inspect uploads at the moment."""
 
 
+def complete_segment_index(data, start, end):
+    """Check the bytes promised by an ISO BMFF segment index, even at an intact box boundary."""
+    version = data[start:start + 1]
+    if version not in (b"\x00", b"\x01"):
+        return False
+    width = 4 if version == b"\x00" else 8
+    offset_at = start + 12 + width
+    entries = offset_at + width + 4
+    if entries > end:
+        return False
+    count = int.from_bytes(data[entries-2:entries], "big")
+    table_end = entries + count * 12
+    if table_end > end:
+        return False
+    referenced_end = end + int.from_bytes(data[offset_at:offset_at+width], "big")
+    for entry in range(entries, table_end, 12):
+        referenced_end += int.from_bytes(data[entry:entry+4], "big") & 0x7fffffff
+    return referenced_end <= len(data)
+
+
 def complete_boxes(data):
     """A regular box declares its full extent; a zero size extends to EOF."""
     offset = 0
@@ -29,11 +49,13 @@ def complete_boxes(data):
             return False
         size = int.from_bytes(data[offset:offset + 4], "big")
         if size == 0:
-            return True
-        if size == 1:
+            size = len(data) - offset
+        elif size == 1:
             header = 16
             size = int.from_bytes(data[offset + 8:offset + header], "big")
         if size < header or size > len(data) - offset:
+            return False
+        if data[offset+4:offset+8] == b"sidx" and not complete_segment_index(data, offset + header, offset + size):
             return False
         offset += size
     return True
@@ -55,17 +77,19 @@ def read_mp4(stream):
                 "-show_entries", "format=duration:stream=codec_type,codec_name,pix_fmt,nb_read_packets,nb_frames:stream_disposition=attached_pic",
                 "-of", "json", str(path)
             ], capture_output=True, check=True, timeout=8)
-            # Check demuxer corruption flags even when a partial final packet is counted.
+            # Decode the selected tracks to check packet contents as well as their lengths.
             subprocess.run([
-                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-protocol_whitelist", "file",
-                "-f", "mov", "-i", str(path), "-map", "0:V", "-map", "0:a?", "-c", "copy",
+                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-threads", "2", "-protocol_whitelist", "file",
+                "-f", "mov", "-i", str(path), "-map", "0:V", "-map", "0:a?",
                 "-f", "null", "-"
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=8)
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=24)
             info = json.loads(result.stdout)
             duration = float(info.get("format", {}).get("duration", "0"))
         except OSError as exc:
             raise VideoUnavailable("동영상을 확인하는 도구를 실행할 수 없습니다. 잠시 뒤 다시 시도해 주세요.") from exc
-        except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError("동영상 확인 시간이 초과됐습니다. 길이나 해상도를 줄여 다시 시도해 주세요.") from exc
+        except (ValueError, subprocess.CalledProcessError) as exc:
             raise ValueError(invalid) from exc
     videos = [s for s in info.get("streams", [])
               if s.get("codec_type") == "video" and not s.get("disposition", {}).get("attached_pic")]

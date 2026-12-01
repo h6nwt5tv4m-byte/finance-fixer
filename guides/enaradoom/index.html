@@ -37,7 +37,7 @@ function score(c,text){
   const raw=norm(text);
   if(!raw)return 0;
   let hit=norm(c.title).includes(raw)?25:0;
-  const menus=[c.route,...c.steps.map(step=>step[1])].map(norm);
+  const menus=[c.route,...c.steps.flatMap(step=>[step[1],step[2]])].map(norm);
   if(menus.some(menu=>menu.includes(raw)))hit+=18;
   for(const key of c.terms.split(/\s+/)){
     const term=norm(key);

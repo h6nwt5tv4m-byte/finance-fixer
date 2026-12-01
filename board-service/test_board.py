@@ -834,7 +834,13 @@ class BoardTest(unittest.TestCase):
         tail = bytearray(data)
         marker = tail.rindex(b"mdat")
         tail[marker-4:marker] = bytes(4)
-        for content in ([b"not an MP4"], [data[:-111]], [data[:-1]], [tail[:-1]], [data, data]):
+        # Complete version-zero sidx declaring one additional 512-byte fragment.
+        import struct
+        missing_fragment = struct.pack(">I4sIIIIIHHIII", 44, b"sidx", 0, 1, 1000, 0, 0, 0, 1, 512, 1000, 0)
+        # The last four bytes of this fixture are its final AAC packet.
+        bad_audio = data[:-4] + bytes(4)
+        for content in ([b"not an MP4"], [data[:-111]], [data[:-1]], [tail[:-1]],
+                        [bad_audio], [data + missing_fragment], [data, data]):
             self.assertEqual(send(content).status_code, 400)
         with patch("videos.subprocess.run", side_effect=FileNotFoundError):
             failed = send([data])
