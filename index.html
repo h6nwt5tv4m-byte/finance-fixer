@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/nav.css" />
-  <link rel="stylesheet" href="styles.css?v=20261124-consultation" />
+  <link rel="stylesheet" href="styles.css?v=20261201-board" />
   <script defer src="/bookworm/progress.js?v=two-books"></script>
   <script defer src="/bookworm/resume.js?v=two-books"></script>
 </head>
@@ -304,155 +304,6 @@
       </dl>
     </section>
 
-    <!-- 영상 칸(11-01): 누르기 전엔 사이트 안 썸네일만, 누르면 그 자리에서 유튜브 플레이어. 영상 목록의 정본은 칸 바로 아래 스크립트의 POOL·MONTHS(달마다 3편). 아래 카드 3장은 스크립트가 안 돌 때의 기본값이며 POOL 안 영상이어야 한다. 썸네일=/video/ID.jpg -->
-    <section class="block" id="videos">
-      <div class="rule"></div>
-      <h2>영상으로 보는 세금</h2>
-      <p class="block-lede">사업하면서 놓치기 쉬운 세금을 30초 안팎의 쇼츠로 정리했습니다. 근거 조문은 각 영상 설명란에 적었습니다.</p>
-      <span class="vh" id="short-play-label">재생:</span>
-      <ul class="shorts">
-        <li>
-          <a class="short" href="https://www.youtube.com/shorts/ZYntMg6DL8g" target="_blank" rel="noopener" aria-labelledby="short-play-label short-t1">
-            <img src="/video/ZYntMg6DL8g.jpg" width="480" height="854" loading="lazy" decoding="async" alt="" />
-            <span class="short-play" aria-hidden="true"></span>
-          </a>
-          <p class="short-title" id="short-t1">10월 부가세 신고 안 해도, 세무서가 지난번 세금 절반을 고지한다</p>
-          <a class="short-out" href="https://www.youtube.com/shorts/ZYntMg6DL8g" target="_blank" rel="noopener">유튜브에서 보기 →</a>
-        </li>
-        <li>
-          <a class="short" href="https://www.youtube.com/shorts/dHcKolUioYY" target="_blank" rel="noopener" aria-labelledby="short-play-label short-t2">
-            <img src="/video/dHcKolUioYY.jpg" width="480" height="854" loading="lazy" decoding="async" alt="" />
-            <span class="short-play" aria-hidden="true"></span>
-          </a>
-          <p class="short-title" id="short-t2">거래처 접대비 50만원, 대표 개인카드 전표만 있으면 회사 비용 0원</p>
-          <a class="short-out" href="https://www.youtube.com/shorts/dHcKolUioYY" target="_blank" rel="noopener">유튜브에서 보기 →</a>
-        </li>
-        <li>
-          <a class="short" href="https://www.youtube.com/shorts/KSD3IdU6cRk" target="_blank" rel="noopener" aria-labelledby="short-play-label short-t3">
-            <img src="/video/KSD3IdU6cRk.jpg" width="480" height="854" loading="lazy" decoding="async" alt="" />
-            <span class="short-play" aria-hidden="true"></span>
-          </a>
-          <p class="short-title" id="short-t3">대표가 법인카드로 가족 외식 100만원, 세금이 세 번 터진다</p>
-          <a class="short-out" href="https://www.youtube.com/shorts/KSD3IdU6cRk" target="_blank" rel="noopener">유튜브에서 보기 →</a>
-        </li>
-      </ul>
-      <p class="shorts-more">
-        <a class="yt" href="https://www.youtube.com/channel/UCeJEHaCCFxNoNe1nMzr8KAg" target="_blank" rel="noopener">
-          <svg class="yt-icon" viewBox="0 0 28 20" aria-hidden="true"><path fill="#FF0000" d="M27.42 3.12A3.5 3.5 0 0 0 24.95.65C22.77.06 14 .06 14 .06S5.23.06 3.05.65A3.5 3.5 0 0 0 .58 3.12C0 5.31 0 10 0 10s0 4.69.58 6.88a3.5 3.5 0 0 0 2.47 2.47C5.23 19.94 14 19.94 14 19.94s8.77 0 10.95-.59a3.5 3.5 0 0 0 2.47-2.47C28 14.69 28 10 28 10s0-4.69-.58-6.88z"/><path fill="#FFFFFF" d="M11.2 14.28 18.47 10 11.2 5.72z"/></svg>
-          유튜브 채널에서 더 보기
-        </a>
-      </p>
-    </section>
-    <script>
-/* 영상 칸 — 정본: POOL(내용을 회계사DB로 확인한 영상) · MONTHS(1~12월에 보일 3편, 한국 시간 기준).
-   영상 추가 = 회계사DB로 내용 확인 → POOL에 ID·제목 + MONTHS 배치 + /video/ID.jpg.
-   (11-01: 세금계산서 가산세 2편 2qe6gIj1K28·EZog7yo8bc4는 설명란 '공급대가' 오류로 보류 — 부가세법 §68의2①은 §60①만 치환.) 법령이 바뀌어 틀려진 영상은 POOL·MONTHS·기본 카드에서 모두 뺀다.
-   자료가 하나라도 어긋나면 교체하지 않고 위 기본 카드를 그대로 둔다.
-   카드를 누르면 그 카드만 유튜브 플레이어로 바꾼다(동시 재생 1개). 새 탭·수정키 클릭은 그대로 링크.
-   플레이어가 떠 있는 동안 종이 질감(.grain) 막을 끈다 — 유튜브 플레이어 위 오버레이 금지. */
-(() => {
-  const list = document.querySelector('.shorts');
-  if (!list) return;
-  const POOL = {
-    '-pR6AKS9wPM': '3.3% 떼인 프리랜서, 5월 신고 한 번에 떼인 세금 돌려받았다',
-    '3YyUi2vO9Gw': '종소세 신고 까먹은 A씨, 세금 100만원에 무신고가산세만 20만원',
-    'AdS-yrvWcOo': '간이과세 고집했다가 인테리어 부가세 500만원 못 돌려받은 카페 사장님',
-    '-DXoMY0vJg4': '법인 돈 1억 꺼내 쓰면, 이자 안 줘도 회사가 받은 걸로 치고 세금',
-    'E0QEPGlXJwI': '법인차에 3천만원 써도 운행기록부 없으면 경비는 최대 1,500만원',
-    'NqoaJ2pUTkg': '청년 한 명 뽑으면 1,450만원 공제? 2026년부턴 첫해 700만원',
-    'LlZ4uF2aoLs': '사업용 계좌 신고 안 했다가, 그해 창업감면을 못 받았다',
-    'Jfm7k6148TQ': '식당 매출 7억5천 이상이면 세무사 확인서 붙여 신고해야',
-    'yLVpIRZiSF8': '똑같은 소기업인데 지방 공장은 감면 30%, 쇼핑몰은 10%뿐',
-    '43PV5cTnbq8': '직원 20명 이하면 원천세 1년에 두 번만? 명세서는 매달이다',
-    'ZYntMg6DL8g': '10월 부가세 신고 안 해도, 세무서가 지난번 세금 절반을 고지한다',
-    'dHcKolUioYY': '거래처 접대비 50만원, 대표 개인카드 전표만 있으면 회사 비용 0원',
-    'KSD3IdU6cRk': '대표가 법인카드로 가족 외식 100만원, 세금이 세 번 터진다',
-  };
-  const MONTHS = [
-    ['AdS-yrvWcOo', '43PV5cTnbq8', 'NqoaJ2pUTkg'], // 1월 부가세 확정·원천세 반기·연말정산
-    ['43PV5cTnbq8', 'E0QEPGlXJwI', 'NqoaJ2pUTkg'], // 2월 사업장현황신고
-    ['dHcKolUioYY', 'KSD3IdU6cRk', '-DXoMY0vJg4'], // 3월 법인세
-    ['ZYntMg6DL8g', 'yLVpIRZiSF8', 'E0QEPGlXJwI'], // 4월 부가세 예정
-    ['-pR6AKS9wPM', '3YyUi2vO9Gw', 'LlZ4uF2aoLs'], // 5월 종소세
-    ['Jfm7k6148TQ', 'yLVpIRZiSF8', 'LlZ4uF2aoLs'], // 6월 성실신고
-    ['AdS-yrvWcOo', '43PV5cTnbq8', 'yLVpIRZiSF8'], // 7월 부가세 확정·원천세 반기
-    ['-DXoMY0vJg4', 'dHcKolUioYY', 'KSD3IdU6cRk'], // 8월 법인세 중간예납
-    ['NqoaJ2pUTkg', 'LlZ4uF2aoLs', 'E0QEPGlXJwI'], // 9월
-    ['ZYntMg6DL8g', 'dHcKolUioYY', 'KSD3IdU6cRk'], // 10월 부가세 예정
-    ['E0QEPGlXJwI', '-DXoMY0vJg4', 'NqoaJ2pUTkg'], // 11월 연말 전 점검
-    ['NqoaJ2pUTkg', 'dHcKolUioYY', 'E0QEPGlXJwI'], // 12월 결산
-  ];
-  let open = null;
-  const close = () => {
-    if (!open) return;
-    open.frame.replaceWith(open.card);
-    document.body.classList.remove('yt-playing');
-    open = null;
-  };
-  const has = (id) => Object.prototype.hasOwnProperty.call(POOL, id);
-  const valid = (() => {
-    try {
-      if (MONTHS.length !== 12) return false;
-      for (const id of Object.keys(POOL)) if (!/^[\w-]{11}$/.test(id) || typeof POOL[id] !== 'string' || !POOL[id].trim()) return false;
-      return MONTHS.every((m) => Array.isArray(m) && m.length === 3 && new Set(m).size === 3 && m.every(has));
-    } catch (e) { return false; }
-  })();
-  const kstMonth = () => new Date(Date.now() + 9 * 3600e3).getUTCMonth();
-  let shown = -1;
-  const rotate = () => {
-    if (!valid || kstMonth() === shown) return;
-    try {
-      close();
-      const mon = kstMonth();
-      const items = [...list.children].map((li) => ({
-        card: li.querySelector('a.short'), img: li.querySelector('a.short img'),
-        title: li.querySelector('.short-title'), out: li.querySelector('.short-out'),
-      }));
-      if (items.length !== 3 || items.some((x) => !x.card || !x.img || !x.title || !x.out)) return;
-      MONTHS[mon].forEach((id, i) => {
-        const url = 'https://www.youtube.com/shorts/' + id;
-        items[i].card.href = url;
-        items[i].out.href = url;
-        items[i].img.src = '/video/' + id + '.jpg';
-        items[i].title.textContent = POOL[id];
-      });
-      shown = mon;
-    } catch (e) { /* 실패하면 기본 카드 그대로 */ }
-  };
-  rotate();
-  // 열어 둔 탭이 달을 넘기거나 뒤로가기로 돌아와도 다시 판정
-  addEventListener('pageshow', rotate);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) rotate(); });
-  setInterval(rotate, 3600e3);
-  list.addEventListener('click', (e) => {
-    const card = e.target.closest('a.short');
-    if (!card || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    const m = card.pathname.match(/^\/shorts\/([\w-]{11})$/);
-    if (!m) return;
-    e.preventDefault();
-    close();
-    const title = card.parentElement.querySelector('.short-title');
-    const frame = document.createElement('iframe');
-    frame.className = 'short-frame';
-    frame.src = 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&playsinline=1&rel=0';
-    frame.title = title ? title.textContent.trim() : '유튜브 영상';
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    frame.allowFullscreen = true;
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    card.replaceWith(frame);
-    document.body.classList.add('yt-playing');
-    open = { card, frame };
-    frame.focus();
-  });
-})();
-    </script>
-
-    <section class="block" aria-labelledby="column-heading">
-      <div class="rule"></div>
-      <h2 id="column-heading">회계사 칼럼</h2>
-      <p class="block-lede"><a href="/columns/collective-buildings/">두 번의 ‘자료 없음’ 끝에 나온 57건</a><br>오피스텔·지식산업센터 관리 기록을 수도권 67곳에 물었습니다.</p>
-    </section>
-
     <section class="block" id="contact">
       <div class="rule"></div>
       <h2>문의</h2>
@@ -469,7 +320,7 @@
           <svg class="kakao-icon" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="5" fill="#FEE500"/><path fill="#191919" d="M11 4.6c-4.2 0-7.6 2.7-7.6 6 0 2.14 1.42 4.02 3.57 5.09-.16.58-.58 2.08-.66 2.4-.1.4.15.39.31.29.13-.08 2.08-1.38 2.93-1.95.47.07.95.1 1.45.1 4.2 0 7.6-2.7 7.6-6s-3.4-6-7.6-6z"/></svg>
           카카오톡 채널
         </a>
-        <a class="yt" href="https://www.youtube.com/channel/UCeJEHaCCFxNoNe1nMzr8KAg" target="_blank" rel="noopener">
+        <a class="yt" id="videos" href="https://www.youtube.com/channel/UCeJEHaCCFxNoNe1nMzr8KAg" target="_blank" rel="noopener">
           <svg class="yt-icon" viewBox="0 0 28 20" aria-hidden="true"><path fill="#FF0000" d="M27.42 3.12A3.5 3.5 0 0 0 24.95.65C22.77.06 14 .06 14 .06S5.23.06 3.05.65A3.5 3.5 0 0 0 .58 3.12C0 5.31 0 10 0 10s0 4.69.58 6.88a3.5 3.5 0 0 0 2.47 2.47C5.23 19.94 14 19.94 14 19.94s8.77 0 10.95-.59a3.5 3.5 0 0 0 2.47-2.47C28 14.69 28 10 28 10s0-4.69-.58-6.88z"/><path fill="#FFFFFF" d="M11.2 14.28 18.47 10 11.2 5.72z"/></svg>
           유튜브 채널
         </a>

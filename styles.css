@@ -141,7 +141,6 @@ a:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-b
 /* 영상(11-01) — 쇼츠 카드. 유튜브 최소 플레이어 폭 200px 때문에 카드 폭 220px 고정,
    다 안 들어가는 폭에서는 칸 안에서만 옆으로 넘긴다(페이지 가로 넘침 없음). */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-#videos { padding-top: 7rem; }
 .shorts {
   list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: 220px; gap: .75rem;
   overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: .75rem;
