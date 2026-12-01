@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 import fcntl
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import sqlite3
@@ -39,21 +40,47 @@ def validate(path, identity):
 
 
 def escrow_check():
-    subprocess.run(["/usr/bin/sha256sum", "--check", "--status", CONFIG / "escrow.sha256"], check=True)
+    required = {KEY, KEY.with_name("board.key"), KEY.with_name("mail.key"),
+                KEY.with_name("smtp.json"), CONFIG / "recipient.pem"}
+    lines = (CONFIG / "escrow.sha256").read_text("ascii").splitlines()
+    if len(lines) != len(required):
+        raise ValueError("incomplete service recovery escrow")
+    for line in lines:
+        digest, separator, name = line.partition("  ")
+        path = Path(name)
+        if not separator or not re.fullmatch(r"[a-f0-9]{64}", digest) or path not in required:
+            raise ValueError("unexpected service recovery escrow entry")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError("service recovery escrow needs renewal")
+        required.remove(path)
 
 
 def manifest():
     today = datetime.now(timezone.utc).date().isoformat()
     with (SNAPSHOTS / ".snapshot.lock").open("rb") as lock:
         fcntl.flock(lock, fcntl.LOCK_SH)
-        paths = sorted(p for p in SNAPSHOTS.glob("????-??-??.sqlite")
-                       if p.stem <= today and not p.is_symlink() and p.is_file())[-7:]
+        paths = []
+        for path in SNAPSHOTS.glob("????-??-??.sqlite"):
+            try:
+                valid_day = date.fromisoformat(path.stem).isoformat() == path.stem
+            except ValueError:
+                valid_day = False
+            if valid_day and path.stem <= today:
+                paths.append(path)
         result = {}
-        for path in paths:
-            if date.fromisoformat(path.stem).isoformat() != path.stem:
-                raise ValueError("unexpected source date")
-            with path.open("rb") as data:
-                result[path.stem] = hashlib.file_digest(data, "sha256").hexdigest()
+        for path in sorted(paths)[-7:]:
+            try:
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError("unexpected snapshot type")
+                for suffix in ("-wal", "-journal"):
+                    sidecar = Path(str(path) + suffix)
+                    if sidecar.exists() and sidecar.stat().st_size:
+                        raise ValueError("snapshot has pending changes")
+                with path.open("rb") as data:
+                    result[path.stem] = hashlib.file_digest(data, "sha256").hexdigest()
+            except (OSError, ValueError) as exc:
+                print(f"{path.stem}: {exc}", file=sys.stderr)
+                result[path.stem] = None
         return result
 
 
