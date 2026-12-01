@@ -1,0 +1,66 @@
+#!/usr/bin/python3
+"""Send one sanitized hj snapshot, encrypted for the independent recovery workstation."""
+from contextlib import closing
+from datetime import date
+import fcntl
+import hashlib
+from pathlib import Path
+import shutil
+import sqlite3
+import subprocess
+import sys
+import zipfile
+
+SNAPSHOTS = Path("/var/lib/finance-board-backup")
+CONFIG = Path("/etc/finance-board-offsite")
+KEY = Path("/etc/finance-board/identity.key")
+
+
+def validate(path, identity):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("daily snapshot missing")
+    for suffix in ("-wal", "-journal"):
+        journal = Path(str(path) + suffix)
+        if journal.exists() and journal.stat().st_size:
+            raise ValueError("snapshot has pending changes")
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
+        if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("snapshot integrity")
+        if db.execute("SELECT value FROM settings WHERE name='identity-key'").fetchone() != (identity,):
+            raise ValueError("snapshot identity does not match escrow")
+        if db.execute("SELECT EXISTS(SELECT 1 FROM sessions) OR EXISTS(SELECT 1 FROM challenges)").fetchone()[0]:
+            raise ValueError("snapshot contains login credentials")
+        if db.execute("SELECT 1 FROM sqlite_schema WHERE name='consultations' AND type='table'").fetchone():
+            if db.execute("SELECT 1 FROM consultations LIMIT 1").fetchone():
+                flag = db.execute("SELECT value FROM settings WHERE name='consultation-restore-pending'").fetchone()
+                if flag != ("1",) or db.execute("SELECT 1 FROM consultations WHERE restore_pending IS NOT 1 LIMIT 1").fetchone():
+                    raise ValueError("consultations are not gated for restore")
+
+
+def export(day, output):
+    if date.fromisoformat(day).isoformat() != day:
+        raise ValueError("expected ISO date")
+    subprocess.run(["/usr/bin/sha256sum", "--check", "--status", CONFIG / "escrow.sha256"], check=True)
+    with (SNAPSHOTS / ".snapshot.lock").open("rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        path = SNAPSHOTS / (day + ".sqlite")
+        validate(path, hashlib.sha256(KEY.read_bytes()).hexdigest())
+        with path.open("rb") as plain:
+            digest = hashlib.file_digest(plain, "sha256").hexdigest()
+            plain.seek(0)
+            with zipfile.ZipFile(output, "w") as archive:
+                archive.comment = digest.encode("ascii")
+                with archive.open(day + ".sqlite.cms", "w", force_zip64=True) as entry:
+                    cmd = ["/usr/bin/openssl", "cms", "-encrypt", "-binary", "-aes-256-gcm",
+                           "-outform", "DER", "-recip", CONFIG / "recipient.pem"]
+                    with subprocess.Popen(cmd, stdin=plain, stdout=subprocess.PIPE) as child:
+                        with child.stdout:
+                            shutil.copyfileobj(child.stdout, entry)
+                        if child.wait():
+                            raise RuntimeError("snapshot encryption failed")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("expected one snapshot date")
+    export(sys.argv[1], sys.stdout.buffer)
