@@ -16,13 +16,18 @@ try {
 } catch (e) { /* 통계 실패는 메뉴에 영향 없음 */ }
 (() => {
   const navigation = document.querySelector('header.top nav');
-  if (navigation && !navigation.querySelector('a[href="https://board.finance-fixer.net/"]')) {
-    const contact = Array.from(navigation.children).find(link => link.matches('a') && link.href.endsWith('/#contact'));
-    if (contact) {
-      const board = document.createElement('a');
-      board.href = 'https://board.finance-fixer.net/';
-      board.textContent = document.documentElement.lang === 'en' ? 'Community' : '자유게시판';
-      contact.before(board);
+  const contact = navigation?.querySelector(':scope > a[href$="/#contact"], :scope > .nav-account-links');
+  if (contact) {
+    const english = document.documentElement.lang === 'en';
+    for (const [href, label] of [
+      ['https://board.finance-fixer.net/', english ? 'Community' : '자유게시판'],
+      ['https://books.finance-fixer.net/', english ? 'Interactive fiction' : '참여형 웹소설'],
+    ]) {
+      if (navigation.querySelector(`:scope > a[href="${href}"]`)) continue;
+      const link = document.createElement('a');
+      link.href = href;
+      link.textContent = label;
+      contact.before(link);
     }
   }
   // 도구 메뉴: '도구'를 누르면 홈의 도구 섹션으로 이동하고, 마우스를 올리면 목록 패널이 열린다.
