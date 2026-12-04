@@ -1,0 +1,8 @@
+[Unit]
+Description=Homepage account checks for the three interactive fiction services
+[Socket]
+ListenStream=/run/fiction-board.sock
+SocketGroup=fiction-readers
+SocketMode=0660
+[Install]
+WantedBy=sockets.target

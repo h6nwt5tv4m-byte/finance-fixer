@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import ipaddress
 import os
+import re
 from pathlib import Path
 import secrets
 import time
@@ -18,6 +19,7 @@ from consultation import install as install_consultation
 from mail_protocol import DeliveryUncertain, address, deliver, mailbox_limit
 from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBudget, Rejected, chosen, convert, gif_poster, reserve_budget
 from public_views import install as install_public_views
+import fiction_access
 from site_account import install as install_site_account, return_page
 from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_response
 from storage import VISIBLE, connect, expire, reserve, write
@@ -45,7 +47,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return int(time.time())
 
     def digest(kind, value):
-        secret=identity_secret if kind in {"mail-limit","ip","consultation-ip"} else key
+        secret=identity_secret if kind in {"mail-limit","ip","consultation-ip","fiction-owner"} else key
         return hmac.new(secret,(kind+"\0"+value).encode(),"sha256").hexdigest()
 
     def owner_id(email):
@@ -109,6 +111,11 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
 
     @app.before_request
     def check_request():
+        if request.endpoint in {"index","post","post_video","photo","compose"} and not viewer():
+            if request.endpoint in {"photo","post_video"} or request.method not in {"GET","HEAD"}:
+                abort(403)
+            target = board_return_page(ORIGIN+request.full_path.rstrip("?")) or ORIGIN+"/"
+            return redirect(url_for("login", return_to=target), 303)
         if request.method=="POST" and request.endpoint=="compose":
             # Only the post form accepts photos, and only from a signed-in writer on this site:
             # these checks read headers and cookies, never the request body.
@@ -129,6 +136,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                     return app.view_functions["consultation_form"](renew_csrf=True)
                 abort(403,description="화면을 새로 열고 다시 시도해 주세요.")
 
+    fiction_access.install(app, db, viewer, login_token, digest)
     install_public_views(app, db)
     install_site_account(app, db, viewer, lambda uid: label(uid), digest, lambda: digest("bookmark-form", login_token()))
 
@@ -231,7 +239,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                                pinned=pinned if page==1 else None)
 
     def board_return_page(value):
-        target = return_page(value)
+        if value and re.fullmatch(re.escape(ORIGIN)+r"/(?:p/[0-9a-f]{24}|write|(?:\?(?:page=[1-9][0-9]{0,5}|view=mine))?)", value):
+            return value
+        target = fiction_access.login_return(value) or return_page(value)
         if target and target.startswith(("https://finance-fixer.net/bookworm/",
                                          "https://www.finance-fixer.net/bookworm/")):
             if db().execute("SELECT 1 FROM settings WHERE name='bookworm-restore-after-us'").fetchone():

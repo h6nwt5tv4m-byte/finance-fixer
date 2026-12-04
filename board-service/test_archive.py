@@ -162,13 +162,14 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(self.sql("SELECT 1 FROM youtube WHERE post=?", (deleted,)), [])           # 영상 연결도 글과 함께 사라진다
 
     def test_hidden_import_for_a_restored_copy_shows_nothing_to_strangers(self):
+        reader_client = self.account("casual-reader@example.test")
         """복구본에서는 숨김으로 넣어, 그사이의 숨김·삭제를 대조하기 전에 공개되지 않게 한다."""
         self.assertEqual(archive.bring(self.path, hidden=True), (14, 0))
         self.assertEqual(self.sql("SELECT COUNT(*) FROM posts WHERE hidden=1")[0][0], 14)
-        listing = "".join(self.get(self.guest, f"/?page={n}").get_data(as_text=True) for n in range(1, 4))
+        listing = "".join(self.get(reader_client, f"/?page={n}").get_data(as_text=True) for n in range(1, 4))
         self.assertNotIn("57건", listing)
         self.assertNotIn(">영상<", listing)
-        gone = self.get(self.guest, f"/p/{self.short()}")
+        gone = self.get(reader_client, f"/p/{self.short()}")
         self.assertEqual(gone.status_code, 404)
         self.assertNotIn("frame-src", gone.headers["Content-Security-Policy"])
         self.assertEqual(archive.bring(self.path), (0, 14))    # 숨김으로 넣은 뒤 다시 돌려도 공개로 바뀌지 않는다
@@ -197,9 +198,10 @@ class ArchiveTest(unittest.TestCase):
     # ---- 합격 기준 4: 글을 열면 그 자리에서 재생, 그 글에만 프레임 허용 ----
 
     def test_player_and_frame_permission_only_on_the_readable_video_post(self):
+        reader_client = self.account("casual-reader@example.test")
         archive.bring(self.path)
         pid = self.short()
-        page = self.get(self.guest, f"/p/{pid}")
+        page = self.get(reader_client, f"/p/{pid}")
         body = page.get_data(as_text=True)
         self.assertEqual(page.status_code, 200)
         self.assertIn('<iframe src="https://www.youtube-nocookie.com/embed/ZYntMg6DL8g"', body)
@@ -212,13 +214,14 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(page.headers["CDN-Cache-Control"], "no-store")
         column = archive.post_id("column-collective-buildings")
         admin = self.account("admin@example.com")
-        for client, url in ((self.guest, "/"), (self.guest, f"/p/{column}"), (self.guest, "/login"), (self.guest, "/p/none"),
-                            (self.guest, f"/p/{pid}/video.mp4"), (admin, "/moderation"), (admin, "/write")):
+        for client, url in ((reader_client, "/"), (reader_client, f"/p/{column}"), (reader_client, "/login"), (reader_client, "/p/none"),
+                            (reader_client, f"/p/{pid}/video.mp4"), (admin, "/moderation"), (admin, "/write")):
             other = self.get(client, url)
             self.assertNotIn("frame-src", other.headers["Content-Security-Policy"], url)
             self.assertNotIn("<iframe", other.get_data(as_text=True), url)
 
     def test_hidden_video_post_gives_strangers_nothing(self):
+        reader_client = self.account("casual-reader@example.test")
         archive.bring(self.path)
         pid = self.short()
         admin = self.account("admin@example.com")
@@ -227,19 +230,20 @@ class ArchiveTest(unittest.TestCase):
         seen = self.get(admin, f"/p/{pid}")                # 운영자는 숨긴 글을 본다
         self.assertEqual(seen.status_code, 200)
         self.assertIn(FRAME, seen.headers["Content-Security-Policy"])
-        gone = self.get(self.guest, f"/p/{pid}")           # 바로 이어서 같은 주소를 연 익명 방문자
+        gone = self.get(reader_client, f"/p/{pid}")           # 바로 이어서 같은 주소를 연 일반 회원
         self.assertEqual(gone.status_code, 404)
         self.assertNotIn("frame-src", gone.headers["Content-Security-Policy"])
         self.assertNotIn("ZYntMg6DL8g", gone.get_data(as_text=True))
         self.assertIn("no-store", gone.headers["Cache-Control"])
-        listing = "".join(self.get(self.guest, f"/?page={n}").get_data(as_text=True) for n in range(1, 5))
+        listing = "".join(self.get(reader_client, f"/?page={n}").get_data(as_text=True) for n in range(1, 5))
         self.assertNotIn("10월 부가세 신고 안 해도", listing)
 
     def test_list_marks_video_posts_in_date_order(self):
+        reader_client = self.account("casual-reader@example.test")
         archive.bring(self.path)
-        pages = "".join(self.get(self.guest, f"/?page={n}").get_data(as_text=True) for n in range(1, 5))   # 38개 글, 쪽당 12개
+        pages = "".join(self.get(reader_client, f"/?page={n}").get_data(as_text=True) for n in range(1, 5))   # 38개 글, 쪽당 12개
         self.assertEqual(pages.count('<span class="reply-count">영상</span>'), 13)
-        first = self.get(self.guest, "/").get_data(as_text=True)
+        first = self.get(reader_client, "/").get_data(as_text=True)
         self.assertNotIn(">영상<", first.split("두 번의 ‘자료 없음’")[0])   # 최근 글 위에 영상이 몰려 올라오지 않는다
         order = [m for m in re.findall(r"<strong>([^<]+)</strong>", pages)]
         self.assertLess(order.index("두 번의 ‘자료 없음’ 끝에 나온 57건"), order.index("거래처 접대비 50만원, 대표 개인카드 전표만 있으면 회사 비용 0원"))

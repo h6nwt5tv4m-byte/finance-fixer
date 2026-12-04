@@ -65,6 +65,8 @@ def save_snapshot(database,directory):
                               (str(capture_ns),))
                 clean.execute("DELETE FROM sessions")
                 clean.execute("DELETE FROM challenges")
+                if clean.execute("SELECT 1 FROM sqlite_master WHERE name='fiction_codes'").fetchone():
+                    clean.execute("DELETE FROM fiction_codes")
                 clean.execute("UPDATE consultations SET restore_pending=1")
                 clean.execute("""INSERT OR REPLACE INTO settings SELECT 'consultation-restore-pending','1'
                                  WHERE EXISTS(SELECT 1 FROM consultations) OR EXISTS(SELECT 1 FROM erased_consultations)

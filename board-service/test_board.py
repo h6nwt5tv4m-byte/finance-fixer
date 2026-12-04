@@ -42,7 +42,39 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(result.status_code,303)
         return result.location
 
+    def test_member_board_and_delegated_fiction_login(self):
+        import base64, hashlib, secrets
+        from urllib.parse import parse_qs, urlsplit
+        reader=self.account("regular-reader@example.test")
+        post=self.create(reader,"public")
+        for path in ("/",post,"/write"):
+            self.assertEqual(self.get(self.guest,path).status_code,303)
+            self.assertTrue(self.get(self.guest,path).location.startswith("/login?"))
+            self.assertEqual(self.get(reader,path).status_code,200)
+        for path in (post+"/video.mp4","/i/test"):
+            self.assertEqual(self.get(self.guest,path).status_code,403)
+        proof=secrets.token_urlsafe(32)
+        challenge=base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
+        route="/fiction/start/train?challenge="+challenge
+        self.assertIn("/login?",self.get(self.guest,route).location)
+        back=self.get(reader,route).location
+        self.assertEqual(urlsplit(back).hostname,"read.finance-fixer.net")
+        code=parse_qs(urlsplit(back).query)["code"][0]
+        def exchange(verifier):
+            return self.guest.get("/fiction/exchange/train",base_url=ORIGIN,
+                headers={"Authorization":"FictionCode "+code+" "+verifier})
+        self.assertEqual(exchange(secrets.token_urlsafe(32)).status_code,401)
+        grant=exchange(proof).json["grant"]
+        self.assertEqual(exchange(proof).status_code,401)
+        def read(work):
+            return self.guest.get("/fiction/reader/"+work,base_url=ORIGIN,headers={"Authorization":"Bearer "+grant})
+        self.assertRegex(read("train").json["member"],r"^[a-f0-9]{64}$")
+        self.assertEqual(read("lost").status_code,401)
+        self.send(reader,"/logout",{})
+        self.assertEqual(read("train").status_code,401)
+
     def test_public_view_scope_and_daily_report(self):
+        reader_client = self.account("casual-reader@example.test")
         from datetime import datetime, timedelta
         from zoneinfo import ZoneInfo
         from unittest.mock import patch
@@ -55,40 +87,40 @@ class BoardTest(unittest.TestCase):
         date = fixed.date()
         owner = self.account("reader@example.com")
         private = self.create(owner,"private")
-        public = re.search(r'href="(/p/[0-9a-f]+)"', self.get(self.guest,"/").get_data(as_text=True))[1]
+        public = re.search(r'href="(/p/[0-9a-f]+)"', self.get(reader_client,"/").get_data(as_text=True))[1]
         browser = {"Accept":"text/html"}
         self.assertTrue(all(row["today"] is None for row in report(self.path,date)["rows"]))
         for path in ("/?view=mine",private,"/consultation","/account","/login"):
             owner.get(path,base_url=ORIGIN,headers=browser)
-        self.guest.head("/",base_url=ORIGIN,headers=browser)
-        self.guest.get("/",base_url=ORIGIN,headers=dict(browser,Purpose="prefetch"))
+        reader_client.head("/",base_url=ORIGIN,headers=browser)
+        reader_client.get("/",base_url=ORIGIN,headers=dict(browser,Purpose="prefetch"))
         self.assertIsNone(report(self.path,date)["rows"][1]["today"])
         for path in ("/",public):
-            response = self.guest.get(path,base_url=ORIGIN,headers=browser)
+            response = reader_client.get(path,base_url=ORIGIN,headers=browser)
             self.assertNotIn(b"/metrics/view/board.gif",response.data)
         self.assertEqual(report(self.path,date)["rows"][1]["today"],2)
         for source in ("bible","columns"):
             path = "/metrics/view/"+source+".gif"
             headers = {"Origin":HOME}
-            self.assertEqual(self.guest.head(path,base_url=ORIGIN,headers=headers).status_code,200)
-            self.assertEqual(self.get(self.guest,path).status_code,403)
-            self.assertEqual(self.guest.get(path,base_url=ORIGIN,headers={"Origin":"https://example.org"}).status_code,403)
-            response = self.guest.get(path,base_url=ORIGIN,headers=headers)
+            self.assertEqual(reader_client.head(path,base_url=ORIGIN,headers=headers).status_code,200)
+            self.assertEqual(self.get(reader_client,path).status_code,403)
+            self.assertEqual(reader_client.get(path,base_url=ORIGIN,headers={"Origin":"https://example.org"}).status_code,403)
+            response = reader_client.get(path,base_url=ORIGIN,headers=headers)
             self.assertEqual(response.mimetype,"image/gif")
             self.assertNotIn("Set-Cookie",response.headers)
             self.assertIn("no-store",response.headers["Cache-Control"])
             if source != "board":
                 www = "https://www.finance-fixer.net"
-                pre = self.guest.head(path,base_url=ORIGIN,headers={"Origin":www})
+                pre = reader_client.head(path,base_url=ORIGIN,headers={"Origin":www})
                 self.assertEqual(pre.headers["Access-Control-Allow-Origin"],www)
-            self.assertEqual(self.guest.get(path+"?q=test",base_url=ORIGIN,headers=headers).status_code,404)
+            self.assertEqual(reader_client.get(path+"?q=test",base_url=ORIGIN,headers=headers).status_code,404)
         r = report(self.path,date)
         expected = {"bible":1, "board":2, "columns":1}
         self.assertEqual(r["rows"],[{"source":s,"start":date.isoformat(),"today":n,"yesterday":None} for s,n in expected.items()])
         self.assertTrue(all(row["today"]==0 and row["yesterday"]==expected[row["source"]]
                             for row in report(self.path,date+timedelta(days=1))["rows"]))
         clock.now.return_value = fixed + timedelta(seconds=1)
-        self.guest.get("/",base_url=ORIGIN,headers=browser)
+        reader_client.get("/",base_url=ORIGIN,headers=browser)
         next_day = report(self.path,date+timedelta(days=1))["rows"][1]
         self.assertEqual((next_day["today"], next_day["yesterday"]), (1,2))
 
@@ -255,12 +287,13 @@ class BoardTest(unittest.TestCase):
         self.assertIn("no-store",bad.headers["Cache-Control"])
 
     def test_private_and_comments(self):
+        reader_client = self.account("casual-reader@example.test")
         a=self.account("a@example.com")
         b=self.account("b@example.com")
         op=self.account("admin@example.com")
         url=self.create(a,"private")
         self.assertEqual(self.send(op,url+"/reply",{"body":"비밀 답글"}).status_code,303)
-        for reader in (self.guest,b):
+        for reader in (reader_client,b):
             self.assertEqual(self.get(reader,url).status_code,404)
             self.assertNotIn("표시 확인",self.get(reader,"/").get_data(as_text=True))
         self.assertEqual(self.send(b,url+"/reply",{"body":"다른 사용자"}).status_code,404)
@@ -271,16 +304,17 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM comments").fetchone()[0],0)
 
     def test_moderation_and_quota(self):
+        reader_client = self.account("casual-reader@example.test")
         a=self.account("a@example.com")
         op=self.account("admin@example.com")
         url=self.create(a,"public")
-        self.assertIn("표시 확인",self.get(self.guest,url).get_data(as_text=True))
+        self.assertIn("표시 확인",self.get(reader_client,url).get_data(as_text=True))
         self.assertEqual(self.send(a,url+"/reply",{"body":"연속"}).status_code,429)
         self.assertEqual(self.send(a,url+"/manage",{"action":"hide"}).status_code,403)
         self.assertEqual(self.send(op,url+"/manage",{"action":"hide"}).status_code,303)
-        self.assertEqual(self.get(self.guest,url).status_code,404)
+        self.assertEqual(self.get(reader_client,url).status_code,404)
         self.assertEqual(self.send(op,url+"/manage",{"action":"show"}).status_code,303)
-        self.assertEqual(self.get(self.guest,url).status_code,200)
+        self.assertEqual(self.get(reader_client,url).status_code,200)
         self.assertEqual(self.send(op,url+"/manage",{"action":"block"}).status_code,303)
         self.assertEqual(self.get(a,"/write").status_code,303)
         self.assertEqual(self.send(a,url+"/reply",{"body":"차단 확인"}).status_code,403)
@@ -355,7 +389,7 @@ class BoardTest(unittest.TestCase):
         self.app=create_app(b"session B",self.path,["admin@example.com"],self.sent.__setitem__,identity_key=identity)
         response=self.get(self.account("owner@example.com"),url)
         self.assertIn("복구용 비밀 댓글",response.get_data(as_text=True))
-        self.assertEqual(self.get(self.app.test_client(),url).status_code,404)
+        self.assertEqual(self.get(self.app.test_client(),url).status_code,303)
 
     def test_unblock_after_deletion_and_shared_gmail_owner(self):
         author=self.account("first.last+test@gmail.com")
@@ -391,6 +425,7 @@ class BoardTest(unittest.TestCase):
         def waiting(email,code):
             started.set()
             if not release.wait(3): raise OSError("mail timeout")
+        member=self.account("firstreader@example.test")
         self.app=create_app(b"test-only",self.path,[],waiting)
         first=self.app.test_client()
         results=[]
@@ -399,7 +434,7 @@ class BoardTest(unittest.TestCase):
         try:
             self.assertTrue(started.wait(2))
             self.assertEqual(self.send(self.app.test_client(),"/login/request",{"email":"next@example.test"}).status_code,503)
-            self.assertEqual(self.get(self.app.test_client(),"/").status_code,200)
+            self.assertEqual(self.get(member,"/").status_code,200)
         finally:
             release.set()
             t.join(3)
@@ -577,8 +612,9 @@ class BoardTest(unittest.TestCase):
                 self.assertIn("script-src 'none'", page.headers["Content-Security-Policy"])
 
     def test_seed_idempotence_and_restore(self):
-        first=self.get(self.guest,"/")
-        second=self.get(self.guest,"/?page=2")
+        reader_client = self.account("casual-reader@example.test")
+        first=self.get(reader_client,"/")
+        second=self.get(reader_client,"/?page=2")
         self.assertEqual(first.status_code,200)
         self.assertIn("no-store",first.headers["Cache-Control"])
         self.assertEqual(len(set(re.findall(r'href="(/p/[a-z0-9]+)"',(first.data+second.data).decode()))),24)
@@ -776,6 +812,7 @@ class BoardTest(unittest.TestCase):
         return re.findall(r'<img src="/i/([0-9a-f]+)"', html)
 
     def test_video_upload_playback_visibility_and_backup(self):
+        reader_client = self.account("casual-reader@example.test")
         import io
         data = (Path(__file__).parent / "test-fixtures/sample.mp4").read_bytes()
         admin = self.account("admin@example.com")
@@ -790,36 +827,36 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(result.status_code, 303)
         post = result.location
         video = post + "/video.mp4"
-        page = self.get(self.guest, post)
+        page = self.get(reader_client, post)
         self.assertIn('src="' + video + '"', page.text)
         self.assertIn("media-src 'self'", page.headers["Content-Security-Policy"])
-        self.assertEqual(self.get(self.guest, video).data, data)
-        head = self.guest.head(video, base_url=ORIGIN)
+        self.assertEqual(self.get(reader_client, video).data, data)
+        head = reader_client.head(video, base_url=ORIGIN)
         self.assertEqual((head.data, head.content_length, head.mimetype), (b"", len(data), "video/mp4"))
         for header, expected in [("bytes=0-1", data[:2]), ("bytes=12-25", data[12:26]),
                                  ("bytes=-3", data[-3:]), ("bytes=-999999", data)]:
-            part = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
+            part = reader_client.get(video, base_url=ORIGIN, headers={"Range": header})
             self.assertEqual((part.status_code, part.data), (206, expected))
             self.assertIn("no-store", part.headers["Cache-Control"])
         for header in ("bytes=0-1,12-15", "bytes=12-15,0-1"):
-            multi = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
+            multi = reader_client.get(video, base_url=ORIGIN, headers={"Range": header})
             self.assertEqual((multi.status_code, multi.data), (200, data))
         for header in ("bytes=999999-", "bytes=-0"):
-            bad = self.guest.get(video, base_url=ORIGIN, headers={"Range": header})
+            bad = reader_client.get(video, base_url=ORIGIN, headers={"Range": header})
             self.assertEqual((bad.status_code, bad.headers["Content-Range"]), (416, f"bytes */{len(data)}"))
         target = Path(self.tmp.name) / "backups"
         backup(self.path, target)
         with closing(sqlite3.connect(next(target.glob("*.sqlite")))) as snapshot:
             self.assertEqual(snapshot.execute("SELECT data FROM videos").fetchone()[0], data)
         self.assertEqual(self.send(admin, post+"/manage", {"action":"hide"}).status_code, 303)
-        self.assertEqual(self.get(self.guest, video).status_code, 404)
+        self.assertEqual(self.get(reader_client, video).status_code, 404)
         self.assertEqual(self.get(admin, video).data, data)
         self.assertEqual(self.send(admin, post+"/manage", {"action":"delete"}).status_code, 303)
         self.assertEqual(self.get(admin, video).status_code, 404)
         self.fresh_quota()
         private = upload(admin, "private").location + "/video.mp4"
         self.assertEqual(self.get(member, private).status_code, 404)
-        self.assertEqual(self.get(self.guest, private).status_code, 404)
+        self.assertEqual(self.get(reader_client, private).status_code, 404)
         self.assertEqual(self.get(admin, private).data, data)
 
     def test_video_validation_and_atomic_storage_quota(self):
@@ -855,6 +892,7 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM videos").fetchone()[0], 0)
 
     def test_photo_upload_shows_and_reencodes(self):
+        reader_client = self.account("casual-reader@example.test")
         from PIL import Image
         import io
         a = self.account("a@example.com")
@@ -862,23 +900,23 @@ class BoardTest(unittest.TestCase):
         self.assertGreater(len(noisy), 600_000)
         response = self.upload(a, [("a.jpg", self.photo_bytes(size=(4032, 3024))), ("b.png", noisy), ("c.webp", self.photo_bytes("WEBP"))])
         self.assertEqual(response.status_code, 303)
-        html = self.get(self.guest, response.location).get_data(as_text=True)
+        html = self.get(reader_client, response.location).get_data(as_text=True)
         ids = self.photo_ids(html)
         self.assertEqual(len(ids), 3)
         self.assertIn(f'<a href="/i/{ids[0]}">', html)
         self.assertIn("사진 3", self.get(a, "/?view=mine").get_data(as_text=True))
-        first = self.get(self.guest, "/i/" + ids[0])
+        first = self.get(reader_client, "/i/" + ids[0])
         self.assertEqual((first.status_code, first.mimetype), (200, "image/jpeg"))
         self.assertIn("no-store", first.headers["Cache-Control"])
         self.assertEqual(first.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(max(Image.open(io.BytesIO(first.data)).size), 2000)
         for iid in ids[1:]:
-            self.assertEqual(Image.open(io.BytesIO(self.get(self.guest, "/i/" + iid).data)).format, "JPEG")
+            self.assertEqual(Image.open(io.BytesIO(self.get(reader_client, "/i/" + iid).data)).format, "JPEG")
         # The photo is not a counted page view.
         from datetime import date
         from public_views import report
         before = report(self.path, date.today())["rows"][1]["today"]
-        self.get(self.guest, "/i/" + ids[0])
+        self.get(reader_client, "/i/" + ids[0])
         self.assertEqual(report(self.path, date.today())["rows"][1]["today"], before)
 
     def test_photo_metadata_and_orientation(self):
@@ -946,18 +984,19 @@ class BoardTest(unittest.TestCase):
             convert.assert_not_called()
 
     def test_private_hidden_and_deleted_photos(self):
+        reader_client = self.account("casual-reader@example.test")
         a = self.account("a@example.com")
         b = self.account("b@example.com")
         op = self.account("admin@example.com")
         private = self.upload(a, [("p.jpg", self.photo_bytes())], visibility="private").location
         [secret] = self.photo_ids(self.get(a, private).get_data(as_text=True))
-        for reader, status in ((a, 200), (op, 200), (b, 404), (self.guest, 404)):
+        for reader, status in ((a, 200), (op, 200), (b, 404), (reader_client, 404)):
             self.assertEqual(self.get(reader, "/i/" + secret).status_code, status)
         self.fresh_quota()
         public = self.upload(a, [("q.jpg", self.photo_bytes())]).location
-        [shown] = self.photo_ids(self.get(self.guest, public).get_data(as_text=True))
+        [shown] = self.photo_ids(self.get(reader_client, public).get_data(as_text=True))
         self.assertEqual(self.send(op, public + "/manage", {"action": "hide"}).status_code, 303)
-        self.assertEqual(self.get(self.guest, "/i/" + shown).status_code, 404)
+        self.assertEqual(self.get(reader_client, "/i/" + shown).status_code, 404)
         self.assertEqual(self.get(a, "/i/" + shown).status_code, 404)
         self.assertEqual(self.get(op, "/i/" + shown).status_code, 200)
         self.assertEqual(self.send(op, public + "/manage", {"action": "delete"}).status_code, 303)
@@ -992,6 +1031,7 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM images").fetchone()[0], 1)
 
     def test_pinned_notice(self):
+        reader_client = self.account("casual-reader@example.test")
         with closing(sqlite3.connect(self.path)) as db, db:
             # Opening posts are stamped at setup; move them back so new posts sort first.
             db.execute("UPDATE posts SET created=created-86400")
@@ -1007,7 +1047,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.send(op, private + "/manage", {"action": "pin"}).status_code, 400)
         self.assertNotIn("맨 위 공지로 고정", self.get(op, private).get_data(as_text=True))
         self.assertEqual(self.send(op, first + "/manage", {"action": "pin"}).status_code, 303)
-        listing = self.get(self.guest, "/").get_data(as_text=True)
+        listing = self.get(reader_client, "/").get_data(as_text=True)
         self.assertEqual(listing.count(f'href="{first}"'), 1)
         self.assertLess(listing.index("공지"), listing.index(f'href="{second}"'))
         self.assertLess(listing.index(f'href="{first}"'), listing.index(f'href="{second}"'))
@@ -1015,26 +1055,26 @@ class BoardTest(unittest.TestCase):
         # One notice at a time; a stale unpin of the old notice keeps the new one.
         self.assertEqual(self.send(op, second + "/manage", {"action": "pin"}).status_code, 303)
         self.assertEqual(self.send(op, first + "/manage", {"action": "unpin"}).status_code, 303)
-        listing = self.get(self.guest, "/").get_data(as_text=True)
+        listing = self.get(reader_client, "/").get_data(as_text=True)
         self.assertLess(listing.index(f'href="{second}"'), listing.index(f'href="{first}"'))
         self.assertIn("notice-tag", listing)
         self.assertNotIn("notice-tag", self.get(a, "/?view=mine").get_data(as_text=True))
         # Hidden notice: readers see an empty slot, the post is not listed elsewhere either.
         self.send(op, second + "/manage", {"action": "hide"})
-        self.assertNotIn(f'href="{second}"', self.get(self.guest, "/").get_data(as_text=True))
+        self.assertNotIn(f'href="{second}"', self.get(reader_client, "/").get_data(as_text=True))
         editor_list = self.get(op, "/").get_data(as_text=True)
         self.assertIn(f'href="{second}"', editor_list)
         self.assertNotIn("notice-tag", editor_list)
         self.send(op, second + "/manage", {"action": "delete"})
         with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM pinned").fetchone()[0], 0)
-        self.assertNotIn("notice-tag", self.get(self.guest, "/").get_data(as_text=True))
+        self.assertNotIn("notice-tag", self.get(reader_client, "/").get_data(as_text=True))
         # The notice is not repeated on later pages.
         self.send(op, first + "/manage", {"action": "pin"})
         with closing(sqlite3.connect(self.path)) as db, db:
             db.executemany("INSERT INTO posts(id,owner,title,body,private,created) VALUES (?,?,?,?,0,?)",
                            [(f"{i:024x}", "editorial", f"채움 {i}", "본문", i) for i in range(30)])
-        self.assertNotIn("notice-tag", self.get(self.guest, "/?page=2").get_data(as_text=True))
+        self.assertNotIn("notice-tag", self.get(reader_client, "/?page=2").get_data(as_text=True))
 
     def converted(self, data):
         import io

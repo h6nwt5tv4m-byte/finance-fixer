@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS seeded(key TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS challenges(
  id TEXT PRIMARY KEY, owner TEXT NOT NULL, proof TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS fiction_codes(
+ id TEXT PRIMARY KEY, work TEXT NOT NULL, challenge TEXT NOT NULL, session TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS fiction_code_expiry ON fiction_codes(expires);
 CREATE TABLE IF NOT EXISTS events(kind TEXT, bucket TEXT, at INTEGER);
 CREATE INDEX IF NOT EXISTS event_idx ON events(kind,bucket,at);
 CREATE TABLE IF NOT EXISTS reading_bookmarks(
@@ -136,6 +139,7 @@ def expire(db, now):
     db.execute("DELETE FROM erased_consultations WHERE erased<=?", (now-CONSULTATION_RETENTION,))
     db.execute("DELETE FROM consultations WHERE created<=?", (now-CONSULTATION_RETENTION,))
     db.execute("DELETE FROM events WHERE at<=?", (now-86400,))
+    db.execute("DELETE FROM fiction_codes WHERE expires<=?", (now,))
     db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
     db.execute("DELETE FROM challenges WHERE expires<=? OR tries<=0", (now,))
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=Forward reader account checks to the homepage account server
+Requires=finance-board-web.socket
+After=finance-board-web.socket
+[Service]
+User=copay
+ExecStart=/lib/systemd/systemd-socket-proxyd /run/finance-board-web.sock
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX
