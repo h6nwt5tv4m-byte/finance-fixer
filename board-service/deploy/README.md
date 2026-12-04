@@ -87,3 +87,5 @@ mv "$part" "$work/board.sqlite"
 - 홈의 `#videos` 자리는 문의 칸의 유튜브 채널 버튼으로 옮겨 두었다(예전 글의 링크가 끊기지 않게).
 
 게시판 계정 DB를 복구하거나 교체할 때는 먼저 fiction-board.socket, finance-board-web.socket, fiction-board.service, finance-board.service를 모두 중지한다. 계정 DB와 서비스 복구 확인 후 두 소켓을 다시 시작한다. 작품 전용 소켓은 위임 코드 교환과 현재 회원 상태만 조회한다.
+
+공개 e나라도움 안내 영상의 원본은 홈페이지 guides/enaradoom/guide.mp4에서 관리한다. 영상 공개를 철회할 때는 안내 페이지와 해당 파일도 함께 변경해 Pages에 배포한다.

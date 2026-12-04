@@ -1,5 +1,7 @@
 [Unit]
 Description=Verify delegated interactive-fiction homepage logins
+PartOf=finance-board.service
+After=finance-board.service
 [Service]
 User=finance-board
 Group=finance-board
@@ -8,6 +10,7 @@ Environment=BOARD_ADMINS=
 Environment=PYTHONDONTWRITEBYTECODE=1
 LoadCredential=identity-key:/etc/finance-board/identity.key
 LoadCredential=board-key:/etc/finance-board/board.key
+ExecStartPre=/opt/finance-board/venv/bin/python maintenance.py check-reader-identity
 ExecStart=/opt/finance-board/venv/bin/gunicorn --workers 1 --threads 4 --timeout 15 'app:fiction_backend()'
 ReadWritePaths=/var/lib/finance-board
 NoNewPrivileges=yes

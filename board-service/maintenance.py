@@ -1,6 +1,7 @@
 """Initialize board data and take a private, consistent daily snapshot."""
 from datetime import date, datetime, timedelta, timezone
 import fcntl
+import hashlib
 import os
 from contextlib import closing
 from pathlib import Path
@@ -136,6 +137,14 @@ def reconcile_consultations(candidate, latest):
         target.execute("DELETE FROM settings WHERE name='consultation-restore-pending'")
 
 
+def check_reader_identity(database, key):
+    with closing(sqlite3.connect(Path(database).as_uri()+"?mode=ro", uri=True)) as db:
+        identity = db.execute("SELECT value FROM settings WHERE name='identity-key'").fetchone()
+        pending = db.execute("SELECT 1 FROM settings WHERE name='consultation-restore-pending'").fetchone()
+        if not key or identity != (hashlib.sha256(key).hexdigest(),) or pending:
+            raise RuntimeError("Check the restored board database and matching identity key.")
+
+
 def count_consultations(database, since, until):
     """Read-only weekly inflow counts for the blog report. Weeks are Monday dates (KST), inclusive."""
     with closing(sqlite3.connect(f"file:{database}?mode=ro", uri=True)) as db:
@@ -149,6 +158,9 @@ if __name__=="__main__":
     if sys.argv[1]=="initialize":
         key=(Path(os.environ["CREDENTIALS_DIRECTORY"])/"identity-key").read_bytes()
         initialize(DATABASE,key)
+    elif sys.argv[1]=="check-reader-identity":
+        key=(Path(os.environ["CREDENTIALS_DIRECTORY"])/"identity-key").read_bytes()
+        check_reader_identity(DATABASE,key)
     elif sys.argv[1]=="expire":
         db=connect(DATABASE)
         try:
