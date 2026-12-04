@@ -1,4 +1,5 @@
 """Fixed-format email verification protocol shared by the site and its mail service."""
+import hmac
 import re
 import socket
 
@@ -44,3 +45,10 @@ def deliver(email, code):
             raise OSError("verification delivery unavailable")
         if status!=b"OK\n":
             raise DeliveryUncertain("relay acknowledgement unavailable")
+
+
+def account_owner(secret, email):
+    user, domain=email.split("@")
+    if domain in {"gmail.com","googlemail.com"}:
+        email=mailbox_limit(email)
+    return hmac.new(secret,("email\0"+email).encode(),"sha256").hexdigest()

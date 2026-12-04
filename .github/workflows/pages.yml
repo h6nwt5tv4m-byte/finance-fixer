@@ -1,0 +1,33 @@
+name: Publish the public site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Assemble static pages without server files
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          git archive HEAD -- . ':!board-service' ':!bible-service' ':!scripts' ':!.*' | tar -x -C "$RUNNER_TEMP/site"
+          test -f "$RUNNER_TEMP/site/index.html"
+          test -f "$RUNNER_TEMP/site/guides/enaradoom/guide.mp4"
+          test ! -e "$RUNNER_TEMP/site/board-service"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
+      - uses: actions/deploy-pages@v4
+        id: deployment

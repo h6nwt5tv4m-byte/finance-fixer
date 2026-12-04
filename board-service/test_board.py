@@ -425,8 +425,11 @@ class BoardTest(unittest.TestCase):
         def waiting(email,code):
             started.set()
             if not release.wait(3): raise OSError("mail timeout")
-        member=self.account("firstreader@example.test")
+        logged=self.account("firstreader@example.test")
         self.app=create_app(b"test-only",self.path,[],waiting)
+        member=self.app.test_client()
+        token=logged.get_cookie("__Host-board-auth",domain="board.finance-fixer.net")
+        member.set_cookie(token.key,token.value,domain=token.domain,secure=True)
         first=self.app.test_client()
         results=[]
         t=Thread(target=lambda:results.append(self.send(first,"/login/request",{"email":"first@example.test"}).status_code))

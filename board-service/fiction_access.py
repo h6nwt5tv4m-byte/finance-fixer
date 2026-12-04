@@ -36,19 +36,20 @@ def install(app, db, viewer, login_token, digest):
             db().execute("DELETE FROM fiction_codes WHERE expires<=?", (now,))
             db().execute("INSERT INTO fiction_codes VALUES(?,?,?,?,?)", (
                 digest("fiction-code", code), work, challenge, digest("session", login_token()), now+90))
-        response = redirect(SITES[work]+"/member/finish?"+urlencode({"code":code}), 303)
+        response = redirect(SITES[work]+"/member/finish?"+urlencode({"code":code,"challenge":challenge}), 303)
         return response
 
     @app.get("/fiction/exchange/<work>")
     def fiction_exchange(work):
         # Back-channel credentials travel in a header, never in a server log or a URL.
+        if request.method!="GET": abort(405)
         auth = request.headers.get("Authorization","").split()
         if work not in SITES or len(auth)!=3 or auth[0]!="FictionCode" or not all(re.fullmatch(r"[A-Za-z0-9_-]{43}",v) for v in auth[1:]):
             abort(401)
         proof = base64.urlsafe_b64encode(hashlib.sha256(auth[2].encode()).digest()).rstrip(b"=").decode()
         with write(db()):
             key = digest("fiction-code",auth[1])
-            row = db().execute("SELECT challenge,session FROM fiction_codes WHERE id=? AND work=? AND expires>?",
+            row = db().execute("SELECT fc.challenge,fc.session FROM fiction_codes fc JOIN sessions s ON s.id=fc.session WHERE fc.id=? AND fc.work=? AND MIN(fc.expires,s.expires)>? AND NOT EXISTS(SELECT 1 FROM blocked b WHERE b.owner=s.owner)",
                                (key, work, int(time.time()))).fetchone()
             if not row or not hmac.compare_digest(row["challenge"], proof):
                 abort(401)

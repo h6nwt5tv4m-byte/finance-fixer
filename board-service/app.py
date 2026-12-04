@@ -5,6 +5,7 @@ import hmac
 import ipaddress
 import os
 import re
+from urllib.parse import parse_qs, urlencode, urlsplit
 from pathlib import Path
 import secrets
 import time
@@ -19,6 +20,7 @@ from consultation import install as install_consultation
 from mail_protocol import DeliveryUncertain, address, deliver, mailbox_limit
 from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBudget, Rejected, chosen, convert, gif_poster, reserve_budget
 from public_views import install as install_public_views
+from mail_protocol import account_owner
 import fiction_access
 from site_account import install as install_site_account, return_page
 from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_response
@@ -51,10 +53,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return hmac.new(secret,(kind+"\0"+value).encode(),"sha256").hexdigest()
 
     def owner_id(email):
-        local,domain=email.split("@")
-        if domain in {"gmail.com","googlemail.com"}:
-            email=mailbox_limit(email)
-        return hmac.new(identity_secret,("email\0"+email).encode(),"sha256").hexdigest()
+        return account_owner(identity_secret,email)
 
     admin_ids = {owner_id(address(x.strip())) for x in admins if x.strip()}
     def editor(uid):
@@ -239,8 +238,18 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                                pinned=pinned if page==1 else None)
 
     def board_return_page(value):
-        if value and re.fullmatch(re.escape(ORIGIN)+r"/(?:p/[0-9a-f]{24}|write|(?:\?(?:page=[1-9][0-9]{0,5}|view=mine))?)", value):
-            return value
+        if value and value.startswith(ORIGIN+"/"):
+            parsed=urlsplit(value)
+            if parsed.netloc=="board.finance-fixer.net":
+                if re.fullmatch(r"/p/[0-9a-f]{24}|/write",parsed.path):
+                    return ORIGIN+parsed.path
+                if parsed.path=="/":
+                    query=parse_qs(parsed.query)
+                    safe={}
+                    if query.get("view")==["mine"]: safe["view"]="mine"
+                    page=query.get("page",[""])[0]
+                    if re.fullmatch(r"[1-9][0-9]{0,5}",page): safe["page"]=page
+                    return ORIGIN+"/"+("?"+urlencode(safe) if safe else "")
         target = fiction_access.login_return(value) or return_page(value)
         if target and target.startswith(("https://finance-fixer.net/bookworm/",
                                          "https://www.finance-fixer.net/bookworm/")):
@@ -601,3 +610,14 @@ def production():
     identity_key=(keyfile.parent/"identity-key").read_bytes()
     return create_app(keyfile.read_bytes(),"/var/lib/finance-board/board.sqlite",
                       os.environ["BOARD_ADMINS"].split(","),identity_key=identity_key)
+
+
+def fiction_backend():
+    """The local socket serves only the two non-browser delegation operations."""
+    board=production()
+    def dispatch(environ, start_response):
+        if environ["REQUEST_METHOD"]!="GET" or not re.fullmatch(r"/fiction/(?:exchange|reader)/(?:train|lost|tide)", environ["PATH_INFO"]):
+            start_response("404 Not Found",[("Content-Length","0")])
+            return [b""]
+        return board(environ,start_response)
+    return dispatch

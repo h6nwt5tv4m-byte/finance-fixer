@@ -10,6 +10,8 @@ Type=oneshot
 User=finance-board
 Group=finance-board
 WorkingDirectory=/opt/finance-board/current
+Environment=BOARD_ADMINS=hyungjun@finance-fixer.net
+LoadCredential=identity-key:/etc/finance-board/identity.key
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONPATH=/opt/finance-board/current
 ExecStart=/opt/finance-board/venv/bin/python /opt/finance-board/current/column_feed.py --since 2026-11-24T18:45:00+09:00

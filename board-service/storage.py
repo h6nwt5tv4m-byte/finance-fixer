@@ -139,7 +139,8 @@ def expire(db, now):
     db.execute("DELETE FROM erased_consultations WHERE erased<=?", (now-CONSULTATION_RETENTION,))
     db.execute("DELETE FROM consultations WHERE created<=?", (now-CONSULTATION_RETENTION,))
     db.execute("DELETE FROM events WHERE at<=?", (now-86400,))
-    db.execute("DELETE FROM fiction_codes WHERE expires<=?", (now,))
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='fiction_codes'").fetchone():
+        db.execute("DELETE FROM fiction_codes WHERE expires<=?", (now,))
     db.execute("DELETE FROM sessions WHERE expires<=?", (now,))
     db.execute("DELETE FROM challenges WHERE expires<=? OR tries<=0", (now,))
 

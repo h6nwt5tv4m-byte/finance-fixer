@@ -3,7 +3,11 @@ import argparse
 from contextlib import closing
 from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
+from pathlib import Path
+from mail_protocol import account_owner, address
 import hashlib
+import hmac
+import os
 import secrets
 import column_media
 from photos import PhotoBudget, reserve_budget
@@ -157,6 +161,15 @@ def board_body(html, title, url=None, figures=None):
     return body
 
 
+def editorial_owner(owner):
+    credential_dir=os.environ.get("CREDENTIALS_DIRECTORY")
+    if not credential_dir:
+        return False
+    secret=(Path(credential_dir)/"identity-key").read_bytes()
+    return any(hmac.compare_digest(owner, account_owner(secret,address(email.strip())))
+               for email in os.environ.get("BOARD_ADMINS","").split(",") if email.strip())
+
+
 def manual_duplicate(db, url, title):
     log_no = url.rsplit("/", 1)[1]
     candidates = db.execute("""SELECT id, owner, body, hidden, source_url, title FROM posts WHERE private=0
@@ -166,11 +179,7 @@ def manual_duplicate(db, url, title):
             continue
         if hidden:
             return True
-        if owner == "editorial":
-            return True
-        page = BeautifulSoup(fetch("https://board.finance-fixer.net/p/" + pid).decode("utf-8"), "html.parser")
-        author = page.select_one("article .byline span")
-        if author and author.get_text(strip=True) == "재무해결사 운영자":
+        if owner == "editorial" or editorial_owner(owner):
             return True
     return False
 
