@@ -32,6 +32,7 @@
     <a href="https://finance-fixer.net/faq/">세금 FAQ</a>
     {% set consulting = request.endpoint in ('consultation_form', 'consultation_received', 'consultations', 'consultation_detail') %}
     <a href="{{ url_for('index') }}"{% if not consulting %} class="active" aria-current="location"{% endif %}>자유게시판</a>
+    <a href="https://books.finance-fixer.net/">참여형 웹소설</a>
     <span class="nav-account-links">
       <a href="https://finance-fixer.net/#contact"{% if consulting %} class="active" aria-current="location"{% endif %}>문의</a>
       {% if uid %}

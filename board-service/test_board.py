@@ -42,6 +42,14 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(result.status_code,303)
         return result.location
 
+    def test_bookshelf_link_in_guest_and_member_navigation(self):
+        member = self.account("board-reader@example.test")
+        for client, path in ((self.guest, "/login"), (member, "/")):
+            with self.subTest(path=path):
+                html = self.get(client, path).get_data(as_text=True)
+                nav = html.split('<nav aria-label="주요 메뉴">', 1)[1].split("</nav>", 1)[0]
+                self.assertIn('<a href="https://books.finance-fixer.net/">참여형 웹소설</a>', nav)
+
     def test_member_board_and_delegated_fiction_login(self):
         import base64, hashlib, secrets
         from urllib.parse import parse_qs, urlsplit
