@@ -13,7 +13,7 @@ systemd는 앱에 세션 서명 키(board.key)와 작성자 식별 키(identity.
 맥미니 사본을 사용하는 경우 아래 ‘맥미니의 암호화 백업’에 정한 복호화·댓글/사진 확인·빈 상담 사본의 삭제 기록 병합까지 완료한 뒤 서비스를 기동한다.
 
 1. 선택한 스냅샷을 아래의 비공개 복구 작업 디렉터리로 복사하여 무결성, 글 수, 식별 키 지문을 확인한다. 백업 날짜 이후 글·삭제·차단 변경분의 복구 가능 여부를 확인한다.
-2. 칼럼 타이머와 백업 타이머, finance-board-web.socket, finance-board.service를 멈춘다. 이미 실행 중인 finance-board-columns.service와 finance-board-backup.service도 종료되었는지 확인한 뒤 복구를 시작한다. 복구에 쓸 사본은 이 과정 전에 별도 위치에 복사해 둔다. 현재 DB 및 같은 이름의 WAL·SHM 파일을 한꺼번에 별도 보호 경로에 보관한다.
+2. 새 서버 복구처럼 운영자 명단을 다시 대조해야 하면, 이 중지보다 먼저 아래 운영자 명단 절차대로 이전 `admins.env`를 root 전용 복구 폴더로 옮긴다. 그다음 칼럼 타이머와 백업 타이머, finance-board-web.socket, finance-board.service를 멈춘다. 이미 실행 중인 finance-board-columns.service와 finance-board-backup.service도 종료되었는지 확인한 뒤 복구를 시작한다. 복구에 쓸 사본은 이 과정 전에 별도 위치에 복사해 둔다. 현재 DB 및 같은 이름의 WAL·SHM 파일을 한꺼번에 별도 보호 경로에 보관한다.
 3. 확인한 DB 사본을 finance-board 사용자 소유, 0600 권한으로 설치한다. 스냅샷에 대응하는 identity.key를 복구한다. 이전 방식으로 만든 사본에는 로그인 세션과 OTP가 들어 있을 수 있으므로 서비스 기동 전에 sessions와 challenges를 비운다.
 4. 게시판 사진(images)과 공지(pinned)는 글과 같은 DB에 있어 스냅샷과 함께 되돌아간다. 스냅샷 이후 삭제·숨김한 글과 사진이 다시 열리고 공지도 당시 값으로 돌아가므로, 기동 전 보존해 둔 최신 DB와 글 ID를 대조해 그 사이 삭제된 글은 다시 지우고 숨김·공지를 최신 상태로 맞춘다. 대조할 수 없는 사용자 글은 숨김으로 두고 확인 후 공개한다.
 5. 서비스·소켓·백업과 칼럼 타이머를 재개한다. 운영자와 작성자가 이메일을 새로 인증하고 권한별 목록·비밀글·차단이 맞는지 확인한다.
@@ -86,7 +86,7 @@ mv "$part" "$work/board.sqlite"
 - **되돌릴 때의 순서**: ① 홈페이지(index.html)의 두 칸을 먼저 되살리고 Pages 반영을 확인 → ② 필요하면 편입 글을 **숨김**으로(삭제는 회원 댓글까지 지우고 되살릴 수 없다) → ③ 게시판 코드를 이전 릴리스로. 이전 코드는 `youtube` 테이블을 읽지 않으므로 그 글은 영상 없는 글로 보인다. 테이블과 행은 지우지 않는다.
 - 홈의 `#videos` 자리는 문의 칸의 유튜브 채널 버튼으로 옮겨 두었다(예전 글의 링크가 끊기지 않게).
 
-게시판 계정 DB를 복구하거나 교체할 때는 먼저 fiction-board.socket, finance-board-web.socket, fiction-board.service, finance-board.service를 모두 중지한다. 계정 DB와 서비스 복구 확인 후 두 소켓을 다시 시작한다. 작품 전용 소켓은 위임 코드 교환과 현재 회원 상태만 조회한다.
+게시판 계정 DB를 복구하거나 교체할 때는 fiction-board.socket, finance-board-web.socket, fiction-board.service, finance-board.service를 모두 중지한다. 새 서버 복구처럼 운영자 명단을 다시 대조해야 하면, 이 중지보다 먼저 아래 운영자 명단 절차대로 이전 `admins.env`를 root 전용 복구 폴더로 옮긴다. 계정 DB와 서비스 복구 확인 후 두 소켓을 다시 시작한다. 작품 전용 소켓은 위임 코드 교환과 현재 회원 상태만 조회한다.
 
 공개 e나라도움 안내 영상의 원본은 홈페이지 guides/enaradoom/guide.mp4에서 관리한다. 영상 공개를 철회할 때는 안내 페이지와 해당 파일도 함께 변경해 Pages에 배포한다.
 
