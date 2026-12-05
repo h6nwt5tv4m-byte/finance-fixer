@@ -76,10 +76,26 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(exchange(proof).status_code,401)
         def read(work):
             return self.guest.get("/fiction/reader/"+work,base_url=ORIGIN,headers={"Authorization":"Bearer "+grant})
+        self.assertIs(read("train").json["unlimited"],False)
         self.assertRegex(read("train").json["member"],r"^[a-f0-9]{64}$")
         self.assertEqual(read("lost").status_code,401)
         self.send(reader,"/logout",{})
         self.assertEqual(read("train").status_code,401)
+
+    def test_operator_allowance_uses_homepage_role(self):
+        import base64, hashlib, secrets
+        from urllib.parse import parse_qs, urlsplit
+        operator=self.account("admin@example.com")
+        for work in ("train","lost","tide"):
+            proof=secrets.token_urlsafe(32)
+            challenge=base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
+            back=self.get(operator,"/fiction/start/"+work+"?challenge="+challenge)
+            code=parse_qs(urlsplit(back.location).query)["code"][0]
+            grant=self.guest.get("/fiction/exchange/"+work,base_url=ORIGIN,
+                headers={"Authorization":"FictionCode "+code+" "+proof}).json["grant"]
+            role=self.guest.get("/fiction/reader/"+work,base_url=ORIGIN,
+                headers={"Authorization":"Bearer "+grant}).json
+            self.assertIs(role["unlimited"],True)
 
     def test_public_view_scope_and_daily_report(self):
         reader_client = self.account("casual-reader@example.test")

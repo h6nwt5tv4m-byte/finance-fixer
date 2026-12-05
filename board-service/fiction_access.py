@@ -19,7 +19,7 @@ def login_return(value):
     if value and re.fullmatch(re.escape(BOARD) + r"/fiction/start/(train|tide|lost)\?challenge=[A-Za-z0-9_-]{43}", value):
         return value
 
-def install(app, db, viewer, login_token, digest):
+def install(app, db, viewer, login_token, digest, editor):
     grants = URLSafeSerializer(app.secret_key, salt="reader-service-session-v1")
 
     @app.get("/fiction/start/<work>")
@@ -71,4 +71,4 @@ def install(app, db, viewer, login_token, digest):
           AND NOT EXISTS(SELECT 1 FROM blocked WHERE blocked.owner=sessions.owner)""",(session_id,int(time.time()))).fetchone()
         if not row:
             abort(401)
-        return jsonify(member=digest("fiction-owner",row["owner"]))
+        return jsonify(member=digest("fiction-owner",row["owner"]), unlimited=editor(row["owner"]))

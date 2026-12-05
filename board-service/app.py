@@ -135,7 +135,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                     return app.view_functions["consultation_form"](renew_csrf=True)
                 abort(403,description="화면을 새로 열고 다시 시도해 주세요.")
 
-    fiction_access.install(app, db, viewer, login_token, digest)
+    fiction_access.install(app, db, viewer, login_token, digest, editor)
     install_public_views(app, db)
     install_site_account(app, db, viewer, lambda uid: label(uid), digest, lambda: digest("bookmark-form", login_token()))
 
