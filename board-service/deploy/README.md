@@ -89,3 +89,5 @@ mv "$part" "$work/board.sqlite"
 게시판 계정 DB를 복구하거나 교체할 때는 먼저 fiction-board.socket, finance-board-web.socket, fiction-board.service, finance-board.service를 모두 중지한다. 계정 DB와 서비스 복구 확인 후 두 소켓을 다시 시작한다. 작품 전용 소켓은 위임 코드 교환과 현재 회원 상태만 조회한다.
 
 공개 e나라도움 안내 영상의 원본은 홈페이지 guides/enaradoom/guide.mp4에서 관리한다. 영상 공개를 철회할 때는 안내 페이지와 해당 파일도 함께 변경해 Pages에 배포한다.
+
+홈페이지와 작품 로그인 서비스는 같은 `/etc/finance-board/admins.env`의 `BOARD_ADMINS`를 사용한다. 설치 시 기존 홈페이지의 운영자 이메일 목록을 쉼표로 구분해 이 환경 파일에 넣고 root 소유·0600으로 둔다. 운영자가 없으면 `BOARD_ADMINS=`로 둔다. 목록 변경 후 `systemctl restart finance-board.service fiction-board.service`를 실행하면 기존 로그인에도 새 권한이 적용된다.

@@ -8,7 +8,7 @@ Sockets=finance-board-web.socket
 User=finance-board
 Group=finance-board
 WorkingDirectory=/opt/finance-board/current
-Environment=BOARD_ADMINS=hyungjun@finance-fixer.net
+EnvironmentFile=/etc/finance-board/admins.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 LoadCredential=identity-key:/etc/finance-board/identity.key
 LoadCredential=board-key:/etc/finance-board/board.key

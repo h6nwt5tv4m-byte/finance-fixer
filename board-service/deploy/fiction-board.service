@@ -6,7 +6,7 @@ After=finance-board.service
 User=finance-board
 Group=finance-board
 WorkingDirectory=/opt/finance-board/current
-Environment=BOARD_ADMINS=
+EnvironmentFile=/etc/finance-board/admins.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 LoadCredential=identity-key:/etc/finance-board/identity.key
 LoadCredential=board-key:/etc/finance-board/board.key
