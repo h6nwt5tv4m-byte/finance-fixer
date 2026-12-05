@@ -10,7 +10,8 @@ Type=oneshot
 User=finance-board
 Group=finance-board
 WorkingDirectory=/opt/finance-board/current
-Environment=BOARD_ADMINS=hyungjun@finance-fixer.net
+Environment=BOARD_ADMINS=
+EnvironmentFile=-/etc/finance-board/admins.env
 LoadCredential=identity-key:/etc/finance-board/identity.key
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONPATH=/opt/finance-board/current
