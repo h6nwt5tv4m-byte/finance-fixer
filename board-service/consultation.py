@@ -15,7 +15,7 @@ SOURCES = ("naver_blog", "board", "linkedin")
 # Title words that suggest a consultation topic for the blog's "상담 신청" link; first match wins.
 TOPIC_HINTS = (("기장·세무 신고", re.compile(r"기장")),
                ("회계감사·검토", re.compile(r"외감|감사(?!원|합니다|드립니다)")),
-               ("세무 상담", re.compile(r"세금|세무|소득세|부가세|부가가치세|법인세|양도세|증여|상속|연말정산|종합소득|원천징수|원천세|가산세|경비율|감면|공제|접대비|운행기록|경비(?!원|실|비|용역|업체)")))
+               ("세무 상담", re.compile(r"세금|세무|소득세|부가세|부가가치세|법인세|양도세|증여|상속|연말정산|종합소득|원천징수|원천세|가산세|경비율|감면|공제|접대비|운행기록|경비(?!원|실|비(?!율)|용역|업체)")))
 
 
 def topic_for(title):
