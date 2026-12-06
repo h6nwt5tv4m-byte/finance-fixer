@@ -20,7 +20,7 @@ try {
   if (contact) {
     const english = document.documentElement.lang === 'en';
     for (const [href, label] of [
-      ['https://board.finance-fixer.net/', english ? 'Community' : '자유게시판'],
+      ['https://board.finance-fixer.net/', english ? 'Blog' : '재무해결사 블로그'],
       ['https://books.finance-fixer.net/', english ? 'Interactive fiction' : '참여형 웹소설'],
     ]) {
       if (navigation.querySelector(`:scope > a[href="${href}"]`)) continue;

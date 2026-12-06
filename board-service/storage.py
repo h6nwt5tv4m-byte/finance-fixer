@@ -8,7 +8,8 @@ import sqlite3
 import time
 
 ROOT = Path(__file__).resolve().parent
-VISIBLE = "((p.hidden=0 OR :admin) AND (p.private=0 OR p.owner=:uid OR :admin))"
+# An empty uid is the signed-out visitor; it must never match an owner.
+VISIBLE = "((p.hidden=0 OR :admin) AND (p.private=0 OR (:uid!='' AND p.owner=:uid) OR :admin))"
 CONSULTATION_RETENTION = 90 * 86400
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS posts(

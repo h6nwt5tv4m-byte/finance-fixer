@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sqlite3
 import tempfile
+import time
 import unittest
 
 import archive
@@ -60,6 +61,15 @@ class ArchiveTest(unittest.TestCase):
         with closing(connect(self.path)) as db:
             return db.execute(statement, args).fetchall()
 
+    def legacy(self, email, table, **row):
+        """Members wrote posts and comments until 2026-12-06; their rows stay in the database."""
+        import secrets
+        from mail_protocol import account_owner, address
+        row = dict(id=secrets.token_hex(12), owner=account_owner(b"test-only", address(email)), created=int(time.time()), **row)
+        with closing(connect(self.path)) as db:
+            db.execute(f"INSERT INTO {table}({','.join(row)}) VALUES ({','.join('?' * len(row))})", tuple(row.values()))
+        return row["id"]
+
     def short(self, video="ZYntMg6DL8g"):
         return archive.post_id("short-" + video)
 
@@ -110,11 +120,10 @@ class ArchiveTest(unittest.TestCase):
     # ---- 합격 기준 7: 기존 글·댓글·회원 자료 불변 ----
 
     def test_existing_member_data_is_untouched(self):
-        member = self.account("member@example.com")
-        self.assertEqual(self.send(member, "/write", dict(title="회원 글", body="본문", visibility="public")).status_code, 303)
-        other = self.account("other@example.com")           # 글쓰기 간격 제한 때문에 댓글은 다른 회원이 단다
-        mine = self.sql("SELECT id FROM posts WHERE title='회원 글'")[0][0]
-        self.assertEqual(self.send(other, f"/p/{mine}/reply", {"body": "댓글"}).status_code, 303)
+        self.account("member@example.com")
+        mine = self.legacy("member@example.com", "posts", title="회원 글", body="본문", private=0)
+        self.account("other@example.com")
+        self.legacy("other@example.com", "comments", post=mine, body="댓글")
         with closing(connect(self.path)) as db:
             db.execute("""INSERT INTO posts(id,owner,title,body,private,created,source_date,source_url)
                           VALUES ('50979288e2687104d1fceab5','admin-owner','드라마 〈아파트〉의 178억, 회계사는 어디부터 볼까?','본문',0,1795500000,NULL,
@@ -148,8 +157,7 @@ class ArchiveTest(unittest.TestCase):
     def test_edited_hidden_and_deleted_entries_stay_that_way(self):
         archive.bring(self.path)
         edited, hidden, deleted = self.short("ZYntMg6DL8g"), self.short("dHcKolUioYY"), self.short("KSD3IdU6cRk")
-        member = self.account("member@example.com")
-        self.assertEqual(self.send(member, f"/p/{deleted}/reply", {"body": "지워질 글의 댓글"}).status_code, 303)
+        self.legacy("member@example.com", "comments", post=deleted, body="지워질 글의 댓글")
         with closing(connect(self.path)) as db:
             db.execute("UPDATE posts SET title='운영자가 고친 제목' WHERE id=?", (edited,))
             db.execute("UPDATE posts SET hidden=1 WHERE id=?", (hidden,))

@@ -1,4 +1,5 @@
 """Private consultation intake and the office's follow-up queue."""
+import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
@@ -10,7 +11,16 @@ from mail_protocol import address
 from storage import CONSULTATION_RETENTION, reserve, write
 
 TOPICS = ("기장·세무 신고", "세무 상담", "회계감사·검토", "기타 문의")
-SOURCES = ("naver_blog",)
+SOURCES = ("naver_blog", "board", "linkedin")
+# Title words that suggest a consultation topic for the blog's "상담 신청" link; first match wins.
+TOPIC_HINTS = (("기장·세무 신고", re.compile(r"기장")),
+               ("회계감사·검토", re.compile(r"외감|감사(?!원|합니다|드립니다)")),
+               ("세무 상담", re.compile(r"세금|세무|소득세|부가세|부가가치세|법인세|양도세|증여|상속|연말정산|종합소득|원천징수")))
+
+
+def topic_for(title):
+    """A preselected topic, or None when the title gives no clear hint (the visitor then chooses)."""
+    return next((topic for topic, pattern in TOPIC_HINTS if pattern.search(title or "")), None)
 KST = timezone(timedelta(hours=9))
 
 
@@ -24,6 +34,7 @@ NOTICE = "2026-11-24"
 
 def install(app, db, is_admin, network):
     forms = URLSafeTimedSerializer(app.secret_key, salt="consultation-form-" + NOTICE)
+    app.jinja_env.globals["consultation_sources"] = SOURCES
 
     @app.route("/consultation", methods=["GET", "POST"])
     def consultation_form(renew_csrf=False):

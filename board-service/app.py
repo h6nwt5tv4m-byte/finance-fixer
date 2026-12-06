@@ -16,7 +16,7 @@ from flask import Flask, Response, abort, flash, g, redirect, render_template, r
 from werkzeug.exceptions import HTTPException
 
 from column_source import remember as remember_public_column
-from consultation import install as install_consultation
+from consultation import install as install_consultation, topic_for
 from mail_protocol import DeliveryUncertain, address, deliver, mailbox_limit
 from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBudget, Rejected, chosen, convert, gif_poster, reserve_budget
 from public_views import install as install_public_views
@@ -27,6 +27,8 @@ from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_resp
 from storage import VISIBLE, connect, expire, reserve, write
 
 ORIGIN = "https://board.finance-fixer.net"
+OPERATOR_ONLY = "재무해결사 블로그의 글은 운영자만 씁니다."
+KAKAO = "https://pf.kakao.com/_mnxlGX"
 PAGE_SIZE = 12
 AUTH_COOKIE = "__Host-board-auth"
 
@@ -110,8 +112,10 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
 
     @app.before_request
     def check_request():
-        if request.endpoint in {"index","post","post_video","photo","compose"} and not viewer():
-            if request.endpoint in {"photo","post_video"} or request.method not in {"GET","HEAD"}:
+        # 2026-12-06: the board is the office's public blog. Reading needs no account;
+        # visibility of each post (private, hidden) is still decided by VISIBLE.
+        if request.endpoint=="compose" and not viewer():
+            if request.method not in {"GET","HEAD"}:
                 abort(403)
             target = board_return_page(ORIGIN+request.full_path.rstrip("?")) or ORIGIN+"/"
             return redirect(url_for("login", return_to=target), 303)
@@ -123,6 +127,8 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             uid=viewer()
             if not uid:
                 abort(403,description="이메일 인증을 먼저 해 주세요.")
+            if not editor(uid):
+                abort(403,description=OPERATOR_ONLY)
             request.max_content_length=REQUEST_LIMIT + (MAX_VIDEO if editor(uid) else 0)
             request.max_form_memory_size=FORM_MEMORY
         if request.method=="POST":
@@ -403,7 +409,11 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     def compose():
         if request.method!="POST":
             # GET and Flask's automatic HEAD only show the form; nothing below runs without the POST checks.
-            return render_template("write.html") if viewer() else move("login")
+            if not viewer():
+                return move("login")
+            if not editor(viewer()):
+                abort(403,description=OPERATOR_ONLY)
+            return render_template("write.html")
         files=chosen(request.files.getlist("images"))
         videos=chosen(request.files.getlist("video"))
         if videos and not editor(viewer()):
@@ -452,6 +462,8 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         pid=secrets.token_hex(12)
         try:
             with authenticated_write() as uid:
+                if not editor(uid):
+                    abort(403,description=OPERATOR_ONLY)
                 quota(uid)
                 now=stamp()
                 try:
@@ -504,22 +516,19 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         g.public_board_page = not (item["private"] or item["hidden"])
         player=db().execute("SELECT video FROM youtube WHERE post=?",(pid,)).fetchone()
         g.youtube_frame = player is not None
-        return render_template("post.html",p=item,replies=replies,blocked=blocked,photos=photos,youtube=player["video"] if player else None,
+        cta=None
+        if not (item["private"] or item["hidden"]):
+            # Board links carry no script, so the inflow is decided here: LinkedIn links carry utm_source=linkedin.
+            src="linkedin" if request.args.get("utm_source")=="linkedin" else "board"
+            cta=dict(consult=url_for("consultation_form",topic=topic_for(item["title"]),src=src),kakao=KAKAO)
+        return render_template("post.html",p=item,cta=cta,replies=replies,blocked=blocked,photos=photos,youtube=player["video"] if player else None,
                                pinned=pinned_post()==pid,has_video=db().execute("SELECT 1 FROM videos WHERE post=?",(pid,)).fetchone() is not None)
 
     @app.post("/p/<pid>/reply")
     def reply(pid):
-        with authenticated_write() as uid:
-            item=find_post(pid,uid)
-            if item["hidden"]:
-                abort(404)
-            body=request.form.get("body","").replace("\r\n","\n").strip()
-            if not (1<=len(body)<=1200):
-                abort(400,description="댓글은 1~1,200자로 작성해 주세요.")
-            quota(uid)
-            db().execute("INSERT INTO comments(id,post,owner,body,created) VALUES (?,?,?,?,?)",
-                         (secrets.token_hex(12),pid,uid,body,stamp()))
-        return move("post",pid=pid)
+        # 2026-12-06 owner decision: comments are closed for everyone, operators included.
+        # Existing comments stay readable and removable through manage.
+        abort(403,description="댓글은 받지 않습니다.")
 
     @app.post("/p/<pid>/manage")
     def manage(pid):

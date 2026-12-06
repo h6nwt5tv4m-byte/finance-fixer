@@ -19,6 +19,8 @@ class BoardTest(unittest.TestCase):
         self.app=create_app(b"test-only",self.path,["admin@example.com"],self.sent.__setitem__)
         self.app.testing=True
         self.guest=self.app.test_client()
+        self.emails={}
+        self.identity=b"test-only"
 
     def get(self,c,url):
         return c.get(url,base_url=ORIGIN)
@@ -35,12 +37,170 @@ class BoardTest(unittest.TestCase):
         c=self.app.test_client()
         self.assertEqual(self.send(c,"/login/request",{"email":email}).status_code,303)
         self.assertEqual(self.send(c,"/login/confirm",{"code":self.sent[email]}).status_code,303)
+        self.emails[c]=email
         return c
 
+    def owner(self,email):
+        from mail_protocol import account_owner, address
+        return account_owner(self.identity,address(email))
+
+    def legacy_post(self,email,mode="public",title="표시 확인",body="본문 확인"):
+        """A member's post from before 2026-12-06, when members could still write."""
+        import secrets
+        pid=secrets.token_hex(12)
+        with closing(connect(self.path)) as db:
+            db.execute("INSERT INTO posts(id,owner,title,body,private,created) VALUES (?,?,?,?,?,?)",
+                       (pid,self.owner(email),title,body,int(mode=="private"),int(time.time())))
+        return "/p/"+pid
+
+    def legacy_comment(self,email,url,body):
+        import secrets
+        with closing(connect(self.path)) as db:
+            db.execute("INSERT INTO comments(id,post,owner,body,created) VALUES (?,?,?,?,?)",
+                       (secrets.token_hex(12),url.rsplit("/",1)[1],self.owner(email),body,int(time.time())))
+
     def create(self,c,mode):
+        email=self.emails.get(c)
+        if email!="admin@example.com":
+            return self.legacy_post(email,mode)
         result=self.send(c,"/write",dict(title="표시 확인",body="본문 확인",visibility=mode))
         self.assertEqual(result.status_code,303)
         return result.location
+
+    # ---- 2026-12-06 재무해결사 블로그(공개 열람·운영자만 쓰기) 합격 기준 ----
+    def editorial(self,title,body="본문",source="https://blog.naver.com/financefixer/224496585201",**extra):
+        import secrets
+        pid=secrets.token_hex(12)
+        row=dict(id=pid,owner="editorial",title=title,body=body,private=0,created=int(time.time())+60,source_url=source,**extra)
+        with closing(connect(self.path)) as db:
+            db.execute(f"INSERT INTO posts({','.join(row)}) VALUES ({','.join('?'*len(row))})",tuple(row.values()))
+        return "/p/"+pid
+
+    def test_blog_criterion1_guest_reads_posts_and_photos_without_login(self):
+        url=self.editorial("종합소득세 신고 대상 가리기")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO images(id,post,seq,width,height,size,created,data) VALUES ('blogphoto',?,1,2,2,3,1,x'010203')",(url.rsplit("/",1)[1],))
+        for path in (url, url+"?utm_source=linkedin&utm_medium=social&utm_campaign=blog", "/i/blogphoto"):
+            with self.subTest(path=path):
+                response=self.get(self.guest,path)
+                self.assertEqual(response.status_code,200)
+                self.assertNotIn("/login",response.headers.get("Location",""))
+        self.assertIn("종합소득세 신고 대상 가리기",self.get(self.guest,url).text)
+        # Members' private and hidden legacy posts stay closed to visitors, with their photos.
+        secret=self.legacy_post("member@example.com","private",title="회원 비밀글")
+        hidden=self.legacy_post("member@example.com","public",title="숨긴 회원 글")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE posts SET hidden=1 WHERE id=?",(hidden.rsplit("/",1)[1],))
+            db.execute("INSERT INTO images(id,post,seq,width,height,size,created,data) VALUES ('secretphoto',?,1,2,2,3,1,x'010203')",(secret.rsplit("/",1)[1],))
+        for path in (secret,hidden,"/i/secretphoto",secret+"/video.mp4"):
+            self.assertEqual(self.get(self.guest,path).status_code,404,path)
+        listing=self.get(self.guest,"/").text
+        self.assertNotIn("회원 비밀글",listing)
+        self.assertNotIn("숨긴 회원 글",listing)
+        # Search engines are still told not to index the copies of the Naver posts.
+        self.assertEqual(self.get(self.guest,url).headers["X-Robots-Tag"],"noindex, nofollow")
+
+    def test_blog_criterion1_empty_owner_is_not_the_signed_out_visitor(self):
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO posts(id,owner,title,body,private,created) VALUES ('emptyowner00000000000000','','주인 없는 비밀글','본문',1,1)")
+        self.assertEqual(self.get(self.guest,"/p/emptyowner00000000000000").status_code,404)
+        self.assertNotIn("주인 없는 비밀글",self.get(self.guest,"/").text)
+
+    def test_blog_criterion2_list_is_public_and_named_blog(self):
+        listing=self.get(self.guest,"/")
+        self.assertEqual(listing.status_code,200)
+        html=listing.text
+        self.assertIn("<h1>재무해결사 블로그</h1>",html)
+        self.assertIn("<title>재무해결사 블로그 · 재무해결사</title>",html)
+        nav=html.split('<nav aria-label="주요 메뉴">',1)[1].split("</nav>",1)[0]
+        self.assertIn(">재무해결사 블로그</a>",nav)
+        self.assertNotIn("자유게시판",html)
+        site=Path(__file__).resolve().parent.parent
+        for page in ("index.html","nav.js","accounting-firms/index.html","columns/apartment-reserve/index.html"):
+            text=(site/page).read_text()
+            self.assertNotIn("자유게시판",text,page)
+            self.assertIn("재무해결사 블로그",text,page)
+
+    def test_blog_criterion3_only_the_operator_writes_and_comments_are_closed(self):
+        member=self.account("member@example.com")
+        op=self.account("admin@example.com")
+        self.assertTrue(self.get(self.guest,"/write").location.startswith("/login?"))
+        self.assertEqual(self.get(member,"/write").status_code,403)
+        self.assertIn("운영자만",self.get(member,"/write").text)
+        self.assertEqual(member.open("/write",method="HEAD",base_url=ORIGIN).status_code,403)
+        self.assertEqual(self.send(member,"/write",dict(title="회원 글",body="본문",visibility="public")).status_code,403)
+        self.assertEqual(self.send(member,"/write",dict(title="회원 비밀글",body="본문",visibility="private")).status_code,403)
+        for client in (self.guest,member):
+            self.assertNotIn('href="/write"',self.get(client,"/").text)
+        self.assertIn('href="/write"',self.get(op,"/").text)
+        self.assertEqual(self.get(op,"/write").status_code,200)
+        url=self.create(op,"public")
+        for client in (member,op):
+            self.assertEqual(self.send(client,url+"/reply",{"body":"댓글"}).status_code,403)
+        for client in (self.guest,member,op):
+            page=self.get(client,url).text
+            self.assertNotIn("댓글 쓰기",page)
+            self.assertNotIn("/reply",page)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.assertEqual(db.execute("SELECT count(*) FROM posts WHERE title LIKE '회원%'").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT count(*) FROM comments").fetchone()[0],0)
+
+    def test_blog_criterion4_consult_button_topic_and_inflow(self):
+        from urllib.parse import parse_qs, urlsplit
+        from consultation import topic_for
+        cases={"아파트 외부감사 보고서 읽는 법":"회계감사·검토","종합소득세 신고 대상 가리기":"세무 상담",
+               "기장 맡기기 전에 볼 것":"기장·세무 신고","보조금 정산 책임: 감사원 사례 두 건":None,"김장재료 구입비":None}
+        for title,topic in cases.items():
+            self.assertEqual(topic_for(title),topic,title)
+        url=self.editorial("아파트 외부감사 보고서 읽는 법")
+        def consult_link(path):
+            html=self.get(self.guest,path).text
+            aside=html.split('<aside class="post-cta"',1)[1].split("</aside>",1)[0]
+            self.assertIn('href="https://pf.kakao.com/_mnxlGX"',aside)
+            link=re.search(r'<a class="button" href="([^"]+)">상담 신청</a>',aside)[1].replace("&amp;","&")
+            return urlsplit(link)
+        board=consult_link(url)
+        self.assertEqual(board.path,"/consultation")
+        self.assertEqual(parse_qs(board.query),{"topic":["회계감사·검토"],"src":["board"]})
+        linked=consult_link(url+"?utm_source=linkedin&utm_medium=social")
+        self.assertEqual(parse_qs(linked.query)["src"],["linkedin"])
+        self.assertNotIn("topic",parse_qs(consult_link(self.editorial("김장재료 구입비")).query))
+        # The form keeps the inflow through the submission and through a corrected resubmission.
+        for src in ("board","linkedin"):
+            client=self.app.test_client()
+            form=self.get(client,"/consultation?"+board.query.replace("src=board","src="+src)).text
+            self.assertIn(f'name="src" value="{src}"',form)
+            self.assertIn("<option selected>회계감사·검토</option>",form)
+            ticket=re.search(r'name="ticket" value="([^"]+)"',form)[1]
+            csrf=re.search(r'name="csrf" value="([^"]+)"',form.split('action="/consultation"',1)[1])[1]
+            def post(**extra):
+                data=dict(csrf=csrf,ticket=ticket,src=src,email="ask@example.test",topic="회계감사·검토",note="",**extra)
+                return client.post("/consultation",base_url=ORIGIN,headers={"Origin":ORIGIN,"CF-Connecting-IP":"192.0.2.9"},data=data)
+            retry=post()
+            self.assertEqual(retry.status_code,400)          # consent missing
+            self.assertIn(f'name="src" value="{src}"',retry.text)
+            self.assertEqual(post(consent="yes").status_code,303)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            counted=dict(db.execute("SELECT source,n FROM consultation_sources").fetchall())
+        self.assertEqual(counted,{"board":1,"linkedin":1})
+        # No button on what visitors cannot see.
+        op=self.account("admin@example.com")
+        private=self.create(op,"private")
+        self.assertNotIn("post-cta",self.get(op,private).text)
+
+    def test_blog_post_keeps_what_the_linkedin_poster_checks(self):
+        # naver-blog nb/linkedin_board.py reads the <article>: title, byline '재무해결사 운영자' and exactly one
+        # class="source" link to the Naver original. The new button must stay outside it.
+        url=self.editorial("종합소득세 신고 대상 가리기")
+        html=self.get(self.guest,url).text
+        article=re.search(r"<article\b[^>]*>(.*?)</article>",html,re.S)[1]
+        self.assertIn("<h1>종합소득세 신고 대상 가리기</h1>",article)
+        self.assertRegex(article,r'<div class="byline">\s*<span>재무해결사 운영자</span>')
+        self.assertEqual(re.findall(r'<a\b[^>]*class="source"[^>]*href="([^"]+)"',article),
+                         ["https://blog.naver.com/financefixer/224496585201"])
+        self.assertNotIn("consultation",article)
+        listing=self.get(self.guest,"/").text
+        self.assertRegex(listing,r'<a href="'+url+r'"[^>]*>.*?<strong>종합소득세 신고 대상 가리기</strong>')
 
     def test_bookshelf_link_in_guest_and_member_navigation(self):
         member = self.account("board-reader@example.test")
@@ -54,13 +214,14 @@ class BoardTest(unittest.TestCase):
         import base64, hashlib, secrets
         from urllib.parse import parse_qs, urlsplit
         reader=self.account("regular-reader@example.test")
-        post=self.create(reader,"public")
-        for path in ("/",post,"/write"):
-            self.assertEqual(self.get(self.guest,path).status_code,303)
-            self.assertTrue(self.get(self.guest,path).location.startswith("/login?"))
+        post=self.create(self.account("admin@example.com"),"public")
+        for path in ("/",post):
+            self.assertEqual(self.get(self.guest,path).status_code,200)
             self.assertEqual(self.get(reader,path).status_code,200)
+        self.assertTrue(self.get(self.guest,"/write").location.startswith("/login?"))
+        self.assertEqual(self.get(reader,"/write").status_code,403)
         for path in (post+"/video.mp4","/i/test"):
-            self.assertEqual(self.get(self.guest,path).status_code,403)
+            self.assertEqual(self.get(self.guest,path).status_code,404)
         proof=secrets.token_urlsafe(32)
         challenge=base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
         route="/fiction/start/train?challenge="+challenge
@@ -316,11 +477,12 @@ class BoardTest(unittest.TestCase):
         b=self.account("b@example.com")
         op=self.account("admin@example.com")
         url=self.create(a,"private")
-        self.assertEqual(self.send(op,url+"/reply",{"body":"비밀 답글"}).status_code,303)
-        for reader in (reader_client,b):
+        self.legacy_comment("admin@example.com",url,"비밀 답글")
+        for reader in (reader_client,b,self.guest):
             self.assertEqual(self.get(reader,url).status_code,404)
             self.assertNotIn("표시 확인",self.get(reader,"/").get_data(as_text=True))
-        self.assertEqual(self.send(b,url+"/reply",{"body":"다른 사용자"}).status_code,404)
+        for writer in (b,op):
+            self.assertEqual(self.send(writer,url+"/reply",{"body":"다른 사용자"}).status_code,403)
         for reader in (a,op):
             self.assertIn("비밀 답글",self.get(reader,url).get_data(as_text=True))
         self.assertEqual(self.send(a,url+"/manage",{"action":"delete"}).status_code,303)
@@ -333,14 +495,16 @@ class BoardTest(unittest.TestCase):
         op=self.account("admin@example.com")
         url=self.create(a,"public")
         self.assertIn("표시 확인",self.get(reader_client,url).get_data(as_text=True))
-        self.assertEqual(self.send(a,url+"/reply",{"body":"연속"}).status_code,429)
+        self.assertEqual(self.send(a,url+"/reply",{"body":"연속"}).status_code,403)
+        self.create(op,"public")
+        self.assertEqual(self.send(op,"/write",dict(title="연속",body="본문",visibility="public")).status_code,429)
         self.assertEqual(self.send(a,url+"/manage",{"action":"hide"}).status_code,403)
         self.assertEqual(self.send(op,url+"/manage",{"action":"hide"}).status_code,303)
         self.assertEqual(self.get(reader_client,url).status_code,404)
         self.assertEqual(self.send(op,url+"/manage",{"action":"show"}).status_code,303)
         self.assertEqual(self.get(reader_client,url).status_code,200)
         self.assertEqual(self.send(op,url+"/manage",{"action":"block"}).status_code,303)
-        self.assertEqual(self.get(a,"/write").status_code,303)
+        self.assertEqual(self.get(a,"/account").status_code,303)   # the block ends the member's sessions
         self.assertEqual(self.send(a,url+"/reply",{"body":"차단 확인"}).status_code,403)
 
     def test_login_limits_binding_and_logout(self):
@@ -351,9 +515,9 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.send(c,"/login/request",{"email":"one@example.com"}).status_code,429)
         self.assertEqual(self.send(c,"/login/confirm",{"code":code}).status_code,303)
         self.assertEqual(self.send(c,"/login/confirm",{"code":code}).status_code,400)
-        self.assertEqual(self.get(c,"/write").status_code,200)
+        self.assertEqual(self.get(c,"/account").status_code,200)
         self.send(c,"/logout",{})
-        self.assertEqual(self.get(c,"/write").status_code,303)
+        self.assertEqual(self.get(c,"/account").status_code,303)
         self.assertEqual(self.guest.post("/login/request",base_url=ORIGIN,data={"email":"new@example.com"}).status_code,403)
 
     def test_email_case_and_failed_delivery(self):
@@ -394,12 +558,13 @@ class BoardTest(unittest.TestCase):
 
     def test_restore_identity_and_fresh_login(self):
         identity=b"persistent identity only"
+        self.identity=identity
         initialize(self.path,identity)
         self.app=create_app(b"session A",self.path,["admin@example.com"],self.sent.__setitem__,identity_key=identity)
         author=self.account("owner@example.com")
         url=self.create(author,"private")
-        op=self.account("admin@example.com")
-        self.assertEqual(self.send(op,url+"/reply",{"body":"복구용 비밀 댓글"}).status_code,303)
+        self.account("admin@example.com")
+        self.legacy_comment("admin@example.com",url,"복구용 비밀 댓글")
         self.send(self.guest,"/login/request",{"email":"pending@example.com"})
         dest=Path(self.tmp.name)/"restore"
         backup(self.path,dest)
@@ -413,7 +578,7 @@ class BoardTest(unittest.TestCase):
         self.app=create_app(b"session B",self.path,["admin@example.com"],self.sent.__setitem__,identity_key=identity)
         response=self.get(self.account("owner@example.com"),url)
         self.assertIn("복구용 비밀 댓글",response.get_data(as_text=True))
-        self.assertEqual(self.get(self.app.test_client(),url).status_code,303)
+        self.assertEqual(self.get(self.app.test_client(),url).status_code,404)
 
     def test_unblock_after_deletion_and_shared_gmail_owner(self):
         author=self.account("first.last+test@gmail.com")
@@ -563,7 +728,7 @@ class BoardTest(unittest.TestCase):
         owner=self.account("owner@example.test")
         op=self.account("admin@example.com")
         url=self.create(owner,"private")
-        self.send(op,url+"/reply",{"body":"운영자만 쓴 답변"})
+        self.legacy_comment("admin@example.com",url,"운영자만 쓴 답변")
         self.send(op,url+"/manage",{"action":"hide"})
         with closing(connect(self.path)) as db:
             cid=db.execute("SELECT id FROM comments").fetchone()[0]
@@ -582,9 +747,9 @@ class BoardTest(unittest.TestCase):
         self.send(c,"/login/confirm",{"code":code})
         self.assertIsNotNone(c.get_cookie(AUTH_COOKIE,domain="board.finance-fixer.net"))
         c.set_cookie("__Host-board",stale.value,domain="board.finance-fixer.net",secure=True)
-        self.assertEqual(self.get(c,"/write").status_code,200)
+        self.assertEqual(self.get(c,"/account").status_code,200)
         self.send(c,"/logout",{})
-        self.assertEqual(self.get(c,"/write").status_code,303)
+        self.assertEqual(self.get(c,"/account").status_code,303)
 
     def test_uncertain_when_final_smtp_line_has_no_terminator(self):
         import io,smtplib
@@ -922,7 +1087,7 @@ class BoardTest(unittest.TestCase):
         reader_client = self.account("casual-reader@example.test")
         from PIL import Image
         import io
-        a = self.account("a@example.com")
+        a = self.account("admin@example.com")
         noisy = self.photo_bytes("PNG", size=(600, 500), noise=True)
         self.assertGreater(len(noisy), 600_000)
         response = self.upload(a, [("a.jpg", self.photo_bytes(size=(4032, 3024))), ("b.png", noisy), ("c.webp", self.photo_bytes("WEBP"))])
@@ -949,7 +1114,7 @@ class BoardTest(unittest.TestCase):
     def test_photo_metadata_and_orientation(self):
         from PIL import Image
         import io
-        a = self.account("a@example.com")
+        a = self.account("admin@example.com")
         response = self.upload(a, [("gps.jpg", self.photo_bytes(metadata=True)), ("png.png", self.photo_bytes("PNG", metadata=True)),
                                    ("turn.jpg", self.photo_bytes(size=(300, 100), orientation=6))])
         self.assertEqual(response.status_code, 303)
@@ -965,7 +1130,9 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(Image.open(io.BytesIO(self.get(a, "/i/" + ids[2]).data)).size, (100, 300))
 
     def test_photo_rejections_keep_text_and_store_nothing(self):
-        a = self.account("a@example.com")
+        from photos import REQUEST_LIMIT
+        from videos import MAX_VIDEO
+        a = self.account("admin@example.com")
         jpg = self.photo_bytes()
         cases = [
             ([("1.jpg", jpg)] * 4, "3장까지"),
@@ -982,9 +1149,9 @@ class BoardTest(unittest.TestCase):
             self.assertIn("사진은 다시 골라 주세요", html)
             self.assertIn('value="보존될 제목"', html)
             self.assertIn("사진 본문", html)
-        too_large = self.upload(a, [("x.jpg", jpg + b"\0" * (25 * 1024 * 1024))])
+        too_large = self.upload(a, [("x.jpg", jpg + b"\0" * (REQUEST_LIMIT + MAX_VIDEO))])
         self.assertEqual(too_large.status_code, 413)
-        self.assertIn("5MB, 3장까지", too_large.get_data(as_text=True))
+        self.assertIn("5MB씩 3장까지", too_large.get_data(as_text=True))
         with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM images").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT count(*) FROM posts WHERE title='보존될 제목'").fetchone()[0], 0)
@@ -1015,19 +1182,27 @@ class BoardTest(unittest.TestCase):
         a = self.account("a@example.com")
         b = self.account("b@example.com")
         op = self.account("admin@example.com")
-        private = self.upload(a, [("p.jpg", self.photo_bytes())], visibility="private").location
-        [secret] = self.photo_ids(self.get(a, private).get_data(as_text=True))
-        for reader, status in ((a, 200), (op, 200), (b, 404), (reader_client, 404)):
+        private = self.upload(op, [("p.jpg", self.photo_bytes())], visibility="private").location
+        [secret] = self.photo_ids(self.get(op, private).get_data(as_text=True))
+        for reader, status in ((op, 200), (a, 404), (b, 404), (reader_client, 404), (self.guest, 404)):
             self.assertEqual(self.get(reader, "/i/" + secret).status_code, status)
+        # A member's private photo from before the blog: only the member and the operator see it.
+        legacy = self.legacy_post("a@example.com", "private")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO images(id,post,seq,width,height,size,created,data) VALUES ('legacyphoto',?,1,2,2,3,1,x'010203')", (legacy.rsplit("/",1)[1],))
+        for reader, status in ((a, 200), (op, 200), (b, 404), (reader_client, 404), (self.guest, 404)):
+            self.assertEqual(self.get(reader, "/i/legacyphoto").status_code, status)
+            self.assertEqual(self.get(reader, legacy).status_code, status)
+        self.assertEqual(self.send(a, legacy + "/manage", {"action": "delete"}).status_code, 303)
         self.fresh_quota()
-        public = self.upload(a, [("q.jpg", self.photo_bytes())]).location
+        public = self.upload(op, [("q.jpg", self.photo_bytes())]).location
         [shown] = self.photo_ids(self.get(reader_client, public).get_data(as_text=True))
         self.assertEqual(self.send(op, public + "/manage", {"action": "hide"}).status_code, 303)
         self.assertEqual(self.get(reader_client, "/i/" + shown).status_code, 404)
         self.assertEqual(self.get(a, "/i/" + shown).status_code, 404)
         self.assertEqual(self.get(op, "/i/" + shown).status_code, 200)
         self.assertEqual(self.send(op, public + "/manage", {"action": "delete"}).status_code, 303)
-        self.assertEqual(self.send(a, private + "/manage", {"action": "delete"}).status_code, 303)
+        self.assertEqual(self.send(op, private + "/manage", {"action": "delete"}).status_code, 303)
         for iid in (secret, shown):
             self.assertEqual(self.get(op, "/i/" + iid).status_code, 404)
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -1038,7 +1213,7 @@ class BoardTest(unittest.TestCase):
     def test_photo_daily_limits_roll_back_the_post(self):
         import time
         from unittest.mock import patch
-        a = self.account("a@example.com")
+        a = self.account("admin@example.com")
         owner = None
         with closing(sqlite3.connect(self.path)) as db, db:
             owner = db.execute("SELECT owner FROM sessions").fetchone()[0]
@@ -1156,8 +1331,12 @@ class BoardTest(unittest.TestCase):
 
     def test_photo_attempts_rejected_posts_and_head(self):
         import io
-        a = self.account("a@example.com")
-        op = self.account("admin@example.com")
+        member = self.account("a@example.com")
+        self.assertEqual(self.upload(member, [("1.jpg", self.photo_bytes())]).status_code, 403)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE kind='photo-try'").fetchone()[0], 0)
+            db.execute("DELETE FROM sessions")
+        a = op = self.account("admin@example.com")
         self.upload(a, [("1.jpg", self.photo_bytes())] * 4)
         self.upload(a, [("1.jpg", self.photo_bytes())], title="")
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -1172,6 +1351,7 @@ class BoardTest(unittest.TestCase):
         head = a.open("/write", method="HEAD", base_url=ORIGIN, headers={"Origin": ORIGIN, "CF-Connecting-IP": "192.0.2.1"},
                       data=dict(title="t", body="b", visibility="public", images=[(io.BytesIO(self.photo_bytes()), "a.jpg")]))
         self.assertEqual(head.status_code, 200)
+        self.assertEqual(self.account("b@example.com").open("/write", method="HEAD", base_url=ORIGIN).status_code, 403)
         with closing(sqlite3.connect(self.path)) as db, db:
             self.assertEqual(db.execute("SELECT count(*) FROM posts WHERE owner!='editorial'").fetchone()[0], 0)
         # A hidden post cannot replace the notice readers see.
