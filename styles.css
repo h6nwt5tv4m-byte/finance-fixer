@@ -175,8 +175,12 @@ body.yt-playing .grain { display: none; }
 /* 반응형 */
 @media (min-width: 740px) {
   .people { grid-template-columns: 1fr 1fr; gap: 0 3rem; }
-  /* 두 사람의 사진·이름·직함·소개·연락처 행을 맞춘다 */
+  /* 나란히 놓인 사람끼리 사진·이름·직함·소개·연락처 행을 맞춘다 */
   .people article { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
+  /* 소개 글이 없는 사람도 연락처는 마지막 행에 둔다 */
+  .people .contact-list { grid-row: 5; }
+  /* 둘째 줄부터는 윗줄과 간격을 둔다 */
+  .people article:nth-child(n+3) { margin-top: 3.5rem; }
   .block { max-width: calc(var(--measure) + 8rem); }
   .block h2, .block-lede, .services, .contact { max-width: var(--measure); }
 }
