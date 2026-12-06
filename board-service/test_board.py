@@ -172,6 +172,30 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(login.status_code,303)
         self.assertIn("return_to=https://board.finance-fixer.net/?view%3Dmine%26page%3D2",login.location)
 
+    def test_blog_review3_operator_mine_view_and_column_feed_duplicates(self):
+        import column_feed
+        op=self.account("admin@example.com")
+        mine=self.create(op,"public")
+        self.fresh_quota()
+        secret=self.send(op,"/write",dict(title="운영자 비밀글",body="본문",visibility="private")).location
+        with closing(sqlite3.connect(self.path)) as db, db:   # ahead of the seeded office posts on page 1
+            db.execute("UPDATE posts SET created=created+86400 WHERE id IN (?,?)",(mine.rsplit("/",1)[1],secret.rsplit("/",1)[1]))
+        listing=self.get(op,"/?view=mine").text
+        self.assertIn(f'href="{mine}"',listing)
+        self.assertIn(f'href="{secret}"',listing)
+        # A member's (or a later-promoted account's) old post never stands in for a column on the blog.
+        url="https://blog.naver.com/financefixer/224000000001"
+        with closing(connect(self.path)) as db:
+            for owner,hidden in ((self.owner("member@example.com"),1),(self.owner("member@example.com"),0),(self.owner("admin@example.com"),0)):
+                db.execute("DELETE FROM posts WHERE title='칼럼 제목'")
+                db.execute("INSERT INTO posts(id,owner,title,body,private,hidden,created) VALUES ('legacycolumn000000000000',?,'칼럼 제목',?,0,?,1)",
+                           (owner,"네이버 원문: "+url,hidden))
+                self.assertFalse(column_feed.manual_duplicate(db,url,"칼럼 제목"),(owner,hidden))
+            db.execute("UPDATE posts SET owner='editorial' WHERE title='칼럼 제목'")
+            self.assertTrue(column_feed.manual_duplicate(db,url,"칼럼 제목"))
+            db.execute("UPDATE posts SET hidden=1 WHERE title='칼럼 제목'")
+            self.assertTrue(column_feed.manual_duplicate(db,url,"칼럼 제목"))   # the operator hid the office's copy
+
     def test_blog_criterion2_list_is_public_and_named_blog(self):
         listing=self.get(self.guest,"/")
         self.assertEqual(listing.status_code,200)
@@ -218,6 +242,10 @@ class BoardTest(unittest.TestCase):
         from consultation import topic_for
         cases={"아파트 외부감사 보고서 읽는 법":"회계감사·검토","종합소득세 신고 대상 가리기":"세무 상담",
                "직원 20명 이하면 원천세 1년에 두 번만? 명세서는 매달이다":"세무 상담",
+               "경비율 표에 0.0이 나오면 어디를 읽어야 할까요?":"세무 상담","사업용 계좌 신고 안 했다가, 그해 창업감면을 못 받았다":"세무 상담",
+               "법인차에 3천만원 써도 운행기록부 없으면 경비는 최대 1,500만원":"세무 상담",
+               "청년 한 명 뽑으면 1,450만원 공제? 2026년부턴 첫해 700만원":"세무 상담",
+               "거래처 접대비 50만원, 대표 개인카드 전표만 있으면 회사 비용 0원":"세무 상담",
                "기장 맡기기 전에 볼 것":"기장·세무 신고","보조금 정산 책임: 감사원 사례 두 건":None,"김장재료 구입비":None}
         for title,topic in cases.items():
             self.assertEqual(topic_for(title),topic,title)

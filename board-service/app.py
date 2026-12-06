@@ -232,7 +232,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             pinned=db().execute(f"SELECT {columns} FROM posts p WHERE p.id=:pinned AND p.private=0 AND p.hidden=0 AND {VISIBLE}",params).fetchone()
         params["shown"]=pinned["id"] if pinned else ""
         # The notice is listed once, above page 1, instead of in its chronological place.
-        filters=VISIBLE+(" AND p.owner=:uid" if mine else " AND p.id!=:shown")
+        # An operator's own posts are stored as the office's ('editorial'), so that is the operator's '내 글'.
+        params["mine_owner"]=PUBLIC_OWNER if editor(uid) else uid
+        filters=VISIBLE+(" AND p.owner=:mine_owner" if mine else " AND p.id!=:shown")
         count=db().execute("SELECT COUNT(*) FROM posts p WHERE "+filters,params).fetchone()[0]
         last=max(1,(count+PAGE_SIZE-1)//PAGE_SIZE)
         page=min(max(page,1),last)
@@ -546,7 +548,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                 table="comments"
                 target=cid
             if action=="delete" and (uid==item["owner"] or editor(uid)):
-                if not cid and not item["private"] and (editor(item["owner"]) or item["owner"] == "editorial"):
+                if not cid and not item["private"] and item["owner"] == PUBLIC_OWNER:
                     remember_public_column(db(), item["title"], item["body"] + " " + (item["source_url"] or ""))
                 db().execute(f"DELETE FROM {table} WHERE id=?",(target,))
                 return move("post",pid=pid) if cid else move("index")
