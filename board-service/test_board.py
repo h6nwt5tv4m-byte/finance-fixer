@@ -124,16 +124,53 @@ class BoardTest(unittest.TestCase):
             page=self.get(client,column).text
             self.assertNotIn("회원이 남긴 댓글",page)
             self.assertNotIn("참여자 ",page.split("</nav>",1)[1])
-            self.assertIn("운영자 답변",page)
-            self.assertIn("댓글 1",page)
-            self.assertIn("댓글 1",self.get(client,"/").text)
+            self.assertNotIn("운영자 답변",page)       # an account's comment, not the office's: operators only
+            self.assertNotIn("댓글",page.split("</nav>",1)[1])
+            self.assertNotIn("댓글 ",self.get(client,"/").text.split("</nav>",1)[1])
         for client in (member,op):
             self.assertEqual(self.get(client,legacy).status_code,200)
             self.assertIn("회원이 남긴 댓글",self.get(client,column).text)
+        self.assertNotIn("운영자 답변",self.get(member,column).text)
+        self.assertIn("운영자 답변",self.get(op,column).text)
+        # A post written today by the operator is the office's: public, and it stays public if the operator list changes.
+        mine=self.create(op,"public")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            self.assertEqual(db.execute("SELECT owner FROM posts WHERE id=?",(mine.rsplit("/",1)[1],)).fetchone()[0],"editorial")
+        self.app=create_app(b"test-only",self.path,[],self.sent.__setitem__)
+        self.assertEqual(self.get(self.app.test_client(),mine).status_code,200)
+        # Promoting the member does not publish what the member wrote before.
+        self.app=create_app(b"test-only",self.path,["member@example.com"],self.sent.__setitem__)
+        self.assertEqual(self.get(self.app.test_client(),legacy).status_code,404)
         # Unhiding by the operator does not open a member's post to the public either.
         self.send(op,legacy+"/manage",{"action":"hide"})
         self.send(op,legacy+"/manage",{"action":"show"})
         self.assertEqual(self.get(self.guest,legacy).status_code,404)
+
+    def test_blog_review2_member_rows_do_not_leak_through_side_paths(self):
+        from datetime import date
+        from public_views import report
+        member=self.account("member@example.com")
+        commenter=self.account("commenter@example.com")
+        op=self.account("admin@example.com")
+        legacy=self.legacy_post("member@example.com","public",title="회원 옛 글")
+        # Pinning a member's post would empty the notice slot for readers.
+        self.assertEqual(self.send(op,legacy+"/manage",{"action":"pin"}).status_code,400)
+        self.assertNotIn("맨 위 공지로 고정",self.get(op,legacy).text)
+        # Opening a closed member post is not a public blog view.
+        before=report(self.path,date.today())["rows"][1]["today"]
+        self.get(member,legacy)
+        self.assertEqual(report(self.path,date.today())["rows"][1]["today"],before)
+        # The hidden-comment page does not reveal the title of someone else's closed post.
+        self.legacy_comment("commenter@example.com",legacy,"숨긴 댓글")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("UPDATE comments SET hidden=1")
+        hidden=self.get(commenter,"/account/hidden").text
+        self.assertIn("숨긴 댓글",hidden)
+        self.assertNotIn("회원 옛 글",hidden)
+        # A saved '내 글' address keeps its place through the login.
+        login=self.get(self.guest,"/?view=mine&page=2")
+        self.assertEqual(login.status_code,303)
+        self.assertIn("return_to=https://board.finance-fixer.net/?view%3Dmine%26page%3D2",login.location)
 
     def test_blog_criterion2_list_is_public_and_named_blog(self):
         listing=self.get(self.guest,"/")
@@ -146,6 +183,8 @@ class BoardTest(unittest.TestCase):
         self.assertNotIn("자유게시판",html)
         site=Path(__file__).resolve().parent.parent
         for page in ("index.html","nav.js","accounting-firms/index.html","columns/apartment-reserve/index.html"):
+            if not (site/page).exists():    # a server release holds board-service only
+                continue
             text=(site/page).read_text()
             self.assertNotIn("자유게시판",text,page)
             self.assertIn("재무해결사 블로그",text,page)
@@ -1128,7 +1167,9 @@ class BoardTest(unittest.TestCase):
         ids = self.photo_ids(html)
         self.assertEqual(len(ids), 3)
         self.assertIn(f'<a href="/i/{ids[0]}">', html)
-        self.assertIn("사진 3", self.get(a, "/?view=mine").get_data(as_text=True))
+        with closing(sqlite3.connect(self.path)) as db, db:   # listing badge: move the post to the top first
+            db.execute("UPDATE posts SET created=created+86400 WHERE id=?", (response.location.rsplit("/",1)[1],))
+        self.assertIn("사진 3", self.get(reader_client, "/").get_data(as_text=True))
         first = self.get(reader_client, "/i/" + ids[0])
         self.assertEqual((first.status_code, first.mimetype), (200, "image/jpeg"))
         self.assertIn("no-store", first.headers["Cache-Control"])

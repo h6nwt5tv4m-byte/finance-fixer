@@ -3,7 +3,6 @@ from datetime import datetime
 import hashlib
 import hmac
 import ipaddress
-import json
 import os
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -25,7 +24,7 @@ from mail_protocol import account_owner
 import fiction_access
 from site_account import install as install_site_account, return_page
 from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_response
-from storage import COMMENT_VISIBLE, VISIBLE, connect, expire, reserve, write
+from storage import COMMENT_VISIBLE, PUBLIC_OWNER, VISIBLE, connect, expire, reserve, write
 
 ORIGIN = "https://board.finance-fixer.net"
 OPERATOR_ONLY = "재무해결사 블로그의 글은 운영자만 씁니다."
@@ -59,7 +58,6 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return account_owner(identity_secret,email)
 
     admin_ids = {owner_id(address(x.strip())) for x in admins if x.strip()}
-    editors_json = json.dumps(sorted(admin_ids))
     def editor(uid):
         return uid in admin_ids
 
@@ -86,7 +84,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return row["owner"] if row else ""
 
     def args(uid):
-        return dict(uid=uid,admin=int(editor(uid)),editors=editors_json)
+        return dict(uid=uid,admin=int(editor(uid)))
 
     def reset_login_session():
         # A guest consultation draft can survive a separate tab signing in or out.
@@ -222,7 +220,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         uid=viewer()
         mine=request.args.get("view")=="mine"
         if mine and not uid:
-            return move("login")
+            return move("login",return_to=board_return_page(ORIGIN+request.full_path.rstrip("?")))
         page=request.args.get("page",1,type=int)
         params=dict(args(uid),pinned=pinned_post())
         columns=f"""p.*, (SELECT COUNT(*) FROM comments c WHERE c.post=p.id AND {COMMENT_VISIBLE}) AS replies,
@@ -472,8 +470,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                     reserve_budget(db(),uid,[len(data) for data,_,_ in photos],now,PHOTO_STORAGE)
                 except PhotoBudget as exc:
                     raise FormProblem(exc.status,str(exc)) from exc
+                # The operator writes as the office: the row itself carries the publication (see storage.VISIBLE).
                 db().execute("INSERT INTO posts(id,owner,title,body,private,created) VALUES (?,?,?,?,?,?)",
-                             (pid,uid,title,body,int(visibility=="private"),now))
+                             (pid,PUBLIC_OWNER,title,body,int(visibility=="private"),now))
                 db().executemany("INSERT INTO images(id,post,seq,width,height,size,created,data) VALUES (?,?,?,?,?,?,?,?)",
                                  [(secrets.token_hex(16),pid,seq,width,height,len(data),now,data)
                                   for seq,(data,width,height) in enumerate(photos,1)])
@@ -511,15 +510,15 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     def post(pid):
         uid=viewer()
         item=find_post(pid,uid)
-        replies=db().execute(f"""SELECT * FROM comments c WHERE c.post=:pid AND {COMMENT_VISIBLE}
+        replies=db().execute(f"""SELECT c.* FROM comments c JOIN posts p ON p.id=c.post WHERE c.post=:pid AND {COMMENT_VISIBLE}
                               ORDER BY c.created,c.rowid""",dict(pid=pid,**args(uid))).fetchall()
         blocked={r[0] for r in db().execute("SELECT owner FROM blocked")} if editor(uid) else set()
         photos=db().execute("SELECT i.id,i.width,i.height,f.body_offset,f.label,f.mime FROM images i LEFT JOIN column_figures f ON f.image=i.id WHERE i.post=? ORDER BY i.seq",(pid,)).fetchall()
-        g.public_board_page = not (item["private"] or item["hidden"])
+        g.public_board_page = not (item["private"] or item["hidden"]) and item["owner"]==PUBLIC_OWNER
         player=db().execute("SELECT video FROM youtube WHERE post=?",(pid,)).fetchone()
         g.youtube_frame = player is not None
         cta=None
-        if not (item["private"] or item["hidden"]):
+        if not (item["private"] or item["hidden"]) and item["owner"]==PUBLIC_OWNER:
             # Board links carry no script, so the inflow is decided here: LinkedIn links carry utm_source=linkedin.
             src="linkedin" if request.args.get("utm_source")=="linkedin" else "board"
             cta=dict(consult=url_for("consultation_form",topic=topic_for(item["title"]),src=src),kakao=KAKAO)
@@ -554,9 +553,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             if not editor(uid):
                 abort(403)
             if action=="pin" and not cid:
-                if item["private"] or item["hidden"]:
+                if item["private"] or item["hidden"] or item["owner"]!=PUBLIC_OWNER:
                     # Readers could not see it, and the current notice would disappear for them.
-                    abort(400,description="비밀글이나 숨긴 글은 공지로 고정할 수 없습니다.")
+                    abort(400,description="비밀글이나 숨긴 글, 회원이 쓴 글은 공지로 고정할 수 없습니다.")
                 # One notice at a time: pinning another post replaces the previous one.
                 db().execute("INSERT OR REPLACE INTO pinned VALUES (1,?)",(pid,))
             elif action=="unpin" and not cid:
@@ -594,7 +593,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         if not uid:
             return move("login")
         items=db().execute("""SELECT id,title AS heading,body AS text,'post' AS kind,created FROM posts WHERE owner=:uid AND hidden=1
-            UNION ALL SELECT c.id, CASE WHEN p.owner=:uid OR (p.private=0 AND p.hidden=0)
+            UNION ALL SELECT c.id, CASE WHEN p.owner=:uid OR (p.private=0 AND p.hidden=0 AND p.owner='editorial')
                            THEN p.title ELSE '숨김 처리된 원글' END,
                            c.body,'comment',c.created FROM comments c JOIN posts p ON p.id=c.post
                     WHERE c.owner=:uid AND (p.private=0 OR p.owner=:uid OR :admin)

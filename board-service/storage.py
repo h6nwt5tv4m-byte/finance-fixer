@@ -8,13 +8,16 @@ import sqlite3
 import time
 
 ROOT = Path(__file__).resolve().parent
-# 2026-12-06: the board is the office's public blog. Only the operators' public posts and comments
-# ('editorial' or a current operator account, :editors = JSON list) are open to everyone; what members
-# wrote before stays with its writer and the operators even if it is ever unhidden or restored.
+# 2026-12-06: the board is the office's public blog. A post is published by being stored as 'editorial'
+# (automatic columns, the archive, and every post an operator writes from 2026-12-06). Publication is a
+# property of the row, not of today's operator list: what members wrote before stays with its writer and
+# the operators even if it is ever unhidden, restored, or its writer later becomes an operator.
 # An empty uid is the signed-out visitor; it must never match an owner.
-EDITORS = "(SELECT value FROM json_each(:editors))"
-VISIBLE = f"((p.hidden=0 OR :admin) AND ((p.private=0 AND (p.owner='editorial' OR p.owner IN {EDITORS})) OR (:uid!='' AND p.owner=:uid) OR :admin))"
-COMMENT_VISIBLE = f"((c.hidden=0 OR :admin) AND (c.owner='editorial' OR c.owner IN {EDITORS} OR (:uid!='' AND c.owner=:uid) OR :admin))"
+PUBLIC_OWNER = "editorial"
+VISIBLE = "((p.hidden=0 OR :admin) AND ((p.private=0 AND p.owner='editorial') OR (:uid!='' AND p.owner=:uid) OR :admin))"
+# Comments (closed since 2026-12-06; needs the parent post as p): the office's comments are public; any other
+# comment only for its writer, the writer of the post it answers, and the operators.
+COMMENT_VISIBLE = "((c.hidden=0 OR :admin) AND (c.owner='editorial' OR (:uid!='' AND (c.owner=:uid OR p.owner=:uid)) OR :admin))"
 CONSULTATION_RETENTION = 90 * 86400
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS posts(
