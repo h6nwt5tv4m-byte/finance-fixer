@@ -587,19 +587,27 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                         AND (p.private=0 OR p.owner=:uid OR :admin) AND (comments.hidden=1 OR p.hidden=1))""",
                         dict(id=item_id,**args(uid)))
                 else:
-                    removed=db().execute("DELETE FROM posts WHERE id=? AND owner=? AND hidden=1",(item_id,uid))
+                    # An operator's own posts are the office's ('editorial'), as in '내 글'.
+                    owner=PUBLIC_OWNER if editor(uid) else uid
+                    item=db().execute("SELECT * FROM posts WHERE id=? AND owner=? AND hidden=1",(item_id,owner)).fetchone()
+                    if item and not item["private"] and owner==PUBLIC_OWNER:
+                        # Same as deleting on the post page: the column must not come back automatically.
+                        remember_public_column(db(), item["title"], item["body"] + " " + (item["source_url"] or ""))
+                    removed=db().execute("DELETE FROM posts WHERE id=? AND owner=? AND hidden=1",(item_id,owner))
                 if not removed.rowcount:
                     abort(404)
             return move("hidden_items")
         uid=viewer()
         if not uid:
             return move("login")
-        items=db().execute("""SELECT id,title AS heading,body AS text,'post' AS kind,created FROM posts WHERE owner=:uid AND hidden=1
+        params=args(uid)
+        params["mine_owner"]=PUBLIC_OWNER if editor(uid) else uid
+        items=db().execute("""SELECT id,title AS heading,body AS text,'post' AS kind,created FROM posts WHERE owner=:mine_owner AND hidden=1
             UNION ALL SELECT c.id, CASE WHEN p.owner=:uid OR (p.private=0 AND p.hidden=0 AND p.owner='editorial')
                            THEN p.title ELSE '숨김 처리된 원글' END,
                            c.body,'comment',c.created FROM comments c JOIN posts p ON p.id=c.post
                     WHERE c.owner=:uid AND (p.private=0 OR p.owner=:uid OR :admin)
-                    AND (c.hidden=1 OR p.hidden=1) ORDER BY created DESC""",args(uid)).fetchall()
+                    AND (c.hidden=1 OR p.hidden=1) ORDER BY created DESC""",params).fetchall()
         return render_template("hidden.html",items=items)
 
     @app.route("/moderation",methods=["GET","POST"])

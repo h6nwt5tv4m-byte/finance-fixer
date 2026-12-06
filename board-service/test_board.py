@@ -183,6 +183,12 @@ class BoardTest(unittest.TestCase):
         listing=self.get(op,"/?view=mine").text
         self.assertIn(f'href="{mine}"',listing)
         self.assertIn(f'href="{secret}"',listing)
+        # The hidden-items page that '내 글' links to lists and deletes the operator's hidden posts too.
+        self.assertEqual(self.send(op,mine+"/manage",{"action":"hide"}).status_code,303)
+        hidden=self.get(op,"/account/hidden").text
+        self.assertIn(mine.rsplit("/",1)[1],hidden)
+        self.assertEqual(self.send(op,"/account/hidden",{"id":mine.rsplit("/",1)[1],"kind":"post"}).status_code,303)
+        self.assertEqual(self.get(op,mine).status_code,404)
         # A member's (or a later-promoted account's) old post never stands in for a column on the blog.
         url="https://blog.naver.com/financefixer/224000000001"
         with closing(connect(self.path)) as db:
@@ -246,6 +252,7 @@ class BoardTest(unittest.TestCase):
                "법인차에 3천만원 써도 운행기록부 없으면 경비는 최대 1,500만원":"세무 상담",
                "청년 한 명 뽑으면 1,450만원 공제? 2026년부턴 첫해 700만원":"세무 상담",
                "거래처 접대비 50만원, 대표 개인카드 전표만 있으면 회사 비용 0원":"세무 상담",
+               "아파트 경비원 휴게시간과 관리비":None,"아파트 경비비 산정":None,
                "기장 맡기기 전에 볼 것":"기장·세무 신고","보조금 정산 책임: 감사원 사례 두 건":None,"김장재료 구입비":None}
         for title,topic in cases.items():
             self.assertEqual(topic_for(title),topic,title)
