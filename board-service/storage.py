@@ -8,8 +8,13 @@ import sqlite3
 import time
 
 ROOT = Path(__file__).resolve().parent
+# 2026-12-06: the board is the office's public blog. Only the operators' public posts and comments
+# ('editorial' or a current operator account, :editors = JSON list) are open to everyone; what members
+# wrote before stays with its writer and the operators even if it is ever unhidden or restored.
 # An empty uid is the signed-out visitor; it must never match an owner.
-VISIBLE = "((p.hidden=0 OR :admin) AND (p.private=0 OR (:uid!='' AND p.owner=:uid) OR :admin))"
+EDITORS = "(SELECT value FROM json_each(:editors))"
+VISIBLE = f"((p.hidden=0 OR :admin) AND ((p.private=0 AND (p.owner='editorial' OR p.owner IN {EDITORS})) OR (:uid!='' AND p.owner=:uid) OR :admin))"
+COMMENT_VISIBLE = f"((c.hidden=0 OR :admin) AND (c.owner='editorial' OR c.owner IN {EDITORS} OR (:uid!='' AND c.owner=:uid) OR :admin))"
 CONSULTATION_RETENTION = 90 * 86400
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS posts(

@@ -3,6 +3,7 @@ from datetime import datetime
 import hashlib
 import hmac
 import ipaddress
+import json
 import os
 import re
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -24,7 +25,7 @@ from mail_protocol import account_owner
 import fiction_access
 from site_account import install as install_site_account, return_page
 from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_response
-from storage import VISIBLE, connect, expire, reserve, write
+from storage import COMMENT_VISIBLE, VISIBLE, connect, expire, reserve, write
 
 ORIGIN = "https://board.finance-fixer.net"
 OPERATOR_ONLY = "재무해결사 블로그의 글은 운영자만 씁니다."
@@ -58,6 +59,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return account_owner(identity_secret,email)
 
     admin_ids = {owner_id(address(x.strip())) for x in admins if x.strip()}
+    editors_json = json.dumps(sorted(admin_ids))
     def editor(uid):
         return uid in admin_ids
 
@@ -84,7 +86,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         return row["owner"] if row else ""
 
     def args(uid):
-        return dict(uid=uid,admin=int(editor(uid)))
+        return dict(uid=uid,admin=int(editor(uid)),editors=editors_json)
 
     def reset_login_session():
         # A guest consultation draft can survive a separate tab signing in or out.
@@ -223,7 +225,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             return move("login")
         page=request.args.get("page",1,type=int)
         params=dict(args(uid),pinned=pinned_post())
-        columns="""p.*, (SELECT COUNT(*) FROM comments c WHERE c.post=p.id AND (c.hidden=0 OR :admin)) AS replies,
+        columns=f"""p.*, (SELECT COUNT(*) FROM comments c WHERE c.post=p.id AND {COMMENT_VISIBLE}) AS replies,
                    (SELECT COUNT(*) FROM images i WHERE i.post=p.id) AS photos,
                    (EXISTS(SELECT 1 FROM videos v WHERE v.post=p.id) OR EXISTS(SELECT 1 FROM youtube y WHERE y.post=p.id)) AS video"""
         pinned=None
@@ -509,8 +511,8 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     def post(pid):
         uid=viewer()
         item=find_post(pid,uid)
-        replies=db().execute("""SELECT * FROM comments WHERE post=? AND (hidden=0 OR ?)
-                              ORDER BY created,rowid""",(pid,editor(uid))).fetchall()
+        replies=db().execute(f"""SELECT * FROM comments c WHERE c.post=:pid AND {COMMENT_VISIBLE}
+                              ORDER BY c.created,c.rowid""",dict(pid=pid,**args(uid))).fetchall()
         blocked={r[0] for r in db().execute("SELECT owner FROM blocked")} if editor(uid) else set()
         photos=db().execute("SELECT i.id,i.width,i.height,f.body_offset,f.label,f.mime FROM images i LEFT JOIN column_figures f ON f.image=i.id WHERE i.post=? ORDER BY i.seq",(pid,)).fetchall()
         g.public_board_page = not (item["private"] or item["hidden"])

@@ -106,6 +106,35 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.get(self.guest,"/p/emptyowner00000000000000").status_code,404)
         self.assertNotIn("주인 없는 비밀글",self.get(self.guest,"/").text)
 
+    def test_blog_criterion1_members_legacy_posts_and_comments_stay_closed_even_unhidden(self):
+        # Codex review F1/F2: the rule is in the code, not only in the deploy-time hiding of rows.
+        member=self.account("member@example.com")
+        op=self.account("admin@example.com")
+        legacy=self.legacy_post("member@example.com","public",title="회원 공개글")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO images(id,post,seq,width,height,size,created,data) VALUES ('memberphoto',?,1,2,2,3,1,x'010203')",(legacy.rsplit("/",1)[1],))
+        column=self.editorial("운영자 칼럼")
+        self.legacy_comment("member@example.com",column,"회원이 남긴 댓글")
+        self.legacy_comment("admin@example.com",column,"운영자 답변")
+        other=self.account("other@example.com")
+        for client in (self.guest,other):
+            self.assertEqual(self.get(client,legacy).status_code,404)
+            self.assertEqual(self.get(client,"/i/memberphoto").status_code,404)
+            self.assertNotIn("회원 공개글",self.get(client,"/").text)
+            page=self.get(client,column).text
+            self.assertNotIn("회원이 남긴 댓글",page)
+            self.assertNotIn("참여자 ",page.split("</nav>",1)[1])
+            self.assertIn("운영자 답변",page)
+            self.assertIn("댓글 1",page)
+            self.assertIn("댓글 1",self.get(client,"/").text)
+        for client in (member,op):
+            self.assertEqual(self.get(client,legacy).status_code,200)
+            self.assertIn("회원이 남긴 댓글",self.get(client,column).text)
+        # Unhiding by the operator does not open a member's post to the public either.
+        self.send(op,legacy+"/manage",{"action":"hide"})
+        self.send(op,legacy+"/manage",{"action":"show"})
+        self.assertEqual(self.get(self.guest,legacy).status_code,404)
+
     def test_blog_criterion2_list_is_public_and_named_blog(self):
         listing=self.get(self.guest,"/")
         self.assertEqual(listing.status_code,200)
@@ -149,6 +178,7 @@ class BoardTest(unittest.TestCase):
         from urllib.parse import parse_qs, urlsplit
         from consultation import topic_for
         cases={"아파트 외부감사 보고서 읽는 법":"회계감사·검토","종합소득세 신고 대상 가리기":"세무 상담",
+               "직원 20명 이하면 원천세 1년에 두 번만? 명세서는 매달이다":"세무 상담",
                "기장 맡기기 전에 볼 것":"기장·세무 신고","보조금 정산 책임: 감사원 사례 두 건":None,"김장재료 구입비":None}
         for title,topic in cases.items():
             self.assertEqual(topic_for(title),topic,title)
@@ -493,16 +523,18 @@ class BoardTest(unittest.TestCase):
         reader_client = self.account("casual-reader@example.test")
         a=self.account("a@example.com")
         op=self.account("admin@example.com")
-        url=self.create(a,"public")
-        self.assertIn("표시 확인",self.get(reader_client,url).get_data(as_text=True))
-        self.assertEqual(self.send(a,url+"/reply",{"body":"연속"}).status_code,403)
-        self.create(op,"public")
-        self.assertEqual(self.send(op,"/write",dict(title="연속",body="본문",visibility="public")).status_code,429)
-        self.assertEqual(self.send(a,url+"/manage",{"action":"hide"}).status_code,403)
-        self.assertEqual(self.send(op,url+"/manage",{"action":"hide"}).status_code,303)
+        url=self.create(a,"public")                       # a member's legacy post: the member and the operator only
         self.assertEqual(self.get(reader_client,url).status_code,404)
-        self.assertEqual(self.send(op,url+"/manage",{"action":"show"}).status_code,303)
-        self.assertEqual(self.get(reader_client,url).status_code,200)
+        self.assertEqual(self.get(a,url).status_code,200)
+        self.assertEqual(self.send(a,url+"/reply",{"body":"연속"}).status_code,403)
+        mine=self.create(op,"public")
+        self.assertEqual(self.send(op,"/write",dict(title="연속",body="본문",visibility="public")).status_code,429)
+        self.assertIn("표시 확인",self.get(reader_client,mine).get_data(as_text=True))
+        self.assertEqual(self.send(a,mine+"/manage",{"action":"hide"}).status_code,403)
+        self.assertEqual(self.send(op,mine+"/manage",{"action":"hide"}).status_code,303)
+        self.assertEqual(self.get(reader_client,mine).status_code,404)
+        self.assertEqual(self.send(op,mine+"/manage",{"action":"show"}).status_code,303)
+        self.assertEqual(self.get(reader_client,mine).status_code,200)
         self.assertEqual(self.send(op,url+"/manage",{"action":"block"}).status_code,303)
         self.assertEqual(self.get(a,"/account").status_code,303)   # the block ends the member's sessions
         self.assertEqual(self.send(a,url+"/reply",{"body":"차단 확인"}).status_code,403)
