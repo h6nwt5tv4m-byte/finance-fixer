@@ -1,15 +1,233 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noindex" />
-  <title>재무해결사 | 홈페이지 준비 중</title>
-  <meta http-equiv="refresh" content="0; url=/" />
-  <link rel="canonical" href="https://finance-fixer.net/" />
+  <meta name="robots" content="noindex, nofollow" />
+  <!-- Personal English profile. Intentionally kept apart from the Korean site:
+       no site menu, not listed in any sitemap, noindex, and no Korean page links to this page.
+       See .ai-handoff.md ("English profile page") before changing any of that. -->
+  <title>HyungJun Lee — Accountant</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/en/en.css" />
+  <script async src="/ga.js"></script>
 </head>
 <body>
-  <p>홈페이지 준비 중입니다. <a href="/">finance-fixer.net</a></p>
-  <script>location.replace("/" + location.search);</script>
+  <header class="top">
+    <a class="top-name" href="#">HyungJun Lee</a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="#about">Profile</a>
+      <a href="#tools">Tools</a>
+      <a href="#results">Results</a>
+      <a href="#experience">Experience</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="name">
+      <h1 id="name">HyungJun Lee</h1>
+      <p class="credentials">Korean CPA (KICPA) · Chartered Professional Accountant (CPA, Ontario, Canada)</p>
+      <p class="lede">I trained in external audit at a Big 4 firm, spent three years in sole charge of a Canadian subsidiary’s accounting, and now build the software my practice in Korea uses for grant verification and audits.</p>
+      <p class="status">Open to senior accounting, controllership and finance-automation roles.</p>
+      <p class="actions">
+        <a class="button" href="mailto:hyungjun@finance-fixer.net">Email</a>
+        <a class="button ghost" href="https://www.linkedin.com/in/junlee88" rel="noopener noreferrer">LinkedIn</a>
+      </p>
+    </section>
+
+    <section id="about" class="block" aria-labelledby="about-h">
+      <h2 id="about-h">Profile</h2>
+      <div class="two">
+        <div class="prose">
+          <p>I am a dual-qualified accountant. I trained in external audit at Samjong KPMG, then spent three years at Glovis Canada Inc., a subsidiary of KOSPI-listed Hyundai Glovis, where I owned the entity’s financial accounting from daily entries to the year-end audit, led an SAP S/4HANA FI/CO implementation and reported monthly to the Korean parent in Korean.</p>
+          <p>Today I co-run a small accounting practice in Korea that I co-founded, working on grant verification, audits, valuation and due diligence. I also design the software behind it; for grant verification it pulls in the evidence, makes a first pass with rules and a language model, and hands the exceptions to an accountant.</p>
+        </div>
+        <dl class="facts">
+          <dt>Qualifications</dt>
+          <dd><b>Korean CPA (KICPA)</b> — Korean CPA examination passed 2017; registered tax agent in Korea.</dd>
+          <dd><b>Chartered Professional Accountant (CPA, Ontario, Canada)</b> — admitted by CPA Ontario, Dec 2026; Common Final Examination passed Aug 2025.</dd>
+          <dd class="scope">Audit and tax work is carried out in Korea under my Korean CPA (KICPA) registration.</dd>
+          <dt>Education</dt>
+          <dd>Seneca College, Toronto — Diploma in Accounting (2019–2021)</dd>
+          <dd>Myongji University, Seoul — Bachelor’s degree, Visual Design (Animation) (2006–2012)</dd>
+          <dt>Working tools</dt>
+          <dd>IFRS, K-IFRS, Canadian and US GAAP · SAP S/4HANA FI/CO · Excel · Python, SQLite, LLM APIs, retrieval search, OCR</dd>
+          <dt>Languages</dt>
+          <dd>Korean (native) · English (professional working proficiency)</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="tools" class="block" aria-labelledby="tools-h">
+      <h2 id="tools-h">Tools I build</h2>
+      <p class="block-lede">I build the tools I use. I decide what each tool must check, review what it produces and run it on live engagements; the code is written with AI coding assistants. The tools check every item. Judgment and sign-off stay with an accountant.</p>
+
+      <article class="tool">
+        <div class="tool-text">
+          <h3>Grant verification platform</h3>
+          <p>Pulls expense lines and receipts from the government grant system, applies rules and a large language model for a first-pass review, and routes exceptions to an accountant. Every decision keeps its reason, and requests for missing evidence are drafted from the same table.</p>
+          <ol class="steps">
+            <li><b>Collect</b> Expense lines and their evidence arrive item by item.</li>
+            <li><b>Match</b> Invoices, bank transfers and attendance sheets are matched to every item.</li>
+            <li><b>Decide</b> Approve, ask for more evidence or reject, with the reason and its basis.</li>
+            <li><b>Follow up</b> Requests go out, and returned evidence closes the item.</li>
+          </ol>
+        </div>
+        <figure class="demo">
+          <figcaption><span>Expense review table · Sample grant program · 2026</span><span class="flag">Illustrative</span></figcaption>
+          <div class="demo-sum"><span>128 items</span><span>117 approved</span><span>9 more evidence</span><span>2 rejected</span></div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Sample expense review table">
+            <table class="t-grant">
+              <thead><tr><th>Date</th><th>Item</th><th class="num">Amount</th><th>Decision</th></tr></thead>
+              <tbody>
+                <tr><td>03-14</td><td>Workshop venue <small>invoice and transfer match</small></td><td class="num">1,650,000</td><td><span class="tag ok">Approved</span></td></tr>
+                <tr><td>04-02</td><td>Expert advisory fee <small>deliverable not submitted</small></td><td class="num">300,000</td><td><span class="tag hold">More evidence</span></td></tr>
+                <tr><td>04-19</td><td>Training refreshments <small>attendance sheet not submitted</small></td><td class="num">480,000</td><td><span class="tag hold">More evidence</span></td></tr>
+                <tr><td>05-07</td><td>Promotional print <small>contract signed after the agreement period</small></td><td class="num">2,200,000</td><td><span class="tag no">Rejected</span></td></tr>
+                <tr><td>05-21</td><td>Lecturer fee <small>payment evidence matches</small></td><td class="num">600,000</td><td><span class="tag ok">Approved</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+      </article>
+
+      <article class="tool">
+        <div class="tool-text">
+          <h3>Audit workpaper tracker</h3>
+          <p>Runs an apartment-complex audit from the first document request to sign-off in one table, so nothing is reconciled twice or forgotten.</p>
+          <ol class="steps">
+            <li><b>Request</b> Ledgers, bank statements and billing data are requested as a checklist and ticked off on receipt.</li>
+            <li><b>Reconcile</b> Fee billing and collection, bank balances and the long-term repair reserve are agreed to the books in full.</li>
+            <li><b>Query</b> Differences go to the management office, and the answers stay in the workpapers.</li>
+            <li><b>Review and report</b> An accountant reviews and signs the workpapers before the audit report is issued.</li>
+          </ol>
+        </div>
+        <figure class="demo">
+          <figcaption><span>Audit progress table · Sample apartment complex · FY2025</span><span class="flag">Illustrative</span></figcaption>
+          <div class="demo-sum"><span>32 documents requested</span><span>30 received</span><span>2 pending</span></div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Sample audit progress table">
+            <table class="t-audit">
+              <thead><tr><th>Item</th><th class="num">Book amount</th><th>Reconciliation</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Fees billed vs collected</td><td class="num">1,284,530,000</td><td>Difference 0</td><td><span class="tag ok">Matched</span></td></tr>
+                <tr><td>Bank balances <small>3 accounts</small></td><td class="num">412,118,204</td><td>Agreed to bank confirmations</td><td><span class="tag ok">Matched</span></td></tr>
+                <tr><td>Long-term repair reserve</td><td class="num">96,400,000</td><td>1,200,000 short of plan</td><td><span class="tag hold">Query</span></td></tr>
+                <tr><td>Other income <small>recycling, advertising</small></td><td class="num">18,730,000</td><td>Agreed to deposits</td><td><span class="tag ok">Matched</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </figure>
+      </article>
+
+      <p class="note">Illustrative screens: the tools are real, but every complex, program and amount shown here is invented. No client data is published.</p>
+
+      <div class="more">
+        <article>
+          <h3>Inspection workspace</h3>
+          <p>A shared workspace for the review team on a public-sector inspection in Korea: documents, questions and answers in one place.</p>
+        </article>
+        <article>
+          <h3>Accountant’s knowledge base</h3>
+          <p>A searchable library of standards, rulings and forms that I use for consultations and reviews, with retrieval search over the source text.</p>
+        </article>
+      </div>
+
+      <h3 class="sub">Public tools <span>(in Korean)</span></h3>
+      <ul class="public">
+        <li><a href="https://aptfee.finance-fixer.net/" rel="noopener noreferrer"><b>Apartment fees</b><span>Audit and management fees compared with similar complexes</span></a></li>
+        <li><a href="https://gamsain.finance-fixer.net/" rel="noopener noreferrer"><b>Auditor market</b><span>Who audits Korea’s private companies under external audit, and how many</span></a></li>
+        <li><a href="/accounting-firms/"><b>Accounting firms</b><span>Revenue and pension-enrolled headcount by firm</span></a></li>
+        <li><a href="/public-audit/"><b>Public-sector audits</b><span>Auditors of public institutions and local public enterprises</span></a></li>
+        <li><a href="/g2b/"><b>Small-business tenders</b><span>Who wins accounting contracts reserved for small businesses</span></a></li>
+        <li><a href="https://sangkwon.finance-fixer.net/" rel="noopener noreferrer"><b>Seoul trade areas</b><span>Sales, store counts and rents by area</span></a></li>
+        <li><a href="https://bench.finance-fixer.net/" rel="noopener noreferrer"><b>Industry benchmarks</b><span>A company’s ratios against peers of the same industry and size</span></a></li>
+        <li><a href="https://econ.finance-fixer.net/" rel="noopener noreferrer"><b>Economic weather</b><span>Production, consumption, exports and jobs as a weather report</span></a></li>
+        <li><a href="/oegam/"><b>External audit test</b><span>Whether a company must be externally audited this year</span></a></li>
+        <li><a href="/rates/"><b>Expense rates</b><span>Standard and simple expense rates by industry</span></a></li>
+        <li><a href="https://jobs.finance-fixer.net/" rel="noopener noreferrer"><b>Jobs and panels</b><span>Public-sector hiring and open calls for committee members</span></a></li>
+        <li><a href="https://jiwon.finance-fixer.net/" rel="noopener noreferrer"><b>Support programs</b><span>Government and local support program notices in one place</span></a></li>
+        <li><a href="/related-party/"><b>Related-party review</b><span>How related-party transactions are checked in grant verification</span></a></li>
+        <li><a href="/db/"><b>Knowledge base</b><span>What the accountant’s knowledge base holds and how it is used</span></a></li>
+      </ul>
+    </section>
+
+    <section id="results" class="block" aria-labelledby="results-h">
+      <h2 id="results-h">Selected results</h2>
+      <div class="figures">
+        <div><strong>3,765</strong><span>expense items reviewed for a government-funded grant program covering 107 grant recipients (as of 8 Dec 2026)</span></div>
+        <div><strong>48%</strong><span>Of the 894 items first reviewed from 20 Nov to 8 Dec 2026, 48% got their first decision from the system.</span></div>
+        <div><strong>0.8%</strong><span>Of the 1,085 items the system had approved as of 8 Dec 2026, an accountant later changed 9.</span></div>
+        <div><strong>D+10 → D+5</strong><span>month-end close after the SAP S/4HANA FI/CO implementation (40 users, about 3 months)</span></div>
+        <div><strong>About USD 150K</strong><span>a year saved by bringing a US subsidiary’s accounting in-house</span></div>
+      </div>
+      <ul class="list">
+        <li>The practice won audit engagements for public-sector entities in Korea.</li>
+        <li>Convertible-bond valuation and use-of-funds due diligence in Korea.</li>
+        <li>Advanced to the first round of a national startup program run by the Ministry of SMEs and Startups, with the grant verification platform (2026).</li>
+        <li>Designed and delivered grant-settlement training for grant recipients in Korea (2026).</li>
+        <li>Served on four public committees and selection panels in Korea in 2026; two terms continue.</li>
+      </ul>
+    </section>
+
+    <section id="experience" class="block" aria-labelledby="experience-h">
+      <h2 id="experience-h">Experience</h2>
+      <ol class="timeline">
+        <li>
+          <p class="when">Jul 2026 – present</p>
+          <div><h3>Co-founder · Finance Fixer</h3><p class="where">Korea · practice registered Feb 2026</p>
+          <p>Grant verification, audits, valuation and due diligence in Korea. Designed and operate the practice’s verification platform.</p></div>
+        </li>
+        <li>
+          <p class="when">Mar – Jul 2026</p>
+          <div><h3>Staff accountant · Joeun Accounting Corp. and Milestone Accounting Corp.</h3><p class="where">Seoul</p>
+          <p>Government grant verifications and audits, tracked with self-built tools; investment due diligence reconciling investees’ use of funds to their financial statements.</p></div>
+        </li>
+        <li>
+          <p class="when">Dec 2025 – Mar 2026</p>
+          <div><h3>Accountant · Taewoong Logistics Co., Ltd.</h3><p class="where">KOSDAQ-listed freight forwarder · Seoul</p>
+          <p>Month-end close, management reporting, review of foreign subsidiaries’ closing packages and external audit support.</p></div>
+        </li>
+        <li>
+          <p class="when">Apr 2022 – Apr 2025</p>
+          <div><h3>Senior Specialist, Accounting · Glovis Canada Inc.</h3><p class="where">Subsidiary of Hyundai Glovis (KOSPI) · Mississauga, Ontario</p>
+          <p>Owned the entity’s financial accounting from daily entries to the year-end audit. Led the SAP S/4HANA FI/CO implementation from chart of accounts to cutover. Reported monthly to the Korean parent in Korean and rebuilt internal controls to parent-company standards.</p></div>
+        </li>
+        <li>
+          <p class="when">Dec 2021 – Apr 2022</p>
+          <div><h3>Bookkeeper · GNK Holdings Inc.</h3><p class="where">Korean food retail · Vaughan, Ontario</p>
+          <p>Month-end close and management reporting; introduced an inventory-loss indicator.</p></div>
+        </li>
+        <li>
+          <p class="when">Sep 2017 – Oct 2018</p>
+          <div><h3>Audit Associate · Samjong KPMG</h3><p class="where">Seoul</p>
+          <p>K-IFRS external audits of listed and large private companies and a government agency; an internal-control (K-SOX) project for a large listed group.</p></div>
+        </li>
+        <li>
+          <p class="when">Dec 2011 – Sep 2017</p>
+          <div><h3>Operations lead · Family-owned service station</h3><p class="where">Korea</p>
+          <p>Ran sales, cash, inventory, tax filings and staff, and passed the Korean CPA examination while working.</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="contact" class="block contact" aria-labelledby="contact-h">
+      <h2 id="contact-h">Contact</h2>
+      <p>Email is the quickest way to reach me.</p>
+      <p class="actions">
+        <a class="button" href="mailto:hyungjun@finance-fixer.net">hyungjun@finance-fixer.net</a>
+        <a class="button ghost" href="https://www.linkedin.com/in/junlee88" rel="noopener noreferrer">LinkedIn</a>
+      </p>
+      <p class="where">Based in Korea.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Practice website (in Korean): <a href="https://finance-fixer.net/" rel="noopener noreferrer">finance-fixer.net</a></p>
+    <p>Last updated 8 Dec 2026</p>
+  </footer>
 </body>
 </html>
