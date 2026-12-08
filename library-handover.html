@@ -18,17 +18,21 @@
     if (typeof key !== 'string') return null;
     const only = test => { const value = read(key); return typeof value === 'string' && value.length <= 200 && test(value) ? value : null; };
     if (key === 'finance-fixer:bible:reader:location') {
-      // 책·장·판본 세 필드만 다시 적어 보낸다(다른 필드는 싣지 않는다).
+      // 책·장·판본만 다시 적어 보낸다(다른 필드는 싣지 않는다).
+      // 11-20~11-24 판은 판본 없이 책·장 두 필드만 적었고 읽기 화면은 지금도 그 모양을 이어 읽으므로, 그 모양은 두 필드 그대로 보낸다.
       let out = null;
       only(value => {
         try {
           const at = JSON.parse(value);
-          if (!at || typeof at !== 'object' || Array.isArray(at) || Object.keys(at).length !== 3) return false;
+          if (!at || typeof at !== 'object' || Array.isArray(at)) return false;
           const {book, chapter, version} = at;
+          const fields = Object.keys(at).length;
+          const bare = fields === 2 && version === undefined;
+          if (!bare && fields !== 3) return false;
           if (typeof book !== 'string' || !/^[A-Z0-9]{3}$/.test(book)) return false;
           if (!Number.isInteger(chapter) || chapter < 1 || chapter > 150) return false;
-          if (typeof version !== 'string' || !/^[A-Za-z0-9-]{1,12}$/.test(version)) return false;
-          out = JSON.stringify({book, chapter, version});
+          if (!bare && (typeof version !== 'string' || !/^[A-Za-z0-9-]{1,12}$/.test(version))) return false;
+          out = JSON.stringify(bare ? {book, chapter} : {book, chapter, version});
           return true;
         } catch { return false; }
       });
@@ -47,7 +51,8 @@
     const inScene = text => { const n = /^scene-(\d{1,2})$/.exec(text); return !!n && n[1] >= 1 && n[1] <= scenes[chapter - 1]; };
     if (part[2] === 'last-scene') return only(inScene);
     const time = /^(scene-\d{1,2}):time$/.exec(part[2]);
-    if (time) return inScene(time[1]) ? only(value => /^\d{1,6}(?:\.\d{1,3})?$/.test(value)) : null;
+    // 11-24 저녁 이전 판은 재생 시각을 자르지 않고 적었다(예: 12.503921). 읽기 화면은 그 값도 이어 읽는다.
+    if (time) return inScene(time[1]) ? only(value => /^\d{1,6}(?:\.\d{1,17})?$/.test(value)) : null;
     if (chapter === 1 && part[2] === 'follow') return only(value => /^(?:on|off)$/.test(value));
     // 읽기 화면은 목록 밖 배속도 숫자 그대로 저장한다(예: 1.0625).
     if (chapter === 1 && part[2] === 'rate') return only(value => /^\d(?:\.\d{1,17})?$/.test(value) && value >= .25 && value <= 4);
