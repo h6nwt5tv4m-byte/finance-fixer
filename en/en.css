@@ -201,7 +201,6 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
   .two, .tool, .more { grid-template-columns: minmax(0, 1fr); }
   .top { flex-wrap: wrap; row-gap: 0.35rem; }
   .top-nav { width: 100%; gap: 1rem; overflow-x: auto; font-size: 0.86rem; }
-  .hero h1 { scroll-margin-top: 6rem; }
 }
 @media (max-width: 560px) {
   body { font-size: 1rem; }
@@ -226,7 +225,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 @media (max-width: 400px) {
   .top-nav { gap: 0.7rem; font-size: 0.8rem; }
   .demo tbody tr { column-gap: 0.5rem; padding: 0.6rem 0.7rem; }
-  .demo td { hyphens: auto; }
+  .demo td { -webkit-hyphens: auto; hyphens: auto; }
 }
 @media print {
   .top { display: none; }
