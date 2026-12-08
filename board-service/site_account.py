@@ -10,9 +10,12 @@ from flask import abort, jsonify, request, send_from_directory
 from storage import write
 
 HOME = {"https://finance-fixer.net", "https://www.finance-fixer.net"}
+# The reading pages moved to their own host. The old pages stay allowed while open tabs remain.
+LIBRARY = "https://library.finance-fixer.net"
+READER = HOME | {LIBRARY}
 TOOLS = {f"https://{name}.finance-fixer.net" for name in
          ("aptfee", "bench", "econ", "gamsain", "jiwon", "jobs", "sangkwon")}
-SITE = HOME | TOOLS
+SITE = HOME | TOOLS | {LIBRARY}
 OZ_SCENES = (6, 6, 6, 5, 7, 5, 6, 7, 5, 7, 13, 13, 4, 7, 10, 3, 4, 4, 4, 5, 3, 3, 4, 1)
 BOOK_SCENES = {"oz": OZ_SCENES, "holmes": (25, 26, 20, 28, 21, 27, 23, 28, 24, 23, 28, 29)}
 
@@ -24,11 +27,12 @@ def return_page(value):
         url = urlsplit(value)
     except ValueError:
         return None
-    if f"{url.scheme}://{url.netloc}" not in SITE or url.path.startswith("//"):
+    origin = f"{url.scheme}://{url.netloc}"
+    if origin not in SITE or url.path.startswith("//"):
         return None
     # Public tools may put searches in their query strings. Retain only the reading intent.
     query = "?read=1" if url.query == "read=1" and url.path.startswith("/bookworm/") else ""
-    home = f"{url.scheme}://{url.netloc}" in HOME
+    home = origin in HOME
     if home and url.path == "/public-audit/":
         values = parse_qs(url.query)
         kept = {key: values[key][0] for key, pattern in (("year", r"[0-9]{4}"), ("id", r"[A-Z]-[A-Z0-9]{1,24}"))
@@ -36,8 +40,20 @@ def return_page(value):
         query = "?" + urlencode(kept) if kept else ""
     scene = url.path.startswith("/bookworm/") and re.fullmatch(r"scene-\d{1,2}", url.fragment)
     section = url.path == "/" and url.fragment in {"services", "method", "people", "tools", "contact", "videos", "db"}
-    fragment = "#" + url.fragment if home and (scene or section) else ""
+    # Home sections stay a home-only exception. A reading scene returns on either reader host.
+    fragment = "#" + url.fragment if (home and section) or (origin in READER and scene) else ""
     return f"https://{url.netloc}{url.path or '/'}{query}{fragment}"
+
+
+def bookworm_shelf(target):
+    """The scene-free shelf of the reader host that a book page belongs to, else None."""
+    if not target:
+        return None
+    url = urlsplit(target)
+    origin = f"{url.scheme}://{url.netloc}"
+    if origin not in READER or not url.path.startswith("/bookworm/"):
+        return None
+    return (LIBRARY if origin == LIBRARY else "https://finance-fixer.net") + "/bookworm/"
 
 
 def install(app, db, viewer, label, digest, token):
@@ -47,14 +63,15 @@ def install(app, db, viewer, label, digest, token):
     def site_headers(response):
         if request.endpoint in {"site_session", "book_position"}:
             origin = request.headers.get("Origin", "")
-            allowed = HOME if request.endpoint == "book_position" else SITE
+            bookmark = request.endpoint == "book_position"
+            allowed = READER if bookmark else SITE
             response.vary.add("Origin")
             response.vary.add("Cookie")
             if origin in allowed:
                 response.headers["Access-Control-Allow-Origin"] = origin
                 response.headers["Access-Control-Allow-Credentials"] = "true"
                 if request.method == "OPTIONS":
-                    response.headers["Access-Control-Allow-Methods"] = "GET, PUT" if allowed == HOME else "GET"
+                    response.headers["Access-Control-Allow-Methods"] = "GET, PUT" if bookmark else "GET"
                     response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Bookworm-CSRF"
         if request.endpoint == "book_audio" and response.status_code in (200, 206, 304):
             for name in ("Cache-Control", "CDN-Cache-Control", "Cloudflare-CDN-Cache-Control"):
@@ -73,7 +90,7 @@ def install(app, db, viewer, label, digest, token):
         if book not in BOOK_SCENES:
             abort(404)
         scenes = BOOK_SCENES[book]
-        if request.headers.get("Origin") not in HOME:
+        if request.headers.get("Origin") not in READER:
             abort(403)
         def result(uid):
             row = db().execute("SELECT chapter,scene,ms,revision,chosen_at,choice_id FROM reading_bookmarks WHERE owner=? AND book=?", (uid, book)).fetchone()

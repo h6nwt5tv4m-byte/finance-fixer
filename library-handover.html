@@ -1,0 +1,54 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>읽던 위치 넘기기</title></head><body>
+<script>
+// 이야기 책장 읽기 화면(library.finance-fixer.net)이 숨은 프레임으로 여는 페이지.
+// 이 브라우저에 남은 '로그인 없이 읽던 위치·기기 설정'만 허용 목록으로 골라 새 주소에 넘긴다.
+// 계정별 기록(bookworm:account:…)과 미전송함은 읽지도 보내지도 않는다. 여기 저장된 값은 지우지 않는다.
+(() => {
+  const TARGET = 'https://library.finance-fixer.net';
+  if (window.parent === window) { location.replace('https://books.finance-fixer.net/'); return; }
+  const id = location.hash.slice(1);
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) return;
+  const SCENES = {
+    oz: [6, 6, 6, 5, 7, 5, 6, 7, 5, 7, 13, 13, 4, 7, 10, 3, 4, 4, 4, 5, 3, 3, 4, 1],
+    holmes: [25, 26, 20, 28, 21, 27, 23, 28, 24, 23, 28, 29],
+  };
+  function allowed(key, value) {
+    if (typeof key !== 'string' || typeof value !== 'string' || value.length > 200) return false;
+    if (key === 'finance-fixer:bible:reader:location') {
+      try {
+        const at = JSON.parse(value);
+        return /^[A-Z0-9]{3}$/.test(at.book) && Number.isInteger(at.chapter) && at.chapter >= 1 && at.chapter <= 150 &&
+          /^[A-Za-z0-9-]{1,12}$/.test(at.version) && Object.keys(at).length === 3;
+      } catch { return false; }
+    }
+    if (key === 'finance-fixer:bible:v1:mark-1-1-8:read') return /^[01]$/.test(value);
+    const match = /^bookworm:(oz|holmes):(.+)$/.exec(key);
+    if (!match) return false;
+    const scenes = SCENES[match[1]];
+    const rest = match[2];
+    if (rest === 'last-chapter') return /^\d{1,2}$/.test(value) && value >= 1 && value <= scenes.length;
+    const part = /^ch(\d{1,2}):audio-v1:(.+)$/.exec(rest);
+    if (!part) return false;
+    const chapter = Number(part[1]);
+    if (!(chapter >= 1 && chapter <= scenes.length)) return false;
+    const inScene = text => { const n = /^scene-(\d{1,2})$/.exec(text); return !!n && n[1] >= 1 && n[1] <= scenes[chapter - 1]; };
+    if (part[2] === 'last-scene') return inScene(value);
+    const time = /^(scene-\d{1,2}):time$/.exec(part[2]);
+    if (time) return inScene(time[1]) && /^\d{1,6}(?:\.\d{1,3})?$/.test(value);
+    if (chapter === 1 && part[2] === 'follow') return /^(?:on|off)$/.test(value);
+    if (chapter === 1 && part[2] === 'rate') return /^\d(?:\.\d{1,3})?$/.test(value) && value >= .25 && value <= 4;
+    return false;
+  }
+  const items = {};
+  let status = 'ok';
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const value = localStorage.getItem(key);
+      if (allowed(key, value)) items[key] = value;
+    }
+  } catch { status = 'denied'; }
+  parent.postMessage({type: 'library-handover', v: 2, id, status, items: status === 'ok' ? items : {}}, TARGET);
+})();
+</script></body></html>

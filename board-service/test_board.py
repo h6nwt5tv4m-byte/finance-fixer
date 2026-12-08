@@ -398,6 +398,12 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(response.mimetype,"image/gif")
             self.assertNotIn("Set-Cookie",response.headers)
             self.assertIn("no-store",response.headers["Cache-Control"])
+            library = {"Origin":"https://library.finance-fixer.net"}
+            moved = reader_client.head(path,base_url=ORIGIN,headers=library)
+            # Only the Bible reader moved to the library host. Columns stay on the homepage.
+            self.assertEqual(moved.status_code, 200 if source == "bible" else 403)
+            if source == "bible":
+                self.assertEqual(moved.headers["Access-Control-Allow-Origin"], library["Origin"])
             if source != "board":
                 www = "https://www.finance-fixer.net"
                 pre = reader_client.head(path,base_url=ORIGIN,headers={"Origin":www})
@@ -538,6 +544,67 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(claim("reader-b", first+6, 3).json["bookmark"]["revision"], 6)
         self.assertEqual(claim("reader-a", first+6, 6, 25000, False).status_code, 409)
         self.assertEqual(claim("reader-b", first+6, 6, 12125, False).json["bookmark"]["ms"], 12125)
+
+    def test_library_host_reads_and_writes_bookmarks_like_home(self):
+        library, home, tool = "https://library.finance-fixer.net", "https://finance-fixer.net", "https://bench.finance-fixer.net"
+        url = "/site/bookworm/holmes"
+        reader = self.account("reader@example.com")
+        def call(method, site, **kwargs):
+            return reader.open(url, method=method, base_url=ORIGIN, headers={"Origin":site, **kwargs.pop("headers", {})}, **kwargs)
+        state = call("GET", library)
+        self.assertEqual(state.status_code, 200)
+        self.assertEqual(state.headers["Access-Control-Allow-Origin"], library)
+        self.assertEqual(state.headers["Access-Control-Allow-Credentials"], "true")
+        for site in (library, home):
+            pre = call("OPTIONS", site, headers={"Access-Control-Request-Method":"PUT",
+                                                 "Access-Control-Request-Headers":"content-type,x-bookworm-csrf"})
+            self.assertEqual(pre.headers["Access-Control-Allow-Origin"], site)
+            self.assertEqual(pre.headers["Access-Control-Allow-Methods"], "GET, PUT")
+            self.assertIn("X-Bookworm-CSRF", pre.headers["Access-Control-Allow-Headers"])
+        saved = call("PUT", library, headers={"X-Bookworm-CSRF":state.json["csrf"]},
+                     json=dict(chapter=3, scene=5, ms=4321, revision=0))
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(saved.headers["Access-Control-Allow-Origin"], library)
+        # One row per member and book: the old host reads what the library host saved.
+        seen = call("GET", home).json["bookmark"]
+        self.assertEqual((seen["chapter"], seen["scene"], seen["ms"], seen["revision"]), (3, 5, 4321, 1))
+        self.assertEqual(call("GET", library).json["scope"], call("GET", home).json["scope"])
+        self.assertEqual(self.guest.get(url, base_url=ORIGIN, headers={"Origin":library}).status_code, 401)
+        # Tool pages and other reading hosts still cannot read a position, its scope or its token.
+        for site in (tool, "https://books.finance-fixer.net", "https://read.finance-fixer.net", "https://library.finance-fixer.net.example"):
+            denied = call("GET", site)
+            self.assertEqual(denied.status_code, 403, site)
+            self.assertNotIn("Access-Control-Allow-Origin", denied.headers)
+            self.assertNotIn("PUT", call("OPTIONS", site).headers.get("Access-Control-Allow-Methods", ""))
+        session = reader.get("/site/session", base_url=ORIGIN, headers={"Origin":library})
+        self.assertTrue(session.json["label"])
+        self.assertEqual(session.headers["Access-Control-Allow-Origin"], library)
+
+    def test_library_login_return_keeps_only_a_reading_scene(self):
+        library = "https://library.finance-fixer.net"
+        back = library + "/bookworm/holmes/4/?read=1#scene-12"
+        c = self.guest
+        self.assertIn("return_to", self.get(c, "/account?return_to="+back).location)
+        issued = self.send(c, "/login/request", {"email":"reader@example.com", "return_to":back})
+        result = self.send(c, "/login/confirm", {"code":self.sent["reader@example.com"], "return_to":back})
+        self.assertIn(back, self.get(c,result.location).get_data(as_text=True))
+        self.assertEqual(c.get("/login", base_url=ORIGIN, query_string={"return_to":back}).location, back)
+        for value, kept in ((library+"/bible/read.html?book=MRK&chapter=2#readalong", library+"/bible/read.html"),
+                            (library+"/#services", library+"/"),
+                            (library+"/public-audit/?year=2025&id=A-1", library+"/public-audit/"),
+                            (library+"/bookworm/4/#scene-999", library+"/bookworm/4/"),
+                            ("https://finance-fixer.net/#services", "https://finance-fixer.net/#services")):
+            self.assertEqual(c.get("/login", base_url=ORIGIN, query_string={"return_to":value}).location, kept, value)
+        out = self.send(c, "/logout", {"return_to":back})
+        out_page = self.get(c,out.location).get_data(as_text=True)
+        self.assertIn('href="'+library+'/bookworm/"', out_page)
+        self.assertNotIn("scene-12", out_page)
+        reader = self.account("second@example.com")
+        with closing(connect(self.path)) as db:
+            db.execute("INSERT OR REPLACE INTO settings VALUES ('bookworm-restore-after-us','1')")
+            db.commit()
+        self.assertEqual(reader.get("/login", base_url=ORIGIN, query_string={"return_to":back}).location, library+"/bookworm/")
+        self.assertEqual(reader.get("/login", base_url=ORIGIN, query_string={"return_to":library+"/bible/"}).location, library+"/bible/")
 
     def test_book_positions_remain_separate(self):
         reader = self.account("reader@example.com")

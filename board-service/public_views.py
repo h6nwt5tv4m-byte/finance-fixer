@@ -12,6 +12,8 @@ from flask import Response, abort, g, request
 
 HOME = "https://finance-fixer.net"
 HOME_ORIGINS = (HOME, "https://www.finance-fixer.net")
+# The Bible reader moved to the library host. Columns remain a home-only source.
+VIEW_ORIGINS = {"bible": HOME_ORIGINS + ("https://library.finance-fixer.net",), "columns": HOME_ORIGINS}
 KST = ZoneInfo("Asia/Seoul")
 SOURCES = ("bible", "board", "columns")
 PIXEL = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
@@ -46,7 +48,7 @@ def install(app, db):
         if source not in ("bible","columns") or request.query_string:
             abort(404)
         origin = request.headers.get("Origin")
-        if origin not in HOME_ORIGINS or request.headers.get("Sec-Fetch-Dest", "image") != "image":
+        if origin not in VIEW_ORIGINS[source] or request.headers.get("Sec-Fetch-Dest", "image") != "image":
             abort(403)
         response = Response(PIXEL, mimetype="image/gif")
         response.headers["Access-Control-Allow-Origin"] = origin

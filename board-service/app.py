@@ -22,7 +22,7 @@ from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBu
 from public_views import install as install_public_views
 from mail_protocol import account_owner
 import fiction_access
-from site_account import install as install_site_account, return_page
+from site_account import bookworm_shelf, install as install_site_account, return_page
 from videos import MAX_VIDEO, VideoUnavailable, read_mp4, save_video, video_response
 from storage import COMMENT_VISIBLE, PUBLIC_OWNER, VISIBLE, connect, expire, reserve, write
 
@@ -259,11 +259,10 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                     if re.fullmatch(r"[1-9][0-9]{0,5}",page): safe["page"]=page
                     return ORIGIN+"/"+("?"+urlencode(safe) if safe else "")
         target = fiction_access.login_return(value) or return_page(value)
-        if target and target.startswith(("https://finance-fixer.net/bookworm/",
-                                         "https://www.finance-fixer.net/bookworm/")):
-            if db().execute("SELECT 1 FROM settings WHERE name='bookworm-restore-after-us'").fetchone():
-                # An old login return link can otherwise turn its scene into a newly timestamped bookmark.
-                return "https://finance-fixer.net/bookworm/"
+        shelf = bookworm_shelf(target)
+        if shelf and db().execute("SELECT 1 FROM settings WHERE name='bookworm-restore-after-us'").fetchone():
+            # An old login return link can otherwise turn its scene into a newly timestamped bookmark.
+            return shelf
         return target
 
     @app.get("/login")
@@ -385,8 +384,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         db().execute("DELETE FROM challenges WHERE id=?",(session.get("challenge",""),))
         reset_login_session()
         back = board_return_page(request.form.get("return_to"))
-        if back and back.startswith(("https://finance-fixer.net/bookworm/", "https://www.finance-fixer.net/bookworm/")):
-            back = "https://finance-fixer.net/bookworm/"
+        back = bookworm_shelf(back) or back
         response = move("continue_site", return_to=back) if back else move("index")
         response.delete_cookie(AUTH_COOKIE,secure=True,httponly=True,samesite="Lax",path="/")
         return response

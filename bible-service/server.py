@@ -19,7 +19,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[1] / "bible"
 BOOKS = {b["id"]: b for b in json.loads((ROOT / "books.json").read_text())}
-ORIGINS = {"https://finance-fixer.net", "https://www.finance-fixer.net"}
+ORIGINS = {"https://finance-fixer.net", "https://www.finance-fixer.net", "https://library.finance-fixer.net"}
 PLAYER_FILES = {
     "/player/lumo.html": ("lumo.html", "text/html; charset=utf-8"),
     "/player/lumo.js": ("lumo.js", "text/javascript; charset=utf-8"),
@@ -237,7 +237,7 @@ class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         if urllib.parse.urlsplit(self.path).path == "/player/lumo.html":
-            self.send_header("Content-Security-Policy", "frame-ancestors https://finance-fixer.net https://www.finance-fixer.net http://127.0.0.1:* http://localhost:*")
+            self.send_header("Content-Security-Policy", "frame-ancestors https://finance-fixer.net https://www.finance-fixer.net https://library.finance-fixer.net http://127.0.0.1:* http://localhost:*")
             self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         else:
             self.send_header("Referrer-Policy", "no-referrer")

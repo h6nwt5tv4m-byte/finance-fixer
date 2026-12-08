@@ -178,6 +178,15 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(headers["Access-Control-Allow-Origin"],"https://finance-fixer.net")
         self.assertNotIn(self.gateway.key.encode(),body)
 
+    def test_library_host_reads_chapters_and_frames_the_player(self):
+        library = "https://library.finance-fixer.net"
+        status,headers,body=self.get('/chapter?book=MRK&chapter=1',{"Origin":library,"CF-Connecting-IP":"203.0.113.9"})
+        self.assertEqual(status,200)
+        self.assertEqual(headers["Access-Control-Allow-Origin"],library)
+        self.assertIn(library+" ",self.get("/player/lumo.html")[1]["Content-Security-Policy"])
+        for other in ("https://books.finance-fixer.net","https://read.finance-fixer.net","https://library.finance-fixer.net.evil.example"):
+            self.assertEqual(self.get('/chapter?book=MRK&chapter=1',{"Origin":other,"CF-Connecting-IP":"203.0.113.9"})[0],403,other)
+
     def test_direct_or_wrong_origin_request_is_denied(self):
         for headers in ({},{"Origin":"https://finance-fixer.net"},{"Origin":"https://wrong.invalid","CF-Connecting-IP":"203.0.113.1"},{"Origin":"https://finance-fixer.net","X-Forwarded-For":"203.0.113.1"},self.headers('203.0.113.1, 203.0.113.2')):
             self.assertEqual(self.get('/chapter?book=MRK&chapter=1',headers)[0],403)

@@ -6,7 +6,8 @@
     if (window.__ffGa) return;
     const ID = 'G-F05FV4S36C';
     const HOSTS = ['finance-fixer.net', 'www.finance-fixer.net', 'aptfee.finance-fixer.net', 'sangkwon.finance-fixer.net',
-      'jobs.finance-fixer.net', 'jiwon.finance-fixer.net', 'gamsain.finance-fixer.net', 'econ.finance-fixer.net', 'bench.finance-fixer.net'];
+      'jobs.finance-fixer.net', 'jiwon.finance-fixer.net', 'gamsain.finance-fixer.net', 'econ.finance-fixer.net', 'bench.finance-fixer.net',
+      'library.finance-fixer.net'];
     if (!HOSTS.includes(location.hostname)) return; // 로그인 사이트·미리보기·localhost에서는 동작하지 않는다
     window.__ffGa = true;
     window.dataLayer = window.dataLayer || [];

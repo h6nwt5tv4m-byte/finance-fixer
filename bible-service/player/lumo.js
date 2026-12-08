@@ -4,7 +4,7 @@ const owner = document.referrer || new URLSearchParams(location.search).get('sit
 function allowedReader(value) {
   try {
     const url = new URL(value);
-    if (['https://finance-fixer.net', 'https://www.finance-fixer.net'].includes(url.origin) ||
+    if (['https://finance-fixer.net', 'https://www.finance-fixer.net', 'https://library.finance-fixer.net'].includes(url.origin) ||
         (url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname))) return url.origin;
   } catch {}
   return null;
