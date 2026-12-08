@@ -19,6 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
+      - name: Keep the moved reading pages as redirects only
+        run: python3 scripts/library_moved.py --check
       - name: Assemble static pages without server files
         run: |
           mkdir -p "$RUNNER_TEMP/site"
@@ -26,6 +28,9 @@ jobs:
           test -f "$RUNNER_TEMP/site/index.html"
           test -f "$RUNNER_TEMP/site/guides/enaradoom/guide.mp4"
           test ! -e "$RUNNER_TEMP/site/board-service"
+          test -f "$RUNNER_TEMP/site/404.html"
+          test -f "$RUNNER_TEMP/site/library-handover.html"
+          test ! -e "$RUNNER_TEMP/site/bookworm/progress.js"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/site
