@@ -10,6 +10,7 @@
 본문 정본과 생성 도구의 출력 위치는 library-site 저장소다.
 """
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,7 +19,7 @@ HOST = "https://library.finance-fixer.net"
 SECTIONS = ("bible", "bookworm", "hanja")
 LIST = Path(__file__).with_name("library-moved.txt")
 PAGES = 65   # 2026-12-08 에 옮긴 HTML 쪽수. 안내 파일과 목록의 줄이 함께 빠지는 것을 막는다.
-# 책장(books)·읽기 사이트(library)로 가는 링크: 홈 맨 아래 '읽을거리' 하나만 둔다.
+# 책장(books)·읽기 사이트(library)로 가는 링크: 홈 맨 아래 '읽을거리' 하나까지만(내려도 된다).
 SHELF_LINKS = {"index.html": 1}
 
 
@@ -50,6 +51,17 @@ def plain(target):
     return True
 
 
+def files(section):
+    """그 폴더의 파일(저장소 기준 경로). git 이 무시하는 파일(.DS_Store 등)은 세지 않는다 — 배포 러너에는 추적 파일만 있다."""
+    try:
+        listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", section],
+                                capture_output=True, check=True).stdout.decode("utf-8")
+        return {name for name in listed.split("\0") if name}
+    except (OSError, subprocess.CalledProcessError):
+        folder = ROOT / section
+        return {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file() or p.is_symlink()} if folder.exists() else set()
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) == 2 else ""
     if mode not in ("--write", "--check"):
@@ -72,9 +84,7 @@ def main():
     problems = []
     wanted = set(paths)
     for section in SECTIONS:
-        folder = ROOT / section
-        found = {p.relative_to(ROOT).as_posix() for p in folder.rglob("*") if p.is_file() or p.is_symlink()} if folder.exists() else set()
-        for extra in sorted(found - wanted)[:20]:
+        for extra in sorted(files(section) - wanted)[:20]:
             problems.append(f"{extra}: 이동 안내 목록에 없는 파일(본문은 library-site 저장소에 둔다)")
     for path in paths:
         target = ROOT / path
@@ -90,15 +100,16 @@ def main():
         if (ROOT / name).is_file() and old.search((ROOT / name).read_text(encoding="utf-8")):
             problems.append(f"{name}: 읽을거리 주소가 들어 있음")
     # 홈 메뉴·공용 메뉴·FAQ 틀·게시판 머리에는 읽을거리로 가는 링크를 다시 두지 않는다.
-    link = re.compile(r'(?:href|src)="(?:https://(?:www\.)?finance-fixer\.net)?/(?:bible|bookworm|hanja)/')
-    shelf = re.compile(r"""(?:href|src)=["']https://(?:books|library)\.finance-fixer\.net""")
+    # 링크·스크립트 주소만 센다. 메뉴를 '지우는' 코드의 선택자(a[href="…"])는 세지 않는다.
+    link = re.compile(r"""(?<!\[)(?:href|src)=["'](?:(?:https?:)?//(?:www\.)?finance-fixer\.net)?/(?:bible|bookworm|hanja)/""", re.I)
+    shelf = re.compile(r"""(?<!\[)(?:href|src)=["'](?:https?:)?//(?:books|library)\.finance-fixer\.net""", re.I)
     for name in ("index.html", "nav.js", "faq/build_faq.py", "board-service/templates/site_header.html"):
         text = (ROOT / name).read_text(encoding="utf-8")
         if link.search(text):
             problems.append(f"{name}: 옮긴 읽기 화면으로 가는 메뉴·스크립트가 들어 있음")
         count, allowed = len(shelf.findall(text)), SHELF_LINKS.get(name, 0)
-        if count != allowed:
-            problems.append(f"{name}: 책장·읽기 사이트로 가는 링크 {count}개(있어야 할 수 {allowed}개 — 홈 맨 아래 '읽을거리' 하나만)")
+        if count > allowed:
+            problems.append(f"{name}: 책장·읽기 사이트로 가는 링크 {count}개(많아야 {allowed}개 — 홈 맨 아래 '읽을거리' 하나만)")
     for line in problems[:40]:
         print(line)
     if problems:
