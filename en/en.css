@@ -26,7 +26,7 @@ body {
   font: 400 1.0625rem/1.65 var(--sans);
 }
 a { color: var(--green); text-underline-offset: 0.18em; }
-a:hover { color: var(--brass); }
+a:hover { color: var(--ink); }
 h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.2; margin: 0; }
 p { margin: 0 0 1rem; }
 small { color: var(--ink-faint); font-size: 0.82em; }
@@ -72,7 +72,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
   font-weight: 500; text-decoration: none;
   overflow-wrap: anywhere;
 }
-.button:hover { background: var(--brass); border-color: var(--brass); color: var(--paper); }
+.button:hover { background: #6e5426; border-color: #6e5426; color: var(--paper); }
 .button.ghost { background: transparent; color: var(--green); }
 .button.ghost:hover { background: var(--green); color: var(--paper); }
 
@@ -122,7 +122,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
   box-shadow: 0 1px 0 var(--line);
   font-size: 0.88rem; min-width: 0;
 }
-.demo header {
+.demo figcaption {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem;
   padding: 0.6rem 0.9rem; background: var(--green); color: var(--paper);
   font-size: 0.8rem;
@@ -134,7 +134,8 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 .demo-sum { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
 .demo-sum span:first-child { color: var(--ink); font-weight: 600; }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.demo table { width: 100%; min-width: 30rem; border-collapse: collapse; }
+.demo table { width: 100%; min-width: 26rem; border-collapse: collapse; }
+.scroll:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
 .demo th, .demo td { padding: 0.55rem 0.9rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--paper-deep); }
 .demo th { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-faint); }
 .demo td small { display: block; }
@@ -142,7 +143,7 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 .demo .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tag { display: inline-block; padding: 0.05rem 0.45rem; font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
 .tag.ok { color: var(--ok); background: #e3efe7; }
-.tag.hold { color: var(--hold); background: #f5ead2; }
+.tag.hold { color: #6e4f16; background: #f5ead2; }
 .tag.no { color: var(--no); background: #f6e1dc; }
 
 .note { max-width: 44rem; font-size: 0.88rem; color: var(--ink-faint); margin: -0.5rem 0 2.5rem; }
@@ -199,14 +200,32 @@ main { max-width: var(--wide); margin: 0 auto; padding: 0 var(--gutter); }
 
 @media (max-width: 860px) {
   .two, .tool, .more { grid-template-columns: minmax(0, 1fr); }
-  .top-nav a:not(:last-child) { display: none; }
+  .top { flex-wrap: wrap; row-gap: 0.35rem; }
+  .top-nav { width: 100%; gap: 1rem; overflow-x: auto; font-size: 0.86rem; }
 }
 @media (max-width: 560px) {
   body { font-size: 1rem; }
   .timeline li { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  /* Narrow screens: each table row becomes a small card so no column hides off-screen. */
+  .demo table { min-width: 0; }
+  .demo thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .demo tbody tr { display: grid; gap: 0.15rem 0.75rem; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--paper-deep); }
+  .demo td { padding: 0; border: 0; }
+  .t-grant tbody tr { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .t-grant td:nth-child(1) { grid-column: 1; grid-row: 1; color: var(--ink-faint); }
+  .t-grant td:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+  .t-grant td:nth-child(3) { grid-column: 3; grid-row: 1; }
+  .t-grant td:nth-child(4) { grid-column: 3; grid-row: 2; text-align: right; }
+  .t-audit tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+  .t-audit td:nth-child(1) { grid-column: 1; grid-row: 1; font-weight: 500; }
+  .t-audit td:nth-child(2) { grid-column: 2; grid-row: 1; }
+  .t-audit td:nth-child(3) { grid-column: 1; grid-row: 2; color: var(--ink-soft); }
+  .t-audit td:nth-child(4) { grid-column: 2; grid-row: 2; text-align: right; }
 }
 @media print {
   .top { position: static; }
+  .demo figcaption, .steps li::before, .tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .button { border: 0; padding: 0; background: none; color: var(--ink); }
-  .block { break-inside: avoid-page; }
+  .actions a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; }
+  .scroll { overflow: visible; }
 }

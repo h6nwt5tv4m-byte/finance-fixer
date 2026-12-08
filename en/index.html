@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
   <!-- Personal English profile. Intentionally kept apart from the Korean site:
-       no site menu, not listed in any sitemap, noindex, and no Korean page links here.
+       no site menu, not listed in any sitemap, noindex, and no Korean page links to this page.
        See .ai-handoff.md ("English profile page") before changing any of that. -->
   <title>HyungJun Lee — Accountant</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
@@ -17,7 +17,7 @@
 </head>
 <body>
   <header class="top">
-    <a class="top-name" href="#about">HyungJun Lee</a>
+    <a class="top-name" href="#name">HyungJun Lee</a>
     <nav class="top-nav" aria-label="Sections">
       <a href="#about">Profile</a>
       <a href="#tools">Tools</a>
@@ -31,7 +31,7 @@
     <section class="hero" aria-labelledby="name">
       <h1 id="name">HyungJun Lee</h1>
       <p class="credentials">Korean CPA (KICPA) · Chartered Professional Accountant (CPA, Ontario, Canada)</p>
-      <p class="lede">I trained in external audit at a Big 4 firm, spent three years in sole charge of a Canadian subsidiary’s accounting, and now build the software that does the first pass of grant verification and audit work at my practice in Korea.</p>
+      <p class="lede">I trained in external audit at a Big 4 firm, spent three years in sole charge of a Canadian subsidiary’s accounting, and now build the software my practice in Korea uses for grant verification and audits.</p>
       <p class="status">Open to senior accounting, controllership and finance-automation roles.</p>
       <p class="actions">
         <a class="button" href="mailto:hyungjun@finance-fixer.net">Email</a>
@@ -43,8 +43,8 @@
       <h2 id="about-h">Profile</h2>
       <div class="two">
         <div class="prose">
-          <p>I am an accountant who likes to see every line. I trained in external audit at Samjong KPMG, then spent three years at Glovis Canada Inc., a subsidiary of KOSPI-listed Hyundai Glovis, where I owned the entity’s financial accounting from daily entries to the year-end audit, led an SAP S/4HANA FI/CO implementation and reported monthly to the Korean parent in Korean.</p>
-          <p>Today I run a small accounting practice in Korea that I co-founded, working on grant verification, audits, valuation and due diligence. I also design the software behind that work: it reads every document, makes a first pass, and hands the exceptions to an accountant.</p>
+          <p>I am a dual-qualified accountant. I trained in external audit at Samjong KPMG, then spent three years at Glovis Canada Inc., a subsidiary of KOSPI-listed Hyundai Glovis, where I owned the entity’s financial accounting from daily entries to the year-end audit, led an SAP S/4HANA FI/CO implementation and reported monthly to the Korean parent in Korean.</p>
+          <p>Today I co-run a small accounting practice in Korea that I co-founded, working on grant verification, audits, valuation and due diligence. I also design the software behind that work: it pulls in the evidence, makes a first pass with rules and a language model, and hands the exceptions to an accountant.</p>
         </div>
         <dl class="facts">
           <dt>Qualifications</dt>
@@ -78,10 +78,10 @@
           </ol>
         </div>
         <figure class="demo">
-          <header><span>Expense review table · Sample grant program · 2026</span><span class="flag">Illustrative</span></header>
+          <figcaption><span>Expense review table · Sample grant program · 2026</span><span class="flag">Illustrative</span></figcaption>
           <div class="demo-sum"><span>128 items</span><span>117 approved</span><span>9 more evidence</span><span>2 rejected</span></div>
-          <div class="scroll">
-            <table>
+          <div class="scroll" tabindex="0" role="region" aria-label="Sample expense review table">
+            <table class="t-grant">
               <thead><tr><th>Date</th><th>Item</th><th class="num">Amount</th><th>Decision</th></tr></thead>
               <tbody>
                 <tr><td>03-14</td><td>Workshop venue <small>invoice and transfer match</small></td><td class="num">1,650,000</td><td><span class="tag ok">Approved</span></td></tr>
@@ -107,10 +107,10 @@
           </ol>
         </div>
         <figure class="demo">
-          <header><span>Audit progress table · Sample apartment complex · FY2025</span><span class="flag">Illustrative</span></header>
+          <figcaption><span>Audit progress table · Sample apartment complex · FY2025</span><span class="flag">Illustrative</span></figcaption>
           <div class="demo-sum"><span>32 documents requested</span><span>30 received</span><span>2 pending</span></div>
-          <div class="scroll">
-            <table>
+          <div class="scroll" tabindex="0" role="region" aria-label="Sample audit progress table">
+            <table class="t-audit">
               <thead><tr><th>Item</th><th class="num">Book amount</th><th>Reconciliation</th><th>Status</th></tr></thead>
               <tbody>
                 <tr><td>Fees billed vs collected</td><td class="num">1,284,530,000</td><td>Difference 0</td><td><span class="tag ok">Matched</span></td></tr>
@@ -128,7 +128,7 @@
       <div class="more">
         <article>
           <h3>Inspection workspace</h3>
-          <p>A shared workspace where the review team and the inspected organisation exchange documents, questions and answers during a public-sector inspection.</p>
+          <p>A shared workspace for the review team on a public-sector inspection in Korea: documents, questions and answers in one place.</p>
         </article>
         <article>
           <h3>Accountant’s knowledge base</h3>
@@ -160,15 +160,15 @@
       <div class="figures">
         <div><strong>3,765</strong><span>expense items reviewed for a government-funded grant program covering 107 grant recipients (as of 8 Dec 2026)</span></div>
         <div><strong>48%</strong><span>Of the 894 items first reviewed from 20 Nov to 8 Dec 2026, 48% got their first decision from the system.</span></div>
-        <div><strong>0.8%</strong><span>Of 1,085 items the system approved, 9 were changed after accountant review.</span></div>
+        <div><strong>0.8%</strong><span>Of the 1,085 items the system had approved as of 8 Dec 2026, an accountant later changed 9.</span></div>
         <div><strong>D+10 → D+5</strong><span>month-end close after the SAP S/4HANA FI/CO implementation (40 users, about 3 months)</span></div>
-        <div><strong>USD 150K</strong><span>a year saved by bringing a US subsidiary’s accounting in-house</span></div>
+        <div><strong>USD 150K</strong><span>a year, approximately, saved by bringing a US subsidiary’s accounting in-house</span></div>
       </div>
       <ul class="list">
-        <li>The practice won audit engagements for public-sector entities through competitive proposals.</li>
+        <li>The practice won audit engagements for public-sector entities in Korea.</li>
         <li>Convertible-bond valuation and use-of-funds due diligence in Korea.</li>
         <li>Advanced to the first round of a national startup program run by the Ministry of SMEs and Startups, with the grant verification platform (2026).</li>
-        <li>Designed and delivered grant-settlement training for grant recipients (2026).</li>
+        <li>Designed and delivered grant-settlement training for grant recipients in Korea (2026).</li>
         <li>Member of four public committees and selection panels in Korea (2026).</li>
       </ul>
     </section>
@@ -177,9 +177,9 @@
       <h2 id="experience-h">Experience</h2>
       <ol class="timeline">
         <li>
-          <p class="when">2026 – present</p>
-          <div><h3>Co-founder · Finance Fixer</h3><p class="where">Korea</p>
-          <p>Grant verification, audits, valuation and due diligence in Korea. Designed and run the practice’s verification platform.</p></div>
+          <p class="when">Jul 2026 – present</p>
+          <div><h3>Co-founder · Finance Fixer</h3><p class="where">Korea · practice registered Feb 2026</p>
+          <p>Grant verification, audits, valuation and due diligence in Korea. Designed and operate the practice’s verification platform.</p></div>
         </li>
         <li>
           <p class="when">Mar – Jul 2026</p>
