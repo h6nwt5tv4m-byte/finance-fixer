@@ -3,7 +3,7 @@
 <script>
 // 이야기 책장 읽기 화면(library.finance-fixer.net)이 숨은 프레임으로 여는 페이지.
 // 이 브라우저에 남은 '로그인 없이 읽던 위치·기기 설정'만 허용 목록으로 골라 새 주소에 넘긴다.
-// 계정별 기록(bookworm:account:…)과 미전송함은 읽지도 보내지도 않는다. 여기 저장된 값은 지우지 않는다.
+// 계정별 기록(bookworm:account:…)·미전송함·다른 도구의 값은 읽지도 보내지도 않는다(키 이름으로 먼저 가린다). 여기 저장된 값은 지우지 않는다.
 (() => {
   const TARGET = 'https://library.finance-fixer.net';
   if (window.parent === window) { location.replace('https://books.finance-fixer.net/'); return; }
@@ -13,40 +13,54 @@
     oz: [6, 6, 6, 5, 7, 5, 6, 7, 5, 7, 13, 13, 4, 7, 10, 3, 4, 4, 4, 5, 3, 3, 4, 1],
     holmes: [25, 26, 20, 28, 21, 27, 23, 28, 24, 23, 28, 29],
   };
-  function allowed(key, value) {
-    if (typeof key !== 'string' || typeof value !== 'string' || value.length > 200) return false;
+  // 키 이름이 넘길 모양일 때만 값을 읽고(read), 값이 형식에 맞을 때만 돌려준다. 아니면 null.
+  function pick(key, read) {
+    if (typeof key !== 'string') return null;
+    const only = test => { const value = read(key); return typeof value === 'string' && value.length <= 200 && test(value) ? value : null; };
     if (key === 'finance-fixer:bible:reader:location') {
-      try {
-        const at = JSON.parse(value);
-        return /^[A-Z0-9]{3}$/.test(at.book) && Number.isInteger(at.chapter) && at.chapter >= 1 && at.chapter <= 150 &&
-          /^[A-Za-z0-9-]{1,12}$/.test(at.version) && Object.keys(at).length === 3;
-      } catch { return false; }
+      // 책·장·판본 세 필드만 다시 적어 보낸다(다른 필드는 싣지 않는다).
+      let out = null;
+      only(value => {
+        try {
+          const at = JSON.parse(value);
+          if (!at || typeof at !== 'object' || Array.isArray(at) || Object.keys(at).length !== 3) return false;
+          const {book, chapter, version} = at;
+          if (typeof book !== 'string' || !/^[A-Z0-9]{3}$/.test(book)) return false;
+          if (!Number.isInteger(chapter) || chapter < 1 || chapter > 150) return false;
+          if (typeof version !== 'string' || !/^[A-Za-z0-9-]{1,12}$/.test(version)) return false;
+          out = JSON.stringify({book, chapter, version});
+          return true;
+        } catch { return false; }
+      });
+      return out;
     }
-    if (key === 'finance-fixer:bible:v1:mark-1-1-8:read') return /^[01]$/.test(value);
+    if (key === 'finance-fixer:bible:v1:mark-1-1-8:read') return only(value => /^[01]$/.test(value));
     const match = /^bookworm:(oz|holmes):(.+)$/.exec(key);
-    if (!match) return false;
+    if (!match) return null;
     const scenes = SCENES[match[1]];
     const rest = match[2];
-    if (rest === 'last-chapter') return /^\d{1,2}$/.test(value) && value >= 1 && value <= scenes.length;
+    if (rest === 'last-chapter') return only(value => /^\d{1,2}$/.test(value) && value >= 1 && value <= scenes.length);
     const part = /^ch(\d{1,2}):audio-v1:(.+)$/.exec(rest);
-    if (!part) return false;
+    if (!part) return null;
     const chapter = Number(part[1]);
-    if (!(chapter >= 1 && chapter <= scenes.length)) return false;
+    if (!(chapter >= 1 && chapter <= scenes.length)) return null;
     const inScene = text => { const n = /^scene-(\d{1,2})$/.exec(text); return !!n && n[1] >= 1 && n[1] <= scenes[chapter - 1]; };
-    if (part[2] === 'last-scene') return inScene(value);
+    if (part[2] === 'last-scene') return only(inScene);
     const time = /^(scene-\d{1,2}):time$/.exec(part[2]);
-    if (time) return inScene(time[1]) && /^\d{1,6}(?:\.\d{1,3})?$/.test(value);
-    if (chapter === 1 && part[2] === 'follow') return /^(?:on|off)$/.test(value);
-    if (chapter === 1 && part[2] === 'rate') return /^\d(?:\.\d{1,3})?$/.test(value) && value >= .25 && value <= 4;
-    return false;
+    if (time) return inScene(time[1]) ? only(value => /^\d{1,6}(?:\.\d{1,3})?$/.test(value)) : null;
+    if (chapter === 1 && part[2] === 'follow') return only(value => /^(?:on|off)$/.test(value));
+    // 읽기 화면은 목록 밖 배속도 숫자 그대로 저장한다(예: 1.0625).
+    if (chapter === 1 && part[2] === 'rate') return only(value => /^\d(?:\.\d{1,17})?$/.test(value) && value >= .25 && value <= 4);
+    return null;
   }
   const items = {};
   let status = 'ok';
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      const value = localStorage.getItem(key);
-      if (allowed(key, value)) items[key] = value;
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    for (const key of keys) {
+      const value = pick(key, name => localStorage.getItem(name));
+      if (value !== null) items[key] = value;
     }
   } catch { status = 'denied'; }
   parent.postMessage({type: 'library-handover', v: 2, id, status, items: status === 'ok' ? items : {}}, TARGET);
