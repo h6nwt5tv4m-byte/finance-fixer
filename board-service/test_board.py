@@ -306,13 +306,19 @@ class BoardTest(unittest.TestCase):
         listing=self.get(self.guest,"/").text
         self.assertRegex(listing,r'<a href="'+url+r'"[^>]*>.*?<strong>종합소득세 신고 대상 가리기</strong>')
 
-    def test_bookshelf_link_in_guest_and_member_navigation(self):
+    def test_reading_pages_left_the_guest_and_member_navigation(self):
+        # 성경·북웜·논어·참여형 웹소설은 이야기 책장으로 옮겼다. 사업 메뉴에는 두지 않는다.
         member = self.account("board-reader@example.test")
         for client, path in ((self.guest, "/login"), (member, "/")):
             with self.subTest(path=path):
                 html = self.get(client, path).get_data(as_text=True)
                 nav = html.split('<nav aria-label="주요 메뉴">', 1)[1].split("</nav>", 1)[0]
-                self.assertIn('<a href="https://books.finance-fixer.net/">참여형 웹소설</a>', nav)
+                for gone in ("books.finance-fixer.net", "/hanja/", "/bible/", "/bookworm/", "웹소설", "논어", "성경", "북웜"):
+                    self.assertNotIn(gone, nav)
+                for kept in ("세금 FAQ", "재무해결사 블로그", "문의", "회계사DB"):
+                    self.assertIn(kept, nav)
+        account = self.get(member, "/account").get_data(as_text=True)
+        self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)
 
     def test_member_board_and_delegated_fiction_login(self):
         import base64, hashlib, secrets

@@ -19,22 +19,26 @@ try {
   const contact = navigation?.querySelector(':scope > a[href$="/#contact"], :scope > .nav-account-links');
   if (contact) {
     const english = document.documentElement.lang === 'en';
-    for (const [href, label] of [
-      ['https://board.finance-fixer.net/', english ? 'Blog' : '재무해결사 블로그'],
-      ['https://books.finance-fixer.net/', english ? 'Interactive fiction' : '참여형 웹소설'],
-    ]) {
-      if (navigation.querySelector(`:scope > a[href="${href}"]`)) continue;
+    const href = 'https://board.finance-fixer.net/';
+    if (!navigation.querySelector(`:scope > a[href="${href}"]`)) {
       const link = document.createElement('a');
       link.href = href;
-      link.textContent = label;
+      link.textContent = english ? 'Blog' : '재무해결사 블로그';
       contact.before(link);
     }
   }
+  // 성경·북웜·논어·참여형 웹소설은 이야기 책장(books.finance-fixer.net)으로 옮겼다(2026-12-08).
+  // 이 스크립트를 함께 쓰는 도구 사이트의 옛 정적 메뉴에 남은 항목도 화면에서 뺀다.
+  try {
+    document.querySelectorAll('header.top nav a').forEach((a) => {
+      const u = new URL(a.getAttribute('href'), location.href);
+      const moved = /^(www\.)?finance-fixer\.net$/.test(u.hostname) && /^\/(hanja|bible|bookworm)\//.test(u.pathname);
+      if (moved || u.hostname === 'books.finance-fixer.net') a.remove();
+    });
+  } catch (e) { /* 메뉴 정리 실패는 나머지 동작에 영향 없음 */ }
   // 도구 메뉴: '도구'를 누르면 홈의 도구 섹션으로 이동하고, 마우스를 올리면 목록 패널이 열린다.
   // 키보드로 '도구'에 들어오면 패널을 열어 Tab으로 항목을 고를 수 있게 한다.
   const wrap = document.querySelector('.nav-drop');
-  // 공통 메뉴를 쓰는 기존 페이지·서브도메인에도 학습 공간을 연결한다.
-  // 자바스크립트가 꺼진 경우 '도구'가 가리키는 홈 목록에서 진입할 수 있다.
   const panel = wrap && wrap.querySelector('.drop');
   if (panel && !panel.querySelector('a[href$="/accounting-firms/"]')) {
     const link = document.createElement('a');
@@ -46,27 +50,6 @@ try {
     link.append(label, description);
     const audit = panel.querySelector('a[href$="/public-audit/"]');
     if (audit) audit.before(link);
-    else (panel.querySelector('.drop-inner') || panel).append(link);
-  }
-  if (panel && !panel.querySelector('a[href="/bible/"], a[href="https://finance-fixer.net/bible/"]')) {
-    const link = document.createElement('a');
-    link.href = 'https://finance-fixer.net/bible/';
-    const label = document.createElement('b'); label.textContent = '성경으로 영어 공부';
-    const detail = document.createElement('span'); detail.textContent = 'BSB 영어와 개역한글을 한 절씩 함께 읽기';
-    link.append(label, detail);
-    const hanja = panel.querySelector('a[href="/hanja/"], a[href="https://finance-fixer.net/hanja/"]');
-    if (hanja) hanja.after(link); else panel.append(link);
-  }
-  if (panel && !panel.querySelector('a[href="/bookworm/"], a[href="https://finance-fixer.net/bookworm/"]')) {
-    const link = document.createElement('a');
-    link.href = 'https://finance-fixer.net/bookworm/';
-    const label = document.createElement('b');
-    label.textContent = '북웜 고전 영어';
-    const detail = document.createElement('span');
-    detail.textContent = '고전소설 원문을 읽고 AI 낭독 듣기';
-    link.append(label, detail);
-    const bible = panel.querySelector('a[href="/bible/"], a[href="https://finance-fixer.net/bible/"]');
-    if (bible) bible.after(link);
     else (panel.querySelector('.drop-inner') || panel).append(link);
   }
   if (panel && !panel.querySelector('a[href="/g2b/"], a[href="https://finance-fixer.net/g2b/"]')) {
@@ -141,7 +124,7 @@ try {
     if (mainSite && new URL(a.href, location.href).hostname === host && p !== '/' && path.startsWith(p)) a.classList.add('active');
   });
   // 도구 하위 페이지와 도구 서브도메인(aptfee·gamsain·sangkwon·econ·jobs·jiwon)에서는 '도구'를 표시
-  if (!onHome && (!mainSite || /^\/(oegam|rates|related-party|public-audit|accounting-firms|g2b|hanja|db|bible|bookworm)\//.test(path))) btn.classList.add('active');
+  if (!onHome && (!mainSite || /^\/(oegam|rates|related-party|public-audit|accounting-firms|g2b|db)\//.test(path))) btn.classList.add('active');
   header.classList.add('stuck');
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(header);
   fit(); if (onHome) spy();
