@@ -180,3 +180,18 @@ footer a { color: var(--ink-faint); }
 .post-cta { margin: 2rem 0 0; padding: 1.1rem 1.2rem; border: 1px solid var(--line, #d9d3c4); border-radius: 10px; background: var(--paper-deep, #efe9dc); }
 .post-cta p { margin: 0 0 .8rem; }
 .post-cta .cta-links { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* Public office navigation and consultation pages share the homepage palette. */
+:root { --paper: #f5f2eb; --green: #203b30; }
+header.office-bar {
+  background: var(--paper); border-bottom: 1px solid #c8cbbf;
+  padding: 1.25rem clamp(1.35rem,5.5vw,6.25rem);
+}
+.office-bar .mark { font: 400 clamp(1.35rem,2vw,2rem)/1.15 "Gowun Batang", Batang, serif; letter-spacing: -.07em; }
+.office-bar nav { align-items: center; gap: .6rem 1.3rem; }
+main .narrow h1 { font-family: "Gowun Batang", Batang, serif; font-weight: 400; letter-spacing: -.07em; }
+footer { flex-wrap: wrap; }
+@media (max-width: 540px) {
+  header.office-bar { gap: .65rem; }
+  .office-bar nav { flex-wrap: wrap; gap: .45rem .9rem; }
+}

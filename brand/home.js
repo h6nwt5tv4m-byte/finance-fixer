@@ -1,0 +1,31 @@
+const cover = document.querySelector('.cover');
+const photo = cover.querySelector('.cover-image');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let scheduled = false;
+function paint() {
+  const shift = Math.round(Math.min(cover.clientHeight, Math.max(0, scrollY)) * .32);
+  photo.style.transform = motion.matches ? 'none' : 'translateY(' + shift + 'px)';
+  scheduled = false;
+}
+function schedule() {
+  if (!scheduled) { scheduled = true; requestAnimationFrame(paint); }
+}
+addEventListener('scroll', schedule, {passive: true});
+addEventListener('resize', schedule);
+motion.addEventListener('change', schedule);
+paint();
+
+function showTopic(hash) {
+  if (hash !== '#bookkeeping' && hash !== '#audit') return;
+  for (const item of document.querySelectorAll('.choices details')) item.open = '#' + item.id === hash;
+}
+function followFragment() {
+  const destination = document.querySelector('[data-old-section][id="' + CSS.escape(location.hash.slice(1)) + '"]');
+  if (destination) { location.replace(destination.href); return; }
+  showTopic(location.hash);
+}
+for (const link of document.querySelectorAll('.paths a')) {
+  link.addEventListener('click', () => showTopic(link.hash));
+}
+addEventListener('hashchange', followFragment);
+followFragment();

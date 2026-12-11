@@ -315,8 +315,10 @@ class BoardTest(unittest.TestCase):
                 nav = html.split('<nav aria-label="주요 메뉴">', 1)[1].split("</nav>", 1)[0]
                 for gone in ("books.finance-fixer.net", "/hanja/", "/bible/", "/bookworm/", "웹소설", "논어", "성경", "북웜"):
                     self.assertNotIn(gone, nav)
-                for kept in ("세금 FAQ", "재무해결사 블로그", "문의", "회계사DB"):
+                for kept in ("회계사 소개", "재무해결사 블로그", "문의"):
                     self.assertIn(kept, nav)
+                for resource in ("전체 업무·자료", "세금 FAQ", "회계사DB"):
+                    self.assertIn(resource, html.split("<footer>", 1)[1])
         account = self.get(member, "/account").get_data(as_text=True)
         self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)
 

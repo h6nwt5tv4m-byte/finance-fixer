@@ -1,0 +1,66 @@
+@font-face {
+  font-family: "Gowun Batang";
+  src: url("gowun-batang.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+:root {
+  --ff-paper: #f5f2eb;
+  --ff-green: #203b30;
+  --ff-muted: #525a51;
+  --ff-line: #c8cbbf;
+  --ff-margin: clamp(1.35rem,5.5vw,6.25rem);
+  --ff-serif: "Gowun Batang", Batang, serif;
+  --ff-sans: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+body.ff-public {
+  color: var(--ff-green);
+  background-color: var(--ff-paper);
+  font-family: var(--ff-sans);
+  --paper: var(--ff-paper);
+  --green: var(--ff-green);
+}
+.ff-public :is(h1,h2) { font-family: var(--ff-serif); }
+.ff-public :is(a,button,summary):focus-visible { outline: 3px solid #a47635; outline-offset: 3px; }
+.ff-bar, .ff-foot {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  padding: 1.25rem var(--ff-margin);
+  background: var(--ff-paper);
+  color: var(--ff-green);
+  font: 400 .95rem/1.5 var(--ff-sans);
+}
+.ff-bar { border-bottom: 1px solid var(--ff-line); }
+.ff-bar a, .ff-foot a { border: 0; background: none; text-decoration: none; color: inherit; }
+.ff-bar a:hover, .ff-foot a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.ff-bar .ff-wordmark { font: 400 clamp(1.35rem,2vw,2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+.ff-bar nav, .ff-foot nav { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.3rem; margin: 0; }
+.ff-foot { border-top: 1px solid var(--ff-line); font-size: .875rem; }
+.ff-content {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: clamp(3.5rem,7vw,7rem) var(--ff-margin);
+  line-height: 1.75;
+}
+.ff-content h1 { font: 400 clamp(2.75rem,5.5vw,5.5rem)/1.1 var(--ff-serif); letter-spacing: -.075em; margin: 0 0 2.8rem; }
+.ff-content h2 { font: 400 clamp(1.8rem,3.3vw,3rem)/1.25 var(--ff-serif); letter-spacing: -.055em; }
+.ff-content section + section { margin-top: 4.5rem; }
+.ff-content .services dt { font-weight: 500; }
+.ff-content .services dd { margin: 0; }
+.ff-content .people { margin-top: 1rem; }
+.ff-content a { color: var(--ff-green); }
+.ff-content [id] { scroll-margin-top: 1rem; }
+@media (max-width: 620px) {
+  .ff-bar, .ff-foot { align-items: flex-start; gap: .65rem 1rem; }
+  .ff-bar nav, .ff-foot nav { font-size: .85rem; gap: .5rem .9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within, html { scroll-behavior: auto !important; }
+}
+@media print {
+  .ff-bar, .ff-foot { display: none; }
+}

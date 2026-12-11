@@ -1,36 +1,10 @@
-<header class="top">
+<header class="top office-bar">
   <a href="https://finance-fixer.net/" class="mark">재무해결사</a>
   <nav aria-label="주요 메뉴">
-    <a href="https://finance-fixer.net/#services">하는 일</a>
-    <a href="https://finance-fixer.net/#method">일하는 방식</a>
-    <a href="https://finance-fixer.net/#people">사람</a>
-    <details class="nav-drop">
-      <summary class="drop-btn">도구</summary>
-      <div class="drop" id="tools-menu">
-        <div class="drop-inner">
-          <a href="https://aptfee.finance-fixer.net/"><b>아파트</b><span>감사보수·관리비를 동급 단지와 비교</span></a>
-          <a href="https://gamsain.finance-fixer.net/"><b>감사인</b><span>비상장 외부감사를 누가 몇 곳 맡는지</span></a>
-          <a href="https://finance-fixer.net/accounting-firms/"><b>회계법인 비교</b><span>법인별 매출과 국민연금 가입 변동</span></a>
-          <a href="https://finance-fixer.net/public-audit/"><b>공공기관 감사</b><span>공공기관·지방공기업의 감사인·계약금액</span></a>
-          <a href="https://finance-fixer.net/g2b/"><b>나라장터 소기업 수주분석</b><span>회계용역의 업체별 낙찰 비중과 사업 이력</span></a>
-          <a href="https://sangkwon.finance-fixer.net/"><b>상권</b><span>서울 상권의 매출·점포·임대료</span></a>
-          <a href="https://bench.finance-fixer.net/"><b>업종 비교표</b><span>회사 재무비율을 같은 업종·규모와 비교</span></a>
-          <a href="https://econ.finance-fixer.net/"><b>경제 날씨</b><span>생산·소비·수출·일자리, 지금 경기를 날씨로</span></a>
-          <a href="https://finance-fixer.net/oegam/"><b>외감 판정</b><span>올해 외부감사 대상인지 계산</span></a>
-          <a href="https://finance-fixer.net/rates/"><b>경비율</b><span>업종별 단순·기준경비율 조회</span></a>
-          <a href="https://jobs.finance-fixer.net/"><b>채용·위원</b><span>공공기관 채용과 위원 공개모집</span></a>
-          <a href="https://jiwon.finance-fixer.net/"><b>지원사업</b><span>정부·지자체 지원사업 공고 모아보기</span></a>
-          <a href="https://finance-fixer.net/related-party/"><b>특수관계 검토</b><span>정산에서 특수관계 거래를 보는 방법</span></a>
-          <a href="https://finance-fixer.net/db/"><b>회계사DB</b><span>상담·검토에 쓰는 근거 자료와 활용 방식</span></a>
-        </div>
-        <a class="all-tools" href="https://finance-fixer.net/#tools">도구 전체 보기 →</a>
-      </div>
-    </details>
-    <a href="https://finance-fixer.net/faq/">세금 FAQ</a>
-    {% set consulting = request.endpoint in ('consultation_form', 'consultation_received', 'consultations', 'consultation_detail') %}
-    <a href="{{ url_for('index') }}"{% if not consulting %} class="active" aria-current="location"{% endif %}>재무해결사 블로그</a>
+    <a href="https://finance-fixer.net/#people">회계사 소개</a>
+    <a href="{{ url_for('index') }}">재무해결사 블로그</a>
     <span class="nav-account-links">
-      <a href="https://finance-fixer.net/#contact"{% if consulting %} class="active" aria-current="location"{% endif %}>문의</a>
+      <a href="https://finance-fixer.net/#contact"{% if request.endpoint in ('consultation_form', 'consultation_received') %} class="active" aria-current="location"{% endif %}>문의</a>
       {% if uid %}
       <a href="{{ url_for('account', return_to=back|default(none)) }}" title="내 계정">{{ label(uid) }}</a>
       {% else %}

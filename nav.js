@@ -33,7 +33,8 @@ try {
     document.querySelectorAll('header.top nav a').forEach((a) => {
       const u = new URL(a.getAttribute('href'), location.href);
       const moved = /^(www\.)?finance-fixer\.net$/.test(u.hostname) && /^\/(hanja|bible|bookworm)\//.test(u.pathname);
-      if (moved || u.hostname === 'books.finance-fixer.net') a.remove();
+      const retired = /^(www\.)?finance-fixer\.net$/.test(u.hostname) && /^\/(g2b|related-party|guides\/enaradoom)(\/|$)/.test(u.pathname);
+      if (moved || retired || u.hostname === 'books.finance-fixer.net') a.remove();
     });
   } catch (e) { /* 메뉴 정리 실패는 나머지 동작에 영향 없음 */ }
   // 도구 메뉴: '도구'를 누르면 홈의 도구 섹션으로 이동하고, 마우스를 올리면 목록 패널이 열린다.
@@ -50,18 +51,6 @@ try {
     link.append(label, description);
     const audit = panel.querySelector('a[href$="/public-audit/"]');
     if (audit) audit.before(link);
-    else (panel.querySelector('.drop-inner') || panel).append(link);
-  }
-  if (panel && !panel.querySelector('a[href="/g2b/"], a[href="https://finance-fixer.net/g2b/"]')) {
-    const link = document.createElement('a');
-    link.href = 'https://finance-fixer.net/g2b/';
-    const name = document.createElement('b');
-    name.textContent = '나라장터 소기업 수주분석';
-    const detail = document.createElement('span');
-    detail.textContent = '회계용역의 업체별 낙찰 비중과 사업 이력';
-    link.append(name, detail);
-    const audit = panel.querySelector('a[href="/public-audit/"], a[href="https://finance-fixer.net/public-audit/"]');
-    if (audit) audit.after(link);
     else (panel.querySelector('.drop-inner') || panel).append(link);
   }
   // 예전 정적 메뉴도 새 설명 페이지로 연결한다. 상대주소는 현재 호스트를 유지한다.

@@ -79,7 +79,6 @@ HEAD = """<!DOCTYPE html>
             <a href="/rates/"><b>경비율</b><span>업종별 단순·기준경비율 조회</span></a>
             <a href="https://jobs.finance-fixer.net/"><b>채용·위원</b><span>공공기관 채용과 위원 공개모집</span></a>
             <a href="https://jiwon.finance-fixer.net/"><b>지원사업</b><span>정부·지자체 지원사업 공고 모아보기</span></a>
-            <a href="/related-party/"><b>특수관계 검토</b><span>정산에서 특수관계 거래를 보는 방법</span></a>
             <a href="/#db"><b>회계사DB</b><span>법령·해석 9,800여 건의 근거 DB</span></a>
           </div>
         </div>
