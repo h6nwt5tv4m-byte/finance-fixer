@@ -35,5 +35,16 @@ function followFragment() {
 for (const link of document.querySelectorAll('.paths a')) {
   link.addEventListener('click', () => showTopic(link.hash));
 }
+// Native summary activation also chooses a consultation, including keyboard activation.
+for (const summary of document.querySelectorAll('.choices summary')) {
+  summary.addEventListener('click', () => {
+    requestAnimationFrame(() => {
+      const topic = summary.parentElement;
+      if (topic.open) showTopic('#' + topic.id);
+      const active = document.querySelector('.choices details[open]');
+      history.replaceState(history.state, '', active ? '#' + active.id : '#guide');
+    });
+  });
+}
 addEventListener('hashchange', followFragment);
 followFragment();
