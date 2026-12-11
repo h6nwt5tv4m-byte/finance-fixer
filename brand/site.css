@@ -49,6 +49,7 @@ body.ff-public {
 }
 .ff-content h1 { font: 400 clamp(2.75rem,5.5vw,5.5rem)/1.1 var(--ff-serif); letter-spacing: -.075em; margin: 0 0 2.8rem; }
 .ff-content h2 { font: 400 clamp(1.8rem,3.3vw,3rem)/1.25 var(--ff-serif); letter-spacing: -.055em; }
+.ff-content .block-lede { margin: .95rem 0 1.75rem; }
 .ff-content section + section { margin-top: 4.5rem; }
 .ff-content .services dt { font-weight: 500; }
 .ff-content .services dd { margin: 0; }

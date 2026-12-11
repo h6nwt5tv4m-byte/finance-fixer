@@ -21,7 +21,15 @@ function showTopic(hash) {
 }
 function followFragment() {
   const destination = document.querySelector('[data-old-section][id="' + CSS.escape(location.hash.slice(1)) + '"]');
-  if (destination) { location.replace(destination.href); return; }
+  if (destination) {
+    const next = new URL(destination.href);
+    const query = new URLSearchParams(location.search);
+    for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id']) {
+      if (query.has(name)) next.searchParams.set(name, query.get(name));
+    }
+    location.replace(next.href);
+    return;
+  }
   showTopic(location.hash);
 }
 for (const link of document.querySelectorAll('.paths a')) {
