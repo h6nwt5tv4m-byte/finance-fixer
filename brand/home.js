@@ -16,7 +16,7 @@ motion.addEventListener('change', schedule);
 paint();
 
 function showTopic(hash) {
-  if (hash !== '#bookkeeping' && hash !== '#audit') return;
+  if (!['#guide', '#bookkeeping', '#audit'].includes(hash)) return;
   for (const item of document.querySelectorAll('.choices details')) item.open = '#' + item.id === hash;
 }
 function followFragment() {
