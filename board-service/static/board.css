@@ -182,7 +182,11 @@ footer a { color: var(--ink-faint); }
 .post-cta .cta-links { display: flex; flex-wrap: wrap; gap: .6rem; }
 
 /* Public office navigation and consultation pages share the homepage palette. */
-:root { --paper: #f5f2eb; --green: #203b30; }
+:root {
+  --paper: #f5f2eb;
+  --green: #203b30;
+  --font-sans: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
 header.office-bar {
   background: var(--paper); border-bottom: 1px solid #c8cbbf;
   padding: 1.25rem clamp(1.35rem,5.5vw,6.25rem);
