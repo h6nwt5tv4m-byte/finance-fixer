@@ -12,7 +12,8 @@ function schedule() {
 }
 addEventListener('scroll', schedule, {passive: true});
 addEventListener('resize', schedule);
-motion.addEventListener('change', schedule);
+if (motion.addEventListener) motion.addEventListener('change', schedule);
+else if (motion.addListener) motion.addListener(schedule);
 paint();
 
 function showTopic(hash) {
