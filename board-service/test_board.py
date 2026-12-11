@@ -209,7 +209,7 @@ class BoardTest(unittest.TestCase):
         self.assertIn("<h1>재무해결사 블로그</h1>",html)
         self.assertIn("<title>재무해결사 블로그 · 재무해결사</title>",html)
         nav=html.split('<nav aria-label="주요 메뉴">',1)[1].split("</nav>",1)[0]
-        self.assertIn(">재무해결사 블로그</a>",nav)
+        self.assertIn(">재무해결사 블로그</a>",html.split("<footer>",1)[1])
         self.assertNotIn("자유게시판",html)
         site=Path(__file__).resolve().parent.parent
         for page in ("index.html","nav.js","accounting-firms/index.html","columns/apartment-reserve/index.html"):
@@ -315,9 +315,9 @@ class BoardTest(unittest.TestCase):
                 nav = html.split('<nav aria-label="주요 메뉴">', 1)[1].split("</nav>", 1)[0]
                 for gone in ("books.finance-fixer.net", "/hanja/", "/bible/", "/bookworm/", "웹소설", "논어", "성경", "북웜"):
                     self.assertNotIn(gone, nav)
-                for kept in ("회계사 소개", "재무해결사 블로그", "문의"):
+                for kept in ("회계사 소개", "상담 안내"):
                     self.assertIn(kept, nav)
-                for resource in ("전체 업무·자료", "세금 FAQ", "회계사DB"):
+                for resource in ("전체 업무·자료", "세금 FAQ", "회계사DB", "재무해결사 블로그"):
                     self.assertIn(resource, html.split("<footer>", 1)[1])
         account = self.get(member, "/account").get_data(as_text=True)
         self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)

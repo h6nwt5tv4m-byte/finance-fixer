@@ -15,7 +15,8 @@
       if (/^[A-Z]-[A-Z0-9]{1,24}$/.test(id || '')) safe.set('id',id);
     }
     current.search = safe.toString();
-    const section = current.pathname === '/' && /^#(services|method|people|tools|contact|videos|db)$/.test(current.hash);
+    const section = (current.pathname === '/' && /^#(services|method|people|tools|contact|videos|db|guide|audit|bookkeeping)$/.test(current.hash))
+      || (current.pathname === '/services/' && /^#(services|method|tools|videos|db)$/.test(current.hash));
     if (!home || !(section || (chapter && /^#scene-\d{1,2}$/.test(current.hash)))) current.hash = '';
     const target = new URL('/account', board);
     target.searchParams.set('return_to', current.href);

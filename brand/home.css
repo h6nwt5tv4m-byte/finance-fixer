@@ -57,3 +57,4 @@ h1, h2, p { margin: 0; }
   .guide { grid-template-columns: 1fr; gap: 2.25rem; }
   .paths { gap: 1.7rem; }
 }
+.office-hours { margin-top: 1rem; font-size: .93rem; }

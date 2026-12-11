@@ -39,7 +39,8 @@ def return_page(value):
                 if key in values and re.fullmatch(pattern, values[key][0])}
         query = "?" + urlencode(kept) if kept else ""
     scene = url.path.startswith("/bookworm/") and re.fullmatch(r"scene-\d{1,2}", url.fragment)
-    section = url.path == "/" and url.fragment in {"services", "method", "people", "tools", "contact", "videos", "db"}
+    section = ((url.path == "/" and url.fragment in {"services", "method", "people", "tools", "contact", "videos", "db", "guide", "audit", "bookkeeping"})
+               or (url.path == "/services/" and url.fragment in {"services", "method", "tools", "videos", "db"}))
     # Home sections stay a home-only exception. A reading scene returns on either reader host.
     fragment = "#" + url.fragment if (home and section) or (origin in READER and scene) else ""
     return f"https://{url.netloc}{url.path or '/'}{query}{fragment}"

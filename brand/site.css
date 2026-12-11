@@ -17,6 +17,7 @@ body.ff-public {
   color: var(--ff-green);
   background-color: var(--ff-paper);
   font-family: var(--ff-sans);
+  overflow-wrap: anywhere;
   --paper: var(--ff-paper);
   --green: var(--ff-green);
 }

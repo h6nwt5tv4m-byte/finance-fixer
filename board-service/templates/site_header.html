@@ -2,9 +2,8 @@
   <a href="https://finance-fixer.net/" class="mark">재무해결사</a>
   <nav aria-label="주요 메뉴">
     <a href="https://finance-fixer.net/#people">회계사 소개</a>
-    <a href="{{ url_for('index') }}">재무해결사 블로그</a>
     <span class="nav-account-links">
-      <a href="https://finance-fixer.net/#contact"{% if request.endpoint in ('consultation_form', 'consultation_received') %} class="active" aria-current="location"{% endif %}>문의</a>
+      <a href="https://finance-fixer.net/#guide">상담 안내</a>
       {% if uid %}
       <a href="{{ url_for('account', return_to=back|default(none)) }}" title="내 계정">{{ label(uid) }}</a>
       {% else %}

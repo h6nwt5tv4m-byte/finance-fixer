@@ -20,7 +20,8 @@
 {% endfor %}
 {% if layout.offset < p.body|length %}<p class="bodytext">{{ p.body[layout.offset:].lstrip('\n') if layout.offset else p.body }}</p>{% endif %}
 {% set attachments = photos|selectattr('body_offset','none')|list %}
-{% if attachments %}<div class="photos">{% for ph in attachments %}<a href="{{ url_for('photo',iid=ph.id) }}"><img src="{{ url_for('photo',iid=ph.id) }}" width="{{ ph.width }}" height="{{ ph.height }}" loading="lazy" alt="첨부 사진 {{ loop.index }}"></a>{% endfor %}</div>{% endif %}{% if p.source_url %}<a class="source" href="{{ p.source_url }}">관련 자료 보기 ↗</a>{% endif %}{{ controls(p) }}</article>
+{% if attachments %}<div class="photos">{% for ph in attachments %}<a href="{{ url_for('photo',iid=ph.id) }}"><img src="{{ url_for('photo',iid=ph.id) }}" width="{{ ph.width }}" height="{{ ph.height }}" loading="lazy" alt="첨부 사진 {{ loop.index }}"></a>{% endfor %}</div>{% endif %}{% if p.source_url and p.source_url not in (
+  'https://finance-fixer.net/related-party/', 'https://finance-fixer.net/g2b/') %}<a class="source" href="{{ p.source_url }}">관련 자료 보기 ↗</a>{% endif %}{{ controls(p) }}</article>
 {% if cta %}<aside class="post-cta" aria-label="상담 안내"><p>이 내용이 우리 회사·단지에도 해당하는지 궁금하면 회계사에게 물어보세요.</p><div class="cta-links"><a class="button" href="{{ cta.consult }}">상담 신청</a><a class="button quiet" href="{{ cta.kakao }}" rel="noopener">카카오톡 문의</a></div></aside>{% endif %}
 {% if p.hidden %}<p class="hint">숨긴 글입니다.</p>{% endif %}
 {% if replies %}<section class="comments"><h2>댓글 {{ replies|length }}</h2>{% for c in replies %}<div class="comment"><div class="byline"><b>{{ label(c.owner) }}</b><span>{{ c.created|day }}</span>{% if c.hidden %}<span>숨김</span>{% endif %}</div><p class="bodytext">{{ c.body }}</p>{{ controls(c,true) }}</div>{% endfor %}</section>{% endif %}</section>{% endblock %}

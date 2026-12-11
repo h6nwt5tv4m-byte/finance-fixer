@@ -23,13 +23,25 @@ def page(title, description, url, body):
   <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accounting-firms/firms.css">
+<link rel="stylesheet" href="/brand/site.css">
 </head>
-<body>
+<body class="ff-public">
+<header class="ff-bar">
+  <a class="ff-wordmark" href="/">재무해결사</a>
+  <nav aria-label="주요 메뉴"><a href="/people/">회계사 소개</a><a href="/#guide">상담 안내</a></nav>
+</header>
   <main class="firm-page detail-page">
     <nav class="crumbs" aria-label="현재 위치"><a href="/">재무해결사</a> › <a href="/accounting-firms/">회계법인 비교</a></nav>
     {body}
   </main>
   <script defer src="/ga.js"></script>
+<footer class="ff-foot">
+  <span>재무해결사</span>
+  <nav aria-label="하단 메뉴"><a href="/services/">전체 업무·자료</a><a href="https://board.finance-fixer.net/">재무해결사 블로그</a>
+    <a href="/privacy/">개인정보처리방침</a><a href="/terms/">이용약관</a>
+    <a data-site-account href="https://board.finance-fixer.net/account">로그인</a></nav>
+</footer>
+<script defer src="/account.js"></script>
 </body>
 </html>
 """
