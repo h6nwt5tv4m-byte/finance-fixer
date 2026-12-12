@@ -66,3 +66,8 @@ body.ff-public {
 @media print {
   .ff-bar, .ff-foot { display: none; }
 }
+/* Keep the five main destinations visible when the Korean navigation wraps. */
+.ff-bar nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+@media (max-width: 620px) {
+  .ff-bar nav { flex-basis: 100%; gap: .1rem 1rem; }
+}

@@ -315,12 +315,58 @@ class BoardTest(unittest.TestCase):
                 nav = html.split('<nav aria-label="주요 메뉴">', 1)[1].split("</nav>", 1)[0]
                 for gone in ("books.finance-fixer.net", "/hanja/", "/bible/", "/bookworm/", "웹소설", "논어", "성경", "북웜"):
                     self.assertNotIn(gone, nav)
-                for kept in ("회계사 소개", "상담 안내"):
+                for kept in ("회사소개", "하는 일", "사람들", "문의", "자료실"):
                     self.assertIn(kept, nav)
-                for resource in ("전체 업무·자료", "세금 FAQ", "회계사DB", "재무해결사 블로그"):
+                for resource in ("하는 일", "자료실", "재무해결사 블로그"):
                     self.assertIn(resource, html.split("<footer>", 1)[1])
         account = self.get(member, "/account").get_data(as_text=True)
         self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)
+
+    def test_resource_access_and_optional_email(self):
+        import json
+        catalog = Path(self.tmp.name) / "catalog.json"
+        catalog.write_text(json.dumps([{"id":"sample","title":"분류 시험","tools":[{
+            "href":"/example-tool/","name":"도구 시험","description":"설명 시험"}]}]))
+        self.app.config["RESOURCE_CATALOG"] = catalog
+        url = "/resources"
+        settings = "/resources/preferences"
+        response = self.get(self.guest, url)
+        self.assertEqual(response.status_code, 303)
+        self.assertIn("return_to=", response.location)
+        self.assertNotIn("example-tool", response.text)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(self.get(self.guest, "/resources/subscribers").status_code, 403)
+        alias = self.account("qa+otp@gmail.com")
+        self.assertEqual(self.send(alias, settings, dict(action="subscribe", email="qa+different@gmail.com",
+            revision="new", use_email="yes", receive_ads="yes")).status_code, 400)
+        reader = self.account("reader@example.test")
+        self.assertIn("도구 시험", self.get(reader, url).text)
+        self.assertEqual(reader.head(settings, base_url=ORIGIN).status_code, 200)
+        form = self.get(reader, settings).text
+        self.assertNotIn(" checked", form)
+        self.assertEqual(self.send(reader, settings, {"action":"decline"}).status_code, 303)
+        directory = self.get(reader, url)
+        self.assertIn("https://finance-fixer.net/example-tool/", directory.text)
+        self.assertIn("분류 시험", directory.text)
+        self.assertEqual(self.get(reader, "/resources/subscribers").status_code, 403)
+        op = self.account("admin@example.com")
+        self.assertNotIn("reader@example.test", self.get(op, "/resources/subscribers").text)
+        def sub(email, rev, **fields):
+            return self.send(reader, settings, dict(action="subscribe",email=email,revision=rev,**fields)).status_code
+        rev = re.search(r'name="revision" value="([^"]+)"', self.get(reader, settings).text)[1]
+        self.assertEqual(sub("other@example.test", rev, use_email="yes", receive_ads="yes"), 400)
+        self.assertEqual(sub("reader@example.test", rev, use_email="yes"), 400)
+        self.assertEqual(sub("reader@example.test", rev, use_email="yes", receive_ads="yes"), 303)
+        self.assertIn("reader@example.test", self.get(op, "/resources/subscribers").text)
+        backup(self.path, Path(self.tmp.name)/"copies")
+        snapshot=next((Path(self.tmp.name)/"copies").glob("*.sqlite"))
+        with closing(sqlite3.connect(snapshot)) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='preferences'").fetchone())
+        self.assertNotIn(b"reader@example.test", snapshot.read_bytes())
+        self.assertEqual(self.send(reader, settings, {"action":"withdraw"}).status_code, 303)
+        self.assertEqual(sub("reader@example.test", rev, use_email="yes", receive_ads="yes"), 409)
+        self.assertNotIn("reader@example.test", self.get(op, "/resources/subscribers").text)
+        self.assertEqual(self.get(reader, url).status_code, 200)
 
     def test_member_board_and_delegated_fiction_login(self):
         import base64, hashlib, secrets

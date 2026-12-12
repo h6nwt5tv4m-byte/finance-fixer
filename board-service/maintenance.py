@@ -10,6 +10,7 @@ import secrets
 import shutil
 import sys
 import time
+from resource_email_store import purge as purge_resource_email
 from storage import connect, expire, initialize, write
 
 DATABASE = Path("/var/lib/finance-board/board.sqlite")
@@ -66,6 +67,8 @@ def save_snapshot(database,directory):
                               (str(capture_ns),))
                 clean.execute("DELETE FROM sessions")
                 clean.execute("DELETE FROM challenges")
+                if clean.execute("SELECT 1 FROM sqlite_master WHERE name='resource_email_preferences'").fetchone():
+                    clean.execute("DROP TABLE resource_email_preferences")
                 if clean.execute("SELECT 1 FROM sqlite_master WHERE name='fiction_codes'").fetchone():
                     clean.execute("DELETE FROM fiction_codes")
                 clean.execute("UPDATE consultations SET restore_pending=1")
@@ -168,6 +171,10 @@ if __name__=="__main__":
                 expire(db,int(time.time()))
         finally:
             db.close()
+        try:
+            purge_resource_email(DATABASE)
+        except sqlite3.Error as exc:
+            print("자료실 수신 주소 정리 실패:", type(exc).__name__, file=sys.stderr)
     elif sys.argv[1]=="restore-consultations" and len(sys.argv)==4:
         reconcile_consultations(sys.argv[2], None if sys.argv[3]=="--discard" else sys.argv[3])
     elif sys.argv[1]=="count-consultations" and len(sys.argv)==4:

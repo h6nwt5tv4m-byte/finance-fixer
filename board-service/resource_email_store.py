@@ -1,0 +1,26 @@
+"""Preferences stay outside the board database and its scheduled backup."""
+from contextlib import closing
+from pathlib import Path
+import time
+
+from storage import connect
+
+RETENTION = 365 * 86400
+
+
+def store_path(database):
+    return Path(str(database) + ".resource-email.sqlite")
+
+
+def initialize(database):
+    with closing(connect(store_path(database))) as store:
+        store.execute("""CREATE TABLE IF NOT EXISTS preferences (
+            member_key TEXT PRIMARY KEY, email TEXT, changed INTEGER NOT NULL, expires INTEGER NOT NULL,
+            notice TEXT NOT NULL, revision TEXT NOT NULL)""")
+
+
+def purge(database):
+    path = store_path(database)
+    if path.is_file():
+        with closing(connect(path)) as store:
+            store.execute("DELETE FROM preferences WHERE expires<=?", (int(time.time()),))
