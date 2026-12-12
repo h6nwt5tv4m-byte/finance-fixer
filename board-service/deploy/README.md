@@ -15,7 +15,7 @@ systemd는 앱에 세션 서명 키(board.key)와 작성자 식별 키(identity.
 맥미니 사본을 사용하는 경우 아래 ‘맥미니의 암호화 백업’에 정한 복호화·댓글/사진 확인·빈 상담 사본의 삭제 기록 병합까지 완료한 뒤 서비스를 기동한다.
 
 1. 선택한 스냅샷을 아래의 비공개 복구 작업 디렉터리로 복사하여 무결성, 글 수, 식별 키 지문을 확인한다. 백업 날짜 이후 글·삭제·차단 변경분의 복구 가능 여부를 확인한다.
-2. 새 서버 복구처럼 운영자 명단을 다시 대조해야 하면, 이 중지보다 먼저 아래 운영자 명단 절차대로 이전 `admins.env`를 root 전용 복구 폴더로 옮긴다. 그다음 칼럼 타이머와 백업 타이머, finance-board-web.socket, finance-board.service를 멈춘다. 이미 실행 중인 finance-board-columns.service와 finance-board-backup.service도 종료되었는지 확인한 뒤 복구를 시작한다. 복구에 쓸 사본은 이 과정 전에 별도 위치에 복사해 둔다. 현재 DB는 서비스를 멈춘 뒤 SQLite backup으로 별도 보호 경로의 작업 사본을 만들고, secure_delete를 켜서 consultation_journeys 테이블이 있으면 비운 뒤 VACUUM한다. 원본 WAL·SHM을 작업 폴더에 추가 복사하지 않는다.
+2. 새 서버 복구처럼 운영자 명단을 다시 대조해야 하면, 이 중지보다 먼저 아래 운영자 명단 절차대로 이전 `admins.env`를 root 전용 복구 폴더로 옮긴다. 그다음 칼럼 타이머와 백업 타이머, finance-board-web.socket, finance-board.service를 멈춘다. 이미 실행 중인 finance-board-columns.service와 finance-board-backup.service도 종료되었는지 확인한 뒤 복구를 시작한다. 복구에 쓸 사본은 이 과정 전에 별도 위치에 복사해 둔다. 현재 DB는 서비스를 멈춘 뒤 경로 제외를 지원하는 릴리스의 `python3 maintenance.py recovery-reference <새 작업사본>`으로 일관된 사본을 만든다. 이 명령은 이름 없는 사본에서 방문 경로를 비우고 정리한 뒤 보호 경로에 저장한다. 원본 WAL·SHM을 작업 폴더에 추가 복사하지 않는다.
 3. 확인한 DB 사본을 finance-board 사용자 소유, 0600 권한으로 설치한다. 스냅샷에 대응하는 identity.key를 복구한다. 이전 방식으로 만든 사본에는 로그인 세션과 OTP가 들어 있을 수 있으므로 서비스 기동 전에 sessions와 challenges를 비운다.
 4. 게시판 사진(images)과 공지(pinned)는 글과 같은 DB에 있어 스냅샷과 함께 되돌아간다. 스냅샷 이후 삭제·숨김한 글과 사진이 다시 열리고 공지도 당시 값으로 돌아가므로, 기동 전 보존해 둔 최신 DB와 글 ID를 대조해 그 사이 삭제된 글은 다시 지우고 숨김·공지를 최신 상태로 맞춘다. 대조할 수 없는 사용자 글은 숨김으로 두고 확인 후 공개한다.
 5. 서비스·소켓·백업과 칼럼 타이머를 재개한다. 운영자와 작성자가 이메일을 새로 인증하고 권한별 목록·비밀글·차단이 맞는지 확인한다.

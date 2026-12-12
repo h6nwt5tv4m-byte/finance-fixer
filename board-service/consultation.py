@@ -135,7 +135,8 @@ def install(app, db, is_admin, network):
                 conn.execute("INSERT OR IGNORE INTO consultation_journeys(inquiry,notice,pages) VALUES (?,?,?)",
                              (inquiry_id, VISIT_NOTICE, json.dumps(pages)))
         session["consultation_received"] = True
-        return redirect(url_for("consultation_received"), code=303)
+        params = {"office":"1"} if request.args.get("office") == "1" else {}
+        return redirect(url_for("consultation_received", **params), code=303)
 
     @app.get("/consultation/received")
     def consultation_received():

@@ -264,7 +264,7 @@ class BoardTest(unittest.TestCase):
             link=re.search(r'<a class="button" href="([^"]+)">상담 신청</a>',aside)[1].replace("&amp;","&")
             return urlsplit(link)
         board=consult_link(url)
-        self.assertEqual(board.path,"/consultation")
+        self.assertEqual((board.netloc,board.path),("finance-fixer.net","/contact/apply/"))
         self.assertEqual(parse_qs(board.query),{"topic":["회계감사·검토"],"src":["board"]})
         linked=consult_link(url+"?utm_source=linkedin&utm_medium=social")
         self.assertEqual(parse_qs(linked.query)["src"],["linkedin"])
@@ -1144,6 +1144,12 @@ class BoardTest(unittest.TestCase):
         backup(self.path, directory)
         with closing(sqlite3.connect(next(directory.glob("*.sqlite")))) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM consultation_journeys").fetchone()[0], 0)
+        from maintenance import recovery_reference
+        reference = Path(self.tmp.name)/"reference.sqlite"
+        recovery_reference(self.path, reference)
+        with closing(sqlite3.connect(reference)) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM consultation_journeys").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT count(*) FROM consultations").fetchone()[0], 2)
         with closing(connect(self.path)) as db:
             db.execute("UPDATE consultations SET created=? WHERE id=?", (now-CONSULTATION_RETENTION,key))
             self.assertEqual(self.get(admin, detail).status_code, 404)

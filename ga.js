@@ -25,7 +25,7 @@
     document.head.appendChild(s);
     // 문의 버튼 누름(블로그→홈페이지 집결 측정, 2026-11-26). 이벤트 이름만 보내고 번호·주소·링크는 보내지 않는다.
     const kinds = [[/^tel:/i, 'contact_tel'], [/^mailto:/i, 'contact_mail'], [/^https?:\/\/pf\.kakao\.com\//i, 'contact_kakao'],
-      [/^(?:https:\/\/board\.finance-fixer\.net\/consultation|\/contact\/apply\/)(?:[?#]|$)/, 'contact_consult']];
+      [/^(?:https:\/\/board\.finance-fixer\.net\/consultation|(?:https:\/\/finance-fixer\.net)?\/contact\/apply\/)(?:[?#]|$)/, 'contact_consult']];
     // 블로그 안내 링크로 들어온 방문(이 탭 안)은 상담 신청 화면에 출처 표시를 넘긴다 → 게시판이 주간 건수만 센다(신청 내용과 연결 안 함).
     try { if (new URLSearchParams(location.search).get('utm_source') === 'naver_blog') sessionStorage.setItem('ff_src', 'naver_blog'); } catch (e) { /* 저장 불가 브라우저 */ }
     document.addEventListener('click', (ev) => {

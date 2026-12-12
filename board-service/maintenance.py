@@ -90,6 +90,24 @@ def save_snapshot(database,directory):
         source.close()
         pending.unlink(missing_ok=True)
 
+def recovery_reference(database, output):
+    """Create a current deletion-ledger reference without persisting any visit paths."""
+    from tempfile import NamedTemporaryFile
+    with closing(sqlite3.connect(database.resolve().as_uri()+"?mode=ro",uri=True)) as src, closing(sqlite3.connect("")) as clean:
+        src.backup(clean)
+        clean.execute("PRAGMA secure_delete=ON")
+        with clean:
+            if clean.execute("SELECT 1 FROM sqlite_master WHERE name='consultation_journeys'").fetchone():
+                clean.execute("DELETE FROM consultation_journeys")
+        clean.execute("VACUUM")
+        with NamedTemporaryFile(dir=output.parent) as f:
+            with closing(sqlite3.connect(f.name)) as dest:
+                clean.backup(dest)
+                if dest.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                    raise RuntimeError("invalid recovery reference")
+            os.link(f.name,output)
+
+
 def reconcile_consultations(candidate, latest):
     """Activate private rows only in an offline restore copy, using the current erasure register."""
     candidate = Path(candidate).resolve(strict=True)
@@ -226,6 +244,8 @@ if __name__=="__main__":
             purge_resource_email(DATABASE)
         except sqlite3.Error as exc:
             print("자료실 수신 주소 정리 실패:", type(exc).__name__, file=sys.stderr)
+    elif sys.argv[1]=="recovery-reference" and len(sys.argv)==3:
+        recovery_reference(DATABASE, Path(sys.argv[2]))
     elif sys.argv[1]=="restore-consultations" and len(sys.argv)==4:
         reconcile_consultations(sys.argv[2], None if sys.argv[3]=="--discard" else sys.argv[3])
     elif sys.argv[1]=="count-consultations" and len(sys.argv)==4:

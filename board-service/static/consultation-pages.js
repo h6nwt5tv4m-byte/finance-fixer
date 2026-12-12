@@ -18,15 +18,20 @@
     records = pages;
     field.value = '';
     status.textContent = pages.length ? '공유할 페이지 ' + pages.length + '건' : '확인 가능한 경로가 없습니다. 그대로 신청할 수 있습니다.';
-    if (waiting) { waiting = false; option.form.requestSubmit(); }
+    if (waiting) resume();
   }
-  if (window !== parent) {
-    for (const el of document.querySelectorAll('form, a[href]')) el.target = '_top';
+  function resume() {
+    waiting = false;
+    if (option.form.requestSubmit) option.form.requestSubmit();
+    else if (option.form.checkValidity()) {
+      prepareFields();
+      HTMLFormElement.prototype.submit.call(option.form);
+    }
   }
   option.addEventListener('change', () => {
     clear();
     if (!option.checked) {
-      if (waiting) { waiting = false; option.form.requestSubmit(); }
+      if (waiting) resume();
       return;
     }
     pending = true;
@@ -39,11 +44,14 @@
     if (option.checked && window !== parent && event.origin === origin && event.source === parent &&
         event.data?.type === 'consult-pages' && Array.isArray(event.data.pages)) finish(event.data.pages.slice(-30));
   });
-  option.form.addEventListener('submit', event => {
-    if (option.checked && pending) { event.preventDefault(); waiting = true; }
+  function prepareFields() {
     const minute = Math.floor(Date.now()/60000);
     const ages = records.map(([path, at]) => [path, minute-at]).filter(([,age]) => Number.isInteger(age) && age>=0 && age<60);
     field.value = option.checked ? JSON.stringify(ages) : '';
+  }
+  option.form.addEventListener('submit', event => {
+    if (option.checked && pending) { event.preventDefault(); waiting = true; }
+    prepareFields();
   });
   option.checked = false;
   window.addEventListener('pageshow', event => {

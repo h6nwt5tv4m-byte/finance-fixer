@@ -158,7 +158,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             policy+="; frame-src https://www.youtube-nocookie.com"
         if request.endpoint == "consultation_form" and response.mimetype == "text/html":
             policy = policy.replace("script-src 'none'", "script-src https://board.finance-fixer.net/static/consultation-pages.js")
-        office_frame = request.endpoint == "consultation_form" and request.method == "GET" and request.args.get("office") == "1"
+        office_frame = request.endpoint in ("consultation_form","consultation_received") and request.args.get("office") == "1"
         if office_frame:
             policy = policy.replace("frame-ancestors 'none'", "frame-ancestors https://finance-fixer.net")
         response.headers.update({
@@ -168,7 +168,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             "X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin",
             "X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY"})
         if office_frame:
-            del response.headers["X-Frame-Options"]
+            response.headers["X-Frame-Options"] = "SAMEORIGIN"
         # Only a successful static font may be reused by the same browser.
         if request.endpoint == "static" and response.status_code in (200, 206, 304) and response.mimetype == "font/woff2":
             response.headers["Cache-Control"] = "private, max-age=86400, no-transform"
@@ -537,7 +537,11 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         if not (item["private"] or item["hidden"]) and item["owner"]==PUBLIC_OWNER:
             # Board links carry no script, so the inflow is decided here: LinkedIn links carry utm_source=linkedin.
             src="linkedin" if request.args.get("utm_source")=="linkedin" else "board"
-            cta=dict(consult=url_for("consultation_form",topic=topic_for(item["title"]),src=src),kakao=KAKAO)
+            fields = {"src": src}
+            topic = topic_for(item["title"])
+            if topic:
+                fields["topic"] = topic
+            cta=dict(consult="https://finance-fixer.net/contact/apply/?"+urlencode(fields), kakao=KAKAO)
         return render_template("post.html",p=item,cta=cta,replies=replies,blocked=blocked,photos=photos,youtube=player["video"] if player else None,
                                pinned=pinned_post()==pid,has_video=db().execute("SELECT 1 FROM videos WHERE post=?",(pid,)).fetchone() is not None)
 
