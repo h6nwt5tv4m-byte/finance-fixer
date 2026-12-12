@@ -16,7 +16,7 @@ h1, h2, p { margin: 0; }
 }
 .cover .ff-bar {
   height: clamp(4.4rem,10.3vh,6.25rem); margin: 0 var(--ff-margin);
-  align-items: center; padding: 0; border-color: #fffae940; background: none; color: inherit;
+  align-items: center; padding: 0; border: 0; background: none; color: inherit;
 }
 .cover-copy { position: absolute; inset: 51% var(--ff-margin) auto; transform: translateY(-41%); }
 .cover-copy h1 {
@@ -26,11 +26,9 @@ h1, h2, p { margin: 0; }
 .cover-copy h1 span { display: block; margin-left: .66em; }
 .paths { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1.4rem,3vw,3.3rem); margin-top: clamp(1.55rem,5vh,4rem); }
 .paths a {
-  display: inline-flex; align-items: center; gap: clamp(.85rem,2vw,2.2rem); padding: .5rem 0 .7rem;
-  color: inherit; font-size: clamp(1rem,1.35vw,1.38rem); border-bottom: 1px solid #ddd6c595; text-decoration: none;
+  display: inline-flex; align-items: center; padding: .65rem 0;
+  color: inherit; font-size: clamp(1rem,1.35vw,1.38rem); font-weight: 600; text-decoration: none;
 }
-.paths a:hover { border-color: white; }
-.down { position: absolute; bottom: 3.7vh; left: var(--ff-margin); padding: .25rem .6rem .25rem 0; font: 1.7rem/1 var(--ff-sans); color: inherit; text-decoration: none; }
 .guide {
   max-width: 110rem; margin: auto; min-height: 62vh;
   padding: clamp(3.4rem,7vw,7.4rem) var(--ff-margin);
@@ -74,7 +72,6 @@ h1, h2, p { margin: 0; }
   font: 400 clamp(2.5rem, 4.6vw, 5rem)/1.12 var(--ff-serif);
   letter-spacing: -.08em;
 }
-.team-intro { margin: 1rem 0 clamp(2rem, 3.5vw, 3.5rem); color: var(--ff-muted); }
 .profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 4.5vw, 5rem); }
 .profiles article { border-top: 1px solid var(--ff-line); padding-top: 1.5rem; }
 .profiles .portrait {
@@ -95,11 +92,8 @@ h1, h2, p { margin: 0; }
   .cover-image { transform: none !important; }
 }
 
-/* The viewport photograph sits behind all three sections in the same stacking context. */
-.story {
-  isolation: isolate;
-  --profile-paper: rgba(245, 242, 235, .93);
-}
+/* Keep the fixed photograph behind the entire homepage, including its contact links. */
+.shared-home { isolation: isolate; }
 .story .cover { isolation: auto; overflow: visible; background: transparent; }
 .story .cover::after { content: none; }
 .story-backdrop {
@@ -114,35 +108,24 @@ h1, h2, p { margin: 0; }
 }
 .story-backdrop::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, #0a0b0866, transparent 76%),
-              linear-gradient(0deg, #0c0c0a44, transparent 30%, transparent 70%, #0f0e0c44);
+  background: rgba(10, 12, 12, .62);
 }
 .story .team {
   margin-top: 0; border: 0; background: transparent;
   padding-bottom: clamp(4rem, 10vw, 10rem);
 }
-.team-heading, .story .profiles article, .story .guide h2, .story .choices {
-  background: var(--profile-paper);
-  padding: clamp(1.15rem, 2.2vw, 2.4rem);
-}
 .team-heading {
-  width: fit-content; max-width: 100%;
   margin-bottom: clamp(2rem, 4vw, 4rem);
 }
-.story .team-intro { margin: .75rem 0 0; }
 .story .profiles { gap: clamp(1.5rem, 3vw, 3.5rem); }
-.story .profiles article { border: 0; }
+.story .profiles article { border: 0; padding: 0; }
+.story .portrait { background: transparent; }
 .story .guide {
   min-height: 84vh; min-height: 84svh;
   align-items: start;
 }
 .story .guide h2 { justify-self: start; }
-.story .choices { border: 0; padding-block: .4rem; }
-.story .choices details:last-child { border-bottom: 0; }
-.story + .office, .shared-home > .ff-foot {
-  position: relative; background: var(--ff-paper);
-}
-.shared-home > .ff-foot { box-shadow: 0 1px 0 var(--ff-paper); }
+.story .choices, .story .choices details { border: 0; }
 .story + .office { padding-top: clamp(2.75rem, 5vw, 5rem); }
 @media (max-width: 760px) {
   .story .team, .story .guide { padding-inline: max(var(--ff-margin), 7vw); }
@@ -151,7 +134,23 @@ h1, h2, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .story-backdrop .cover-image { transform: none !important; }
 }
+@media screen {
+  body.ff-public.shared-home {
+    color: #fffaf2;
+    --ff-muted: #f4eee6;
+    background-color: #25221c;
+    -webkit-tap-highlight-color: rgba(255, 230, 191, .18);
+  }
+  .shared-home .ff-foot { color: inherit; background: transparent; border: 0; }
+  .shared-home a:any-link { color: inherit; text-decoration: none; }
+  .shared-home :is(.paths, .links, .contact-list) a { color: #ffe6bf; font-weight: 600; }
+  .shared-home a:any-link:hover { text-decoration: underline; text-underline-offset: .25em; }
+  /* The profile section receives fragment focus. Tab stops keep their own visible outline. */
+  .shared-home #people:focus { outline: none; }
+  body.shared-home :is(a, button, summary):focus-visible { outline: 2px solid #ffe6bf; outline-offset: 3px; }
+}
 @media print {
+  body.ff-public.shared-home { color: #161616; --ff-muted: #333; background: white; }
   .story .cover { isolation: isolate; overflow: hidden; }
   .story-backdrop { position: absolute; height: 100%; }
   .story-backdrop .cover-image { height: 100%; transform: none !important; }
