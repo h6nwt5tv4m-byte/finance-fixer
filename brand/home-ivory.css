@@ -127,3 +127,20 @@ body.ivory-home {
 .inquiry-topics p { margin-bottom: 1rem; }
 .inquiry .office { border-top: 1px solid var(--ff-line); margin-top: 2.5rem; padding-top: 1.5rem; }
 .contact-options { display: flex; flex-wrap: wrap; gap: .45rem 1.25rem; }
+
+.team .portrait {
+  align-self: start;
+  background: var(--ff-paper);
+  isolation: isolate;
+}
+.team .portrait img {
+  filter: brightness(1.035);
+  mix-blend-mode: darken;
+  /* Fade the four outer edges while keeping the face and glasses fully opaque. */
+  --portrait-edges: linear-gradient(to right, transparent, black 7%, black 93%, transparent),
+                    linear-gradient(to bottom, transparent, black 5%, black 88%, transparent);
+  -webkit-mask-image: var(--portrait-edges);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--portrait-edges);
+  mask-composite: intersect;
+}
