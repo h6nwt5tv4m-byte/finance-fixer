@@ -1,8 +1,8 @@
 """Member resource directory and separately optional marketing email preferences."""
-import hmac
 import json
 from pathlib import Path
 import secrets
+import sqlite3
 import time
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
@@ -11,15 +11,17 @@ from mail_protocol import address
 from resource_email_store import RETENTION, initialize, store_path
 from storage import connect, write
 
-NOTICE = "2026-12-12-v1"
+NOTICE = "2026-12-12-v2"
 
 
-def install(app, database, db, viewer, editor, owner_id, preference_key):
-    initialize(database)
-
+def install(app, database, db, viewer, editor, verified_mailbox, preference_key):
     def store():
         if "resource_email_store" not in g:
-            g.resource_email_store = connect(store_path(database))
+            try:
+                initialize(database)
+                g.resource_email_store = connect(store_path(database))
+            except sqlite3.Error:
+                abort(503, description="이메일 수신 설정을 잠시 열 수 없습니다.")
         return g.resource_email_store
 
     @app.teardown_appcontext
@@ -29,7 +31,19 @@ def install(app, database, db, viewer, editor, owner_id, preference_key):
             connection.close()
 
     def forget(uid):
-        store().execute("DELETE FROM preferences WHERE member_key=?", (preference_key(uid),))
+        db().execute("INSERT OR IGNORE INTO settings(name,value) VALUES (?,?)",
+                     ("resource-email-forget:" + preference_key(uid), "1"))
+
+    def process_removals():
+        # Moderation records its decision on the account transaction, even if email storage is offline.
+        email_store = store()
+        with write(db()), write(email_store):
+            queued = db().execute("SELECT name FROM settings WHERE name GLOB 'resource-email-forget:*'").fetchall()
+            revoked = [row["name"].split(":", 1)[1] for row in queued]
+            revoked.extend(preference_key(row["owner"]) for row in db().execute("SELECT owner FROM blocked"))
+            email_store.executemany("DELETE FROM preferences WHERE member_key=?", ((key,) for key in revoked))
+            db().executemany("DELETE FROM settings WHERE name=?", ((row["name"],) for row in queued))
+
 
     app.config.setdefault("RESOURCE_CATALOG", Path(__file__).with_name("resource-catalog.json"))
 
@@ -47,8 +61,6 @@ def install(app, database, db, viewer, editor, owner_id, preference_key):
         uid = viewer()
         if not uid:
             return login_for("resources")
-        if not preference(uid):
-            return redirect(url_for("resource_preference"), 303)
         try:
             categories = json.loads(Path(app.config["RESOURCE_CATALOG"]).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -62,8 +74,9 @@ def install(app, database, db, viewer, editor, owner_id, preference_key):
             if request.method == "POST":
                 abort(403)
             return login_for("resource_preference")
+        process_removals()
         if request.method != "POST":
-            return render_template("resource_preference.html", pref=preference(uid))
+            return render_template("resource_preference.html", pref=preference(uid), verified=verified_mailbox())
 
         action = request.form.get("action")
         if action not in {"subscribe", "decline", "withdraw"}:
@@ -76,7 +89,7 @@ def install(app, database, db, viewer, editor, owner_id, preference_key):
                 email = address(request.form.get("email", "").strip())
             except (ValueError, UnicodeError):
                 abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
-            if not hmac.compare_digest(owner_id(email), uid):
+            if not verified_mailbox(email):
                 abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
 
         now = int(time.time())
@@ -100,6 +113,7 @@ def install(app, database, db, viewer, editor, owner_id, preference_key):
     def resource_subscribers():
         if not editor(viewer()):
             abort(403)
+        process_removals()
         subscribers = store().execute("""SELECT email,changed,notice FROM preferences
             WHERE email IS NOT NULL AND expires>? ORDER BY changed DESC""", (int(time.time()),)).fetchall()
         return render_template("resource_subscribers.html", subscribers=subscribers)

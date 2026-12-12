@@ -5,6 +5,9 @@
   <p>수신 중인 주소 <strong>{{ pref.email }}</strong></p>
   <form class="stack" method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="button" name="action" value="withdraw">수신 동의 철회</button></form>
   <p><a href="{{ url_for('resources') }}">자료실로 돌아가기</a></p>
+{% elif not verified %}
+  <p><a href="{{ url_for('login', return_to='https://board.finance-fixer.net/resources/preferences', reauth='1') }}">수신할 이메일 주소 인증하기</a></p>
+  <p><a href="{{ url_for('resources') }}">자료실로 돌아가기</a></p>
 {% else %}
   <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="button" name="action" value="decline">수신하지 않고 자료실 열기</button></form>
   <form class="stack" method="post">

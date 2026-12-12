@@ -336,8 +336,11 @@ class BoardTest(unittest.TestCase):
         self.assertNotIn("example-tool", response.text)
         self.assertIn("no-store", response.headers["Cache-Control"])
         self.assertEqual(self.get(self.guest, "/resources/subscribers").status_code, 403)
+        alias = self.account("qa+otp@gmail.com")
+        self.assertEqual(self.send(alias, settings, dict(action="subscribe", email="qa+different@gmail.com",
+            revision="new", use_email="yes", receive_ads="yes")).status_code, 400)
         reader = self.account("reader@example.test")
-        self.assertEqual(self.get(reader, url).location, settings)
+        self.assertIn("도구 시험", self.get(reader, url).text)
         self.assertEqual(reader.head(settings, base_url=ORIGIN).status_code, 200)
         form = self.get(reader, settings).text
         self.assertNotIn(" checked", form)

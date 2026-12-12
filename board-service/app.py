@@ -145,7 +145,13 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     def preference_key(uid):
         return hmac.new(identity_secret, ("resource-email\0" + uid).encode(), "sha256").hexdigest()
 
-    forget_resource_preference = install_resources(app, database, db, viewer, editor, owner_id, preference_key)
+    def verified_mailbox(email=None):
+        proof = session.get("verified_mailbox", "")
+        if not proof or not hmac.compare_digest(session.get("mailbox_login", ""), digest("session", login_token())):
+            return False
+        return email is None or hmac.compare_digest(proof, digest("otp-mailbox", email))
+
+    forget_resource_preference = install_resources(app, database, db, viewer, editor, verified_mailbox, preference_key)
     fiction_access.install(app, db, viewer, login_token, digest, editor)
     install_public_views(app, db)
     install_site_account(app, db, viewer, lambda uid: label(uid), digest, lambda: digest("bookmark-form", login_token()))
@@ -273,7 +279,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     @app.get("/login")
     def login():
         back = board_return_page(request.args.get("return_to"))
-        if back and viewer():
+        if back and viewer() and not session.get("challenge") and request.args.get("reauth") != "1":
             return redirect(back, code=303)
         return render_template("login.html", pending=bool(session.get("challenge")), back=back)
 
@@ -322,6 +328,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                                (previous,owner,now)).fetchone()
             # In the same browser, resending a live challenge sends the same number
             # without extending its lifetime or replenishing the allowed attempts.
+            mailbox = digest("otp-mailbox", email)
+            if prior and session.get("pending_mailbox") != mailbox:
+                prior = None
             challenge=previous if prior else secrets.token_urlsafe(24)
             code=f"{int(digest('mail-code',challenge),16)%1000000:06d}"
             proof=digest("otp",challenge+code)
@@ -337,6 +346,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                     session.pop("challenge",None)
                 db().execute("INSERT INTO challenges VALUES (?,?,?,?,5)",(challenge,owner,proof,now+600))
             blocked=db().execute("SELECT 1 FROM blocked WHERE owner=?",(owner,)).fetchone()
+        session["pending_mailbox"] = mailbox
         try:
             if not blocked:
                 send_code(email,code)
@@ -376,7 +386,11 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                         success=True
         if not success:
             abort(400,description="인증번호가 만료되었거나 일치하지 않습니다. 번호를 확인하거나 다시 요청해 주세요.")
+        mailbox = session.get("pending_mailbox")
         reset_login_session()
+        if mailbox:
+            session["verified_mailbox"] = mailbox
+            session["mailbox_login"] = digest("session", token)
         flash("이메일 인증이 완료되었습니다.")
         back = board_return_page(request.form.get("return_to"))
         response = move("continue_site", return_to=back) if back else move("index")
