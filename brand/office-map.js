@@ -6,22 +6,23 @@
       denied = true;
       container.hidden = true;
     };
-    window.showOfficeLocation = () => {
-      if (denied) return;
-      const office = new naver.maps.LatLng(37.6397674, 127.1240078);
-      container.hidden = false;
+    const sdk = document.createElement('script');
+    sdk.onload = () => {
+      const maps = window.naver?.maps;
+      if (denied || !maps) return;
       try {
-        const map = new naver.maps.Map(container, {
+        const office = new maps.LatLng(37.6397674, 127.1240078);
+        container.hidden = false;
+        const map = new maps.Map(container, {
           center: office, zoom: 16, zoomControl: true, scrollWheel: false
         });
-        new naver.maps.Marker({ map, position: office, title: '재무해결사 회계사사무소' });
+        new maps.Marker({ map, position: office, title: '재무해결사 회계사사무소' });
       } catch {
         container.hidden = true;
       }
     };
-    const sdk = document.createElement('script');
     sdk.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId='
-      + encodeURIComponent(container.dataset.clientId) + '&callback=showOfficeLocation';
+      + encodeURIComponent(container.dataset.clientId);
     document.head.append(sdk);
   }
   const observer = new IntersectionObserver(entries => {
