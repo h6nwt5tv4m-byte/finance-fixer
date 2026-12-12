@@ -537,11 +537,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         if not (item["private"] or item["hidden"]) and item["owner"]==PUBLIC_OWNER:
             # Board links carry no script, so the inflow is decided here: LinkedIn links carry utm_source=linkedin.
             src="linkedin" if request.args.get("utm_source")=="linkedin" else "board"
-            fields = {"src": src}
-            topic = topic_for(item["title"])
-            if topic:
-                fields["topic"] = topic
-            cta=dict(consult="https://finance-fixer.net/contact/apply/?"+urlencode(fields), kakao=KAKAO)
+            cta=dict(consult=url_for("consultation_form",topic=topic_for(item["title"]),src=src),kakao=KAKAO)
         return render_template("post.html",p=item,cta=cta,replies=replies,blocked=blocked,photos=photos,youtube=player["video"] if player else None,
                                pinned=pinned_post()==pid,has_video=db().execute("SELECT 1 FROM videos WHERE post=?",(pid,)).fetchone() is not None)
 

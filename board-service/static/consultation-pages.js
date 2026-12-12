@@ -3,6 +3,15 @@
   const field = document.querySelector('[name="visit_pages"]');
   const status = document.getElementById('visit-status');
   const origin = 'https://finance-fixer.net';
+  if (window === parent && option.form.dataset.officeStart === 'yes') {
+    const office = new URL('/contact/apply/', origin);
+    for (const name of ['src','topic']) {
+      const value = option.form.elements.namedItem(name)?.value;
+      if (value) office.searchParams.set(name, value);
+    }
+    location.replace(office.href);
+    return;
+  }
   let records = [];
   let timer, pending = false, waiting = false;
   function clear() {

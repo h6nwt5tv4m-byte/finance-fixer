@@ -35,7 +35,7 @@ NOTICE = "2026-11-24"
 
 VISIT_NOTICE = "2026-12-12"
 PUBLIC_PATH = re.compile(
-    r"/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|privacy|terms|faq|accounting-firms)/"
+    r"/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|privacy|terms|faq|accounting-firms(?:/firm)?)/"
     r"|columns/(?:grant-settlement|collective-buildings|apartment-reserve)/"
     r"|faq/[sw][0-9]{1,8}\.html|accounting-firms/firm/[0-9]{8}\.html)"
 )
@@ -141,7 +141,7 @@ def install(app, db, is_admin, network):
     @app.get("/consultation/received")
     def consultation_received():
         if not session.get("consultation_received"):
-            return redirect(url_for("consultation_form"))
+            return redirect(url_for("consultation_form", **({"office":"1"} if request.args.get("office") == "1" else {})))
         return render_template("consultation_received.html")
 
     @app.get("/consultations")

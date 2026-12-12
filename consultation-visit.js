@@ -4,7 +4,7 @@
   const key = 'ff-consult-public-pages-v1';
   const board = 'https://board.finance-fixer.net';
   const minute = () => Math.floor(Date.now() / 60000);
-  const office = /^\/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|privacy|terms|faq|accounting-firms)\/|columns\/(?:grant-settlement|collective-buildings|apartment-reserve)\/|faq\/[sw][0-9]{1,8}\.html|accounting-firms\/firm\/[0-9]{8}\.html)$/;
+  const office = /^\/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|privacy|terms|faq|accounting-firms(?:\/firm)?)\/|columns\/(?:grant-settlement|collective-buildings|apartment-reserve)\/|faq\/[sw][0-9]{1,8}\.html|accounting-firms\/firm\/[0-9]{8}\.html)$/;
   function recent() {
     try {
       const items = JSON.parse(sessionStorage.getItem(key) || '[]');
@@ -18,6 +18,10 @@
     const query = new URLSearchParams(location.search);
     if (['naver_blog','board','linkedin'].includes(query.get('src'))) url.searchParams.set('src', query.get('src'));
     if (['기장·세무 신고','세무 상담','회계감사·검토','기타 문의'].includes(query.get('topic'))) url.searchParams.set('topic', query.get('topic'));
+    const direct = new URL(url.href);
+    direct.searchParams.delete('office');
+    direct.searchParams.set('direct', '1');
+    document.getElementById('direct-form').href = direct.href;
     form.title = '상담 신청서';
     form.src = url.href;
     window.addEventListener('message', event => {

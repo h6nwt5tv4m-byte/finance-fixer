@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  {% if request.endpoint in ('consultation_form','consultation_received') and request.args.get('office') == '1' %}<base target="_top">{% endif %}
   {% block extra_head %}{% endblock %}
   <title>{% block title %}재무해결사 블로그{% endblock %} · 재무해결사</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='nav.css') }}">

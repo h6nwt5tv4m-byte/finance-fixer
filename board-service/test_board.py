@@ -264,7 +264,7 @@ class BoardTest(unittest.TestCase):
             link=re.search(r'<a class="button" href="([^"]+)">상담 신청</a>',aside)[1].replace("&amp;","&")
             return urlsplit(link)
         board=consult_link(url)
-        self.assertEqual((board.netloc,board.path),("finance-fixer.net","/contact/apply/"))
+        self.assertEqual(board.path,"/consultation")
         self.assertEqual(parse_qs(board.query),{"topic":["회계감사·검토"],"src":["board"]})
         linked=consult_link(url+"?utm_source=linkedin&utm_medium=social")
         self.assertEqual(parse_qs(linked.query)["src"],["linkedin"])
