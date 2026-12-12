@@ -1,17 +1,14 @@
-"""Member resource directory and separately optional marketing email preferences."""
+"""Public resource directory and withdrawal of existing email consents."""
 import json
 from pathlib import Path
-import secrets
 import sqlite3
 import time
 
 from flask import abort, flash, g, redirect, render_template, request, url_for
 
-from mail_protocol import address
 from resource_email_store import RETENTION, initialize, store_path
 from storage import connect, write
 
-NOTICE = "2026-12-12-v2"
 ELIGIBLE = """ FROM resource_mail.preferences AS p
     WHERE p.expires > ? AND p.epoch=(SELECT value FROM main.settings WHERE name='resource-email-epoch')
     AND p.changed > COALESCE((SELECT CAST(value AS INTEGER) FROM main.settings
@@ -21,7 +18,7 @@ ELIGIBLE = """ FROM resource_mail.preferences AS p
     AND NOT EXISTS (SELECT 1 FROM main.blocked WHERE resource_member_key(owner)=p.member_key)"""
 
 
-def install(app, database, db, viewer, editor, verified_mailbox, preference_key):
+def install(app, database, db, viewer, editor, preference_key):
     def store():
         if "resource_email_store" not in g:
             try:
@@ -58,11 +55,6 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
     def login_for(endpoint):
         return redirect(url_for("login", return_to="https://board.finance-fixer.net" + url_for(endpoint)), 303)
 
-    def preference(uid):
-        store()
-        return g.resource_reader.execute("SELECT p.*" + ELIGIBLE + " AND p.member_key=?",
-                            (int(time.time()), preference_key(uid))).fetchone()
-
     @app.get("/resources")
     def resources():
         try:
@@ -78,42 +70,28 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             if request.method == "POST":
                 abort(403)
             return login_for("resource_preference")
+        key = preference_key(uid)
         if request.method != "POST":
-            return render_template("resource_preference.html", back="https://board.finance-fixer.net/resources", pref=preference(uid), verified=verified_mailbox())
+            stored = store().execute(
+                "SELECT 1 FROM preferences WHERE member_key=? AND email IS NOT NULL", (key,)
+            ).fetchone()
+            return render_template("resource_preference.html", has_address=bool(stored),
+                                   back="https://board.finance-fixer.net/resources")
 
         action = request.form.get("action")
-        if action not in {"subscribe", "decline", "withdraw"}:
+        if action in {"subscribe", "decline"}:
+            abort(410, description="자료실 홍보 이메일 신규 신청이 종료되었습니다.")
+        if action != "withdraw":
             abort(400)
-        email = None
-        if action == "subscribe":
-            if not (request.form.get("use_email") == "yes" and request.form.get("receive_ads") == "yes"):
-                abort(400, description="두 동의 항목을 선택하거나, 수신하지 않고 자료실로 이동해 주세요.")
-            try:
-                email = address(request.form.get("email", "").strip())
-            except (ValueError, UnicodeError):
-                abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
-            if not verified_mailbox(email):
-                abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
 
-        # Lock the recipient store before the account. An unavailable store cannot hold up consultations.
         with write(store()), write(db()):
-            timestamp = event_order()
-            now = int(time.time())
             if viewer() != uid:
                 abort(403)
-            old = preference(uid)
-            if action == "subscribe" and request.form.get("revision") != (old["revision"] if old else "new"):
-                abort(409, description="수신 설정이 바뀌었습니다. 자료실에서 현재 설정을 확인해 주세요.")
-            epoch = db().execute("SELECT value FROM settings WHERE name='resource-email-epoch'").fetchone()[0]
-            store().execute("""INSERT INTO preferences
-                (member_key,email,changed,expires,notice,revision,epoch) VALUES (?,?,?,?,?,?,?)
-                ON CONFLICT(member_key) DO UPDATE SET email=excluded.email,changed=excluded.changed,
-                expires=excluded.expires,notice=excluded.notice,revision=excluded.revision,epoch=excluded.epoch""",
-                (preference_key(uid), email, timestamp, now + RETENTION, NOTICE, secrets.token_hex(16), epoch))
-        result = {"subscribe": "광고성 이메일 수신에 동의했습니다.", "withdraw": "광고성 이메일 수신 동의를 철회하고 주소를 삭제했습니다.",
-                  "decline": "광고성 이메일을 받지 않는 것으로 저장했습니다."}
-        flash("재무해결사 · " + time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600)) + " · " + result[action])
-        return redirect(url_for("resources"), 303)
+            removed = store().execute(
+                "DELETE FROM preferences WHERE member_key=? AND email IS NOT NULL", (key,)
+            ).rowcount
+        flash("수신 동의를 철회하고 홍보 이메일 주소를 삭제했습니다." if removed else "철회할 수신 동의가 없습니다.")
+        return redirect(url_for("resource_preference"), 303)
 
     @app.get("/resources/subscribers")
     def resource_subscribers():

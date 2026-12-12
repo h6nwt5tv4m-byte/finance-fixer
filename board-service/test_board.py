@@ -322,55 +322,76 @@ class BoardTest(unittest.TestCase):
         account = self.get(member, "/account").get_data(as_text=True)
         self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)
 
-    def test_resource_access_and_optional_email(self):
-        import json
-        catalog = Path(self.tmp.name) / "catalog.json"
-        catalog.write_text(json.dumps([{"id":"sample","title":"분류 시험","tools":[{
-            "href":"/example-tool/","name":"도구 시험","description":"설명 시험"}]}]))
-        self.app.config["RESOURCE_CATALOG"] = catalog
-        url = "/resources"
+    def test_public_resource_directory_and_retired_signup(self):
         settings = "/resources/preferences"
-        response = self.get(self.guest, url)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("example-tool", response.text)
-        self.assertNotIn('action="/logout"', response.text)
-        self.assertNotIn("수신 동의 명단", response.text)
-        self.assertEqual(self.get(self.guest, settings).status_code, 303)
-        self.assertEqual(self.send(self.guest, settings, {"action":"withdraw"}).status_code, 403)
-        self.assertIn("no-store", response.headers["Cache-Control"])
-        self.assertEqual(self.get(self.guest, "/resources/subscribers").status_code, 403)
-        alias = self.account("qa+otp@gmail.com")
-        self.assertEqual(self.send(alias, settings, dict(action="subscribe", email="qa+different@gmail.com",
-            revision="new", use_email="yes", receive_ads="yes")).status_code, 400)
-        reader = self.account("reader@example.test")
-        self.assertIn("도구 시험", self.get(reader, url).text)
-        self.assertEqual(reader.head(settings, base_url=ORIGIN).status_code, 200)
-        form = self.get(reader, settings).text
-        self.assertNotIn(" checked", form)
-        self.assertEqual(self.send(reader, settings, {"action":"decline"}).status_code, 303)
-        directory = self.get(reader, url)
-        self.assertIn("https://finance-fixer.net/example-tool/", directory.text)
-        self.assertIn("분류 시험", directory.text)
-        self.assertNotIn('action="/logout"', directory.text)
-        self.assertEqual(self.get(reader, "/resources/subscribers").status_code, 403)
-        op = self.account("admin@example.com")
-        self.assertNotIn("reader@example.test", self.get(op, "/resources/subscribers").text)
-        def sub(email, rev, **fields):
-            return self.send(reader, settings, dict(action="subscribe",email=email,revision=rev,**fields)).status_code
-        rev = re.search(r'name="revision" value="([^"]+)"', self.get(reader, settings).text)[1]
-        self.assertEqual(sub("other@example.test", rev, use_email="yes", receive_ads="yes"), 400)
-        self.assertEqual(sub("reader@example.test", rev, use_email="yes"), 400)
-        self.assertEqual(sub("reader@example.test", rev, use_email="yes", receive_ads="yes"), 303)
-        self.assertIn("reader@example.test", self.get(op, "/resources/subscribers").text)
-        backup(self.path, Path(self.tmp.name)/"copies")
-        snapshot=next((Path(self.tmp.name)/"copies").glob("*.sqlite"))
-        with closing(sqlite3.connect(snapshot)) as db:
-            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='preferences'").fetchone())
-        self.assertNotIn(b"reader@example.test", snapshot.read_bytes())
-        self.assertEqual(self.send(reader, settings, {"action":"withdraw"}).status_code, 303)
-        self.assertEqual(sub("reader@example.test", rev, use_email="yes", receive_ads="yes"), 409)
-        self.assertNotIn("reader@example.test", self.get(op, "/resources/subscribers").text)
-        self.assertEqual(self.get(reader, url).status_code, 200)
+        for client in (self.guest, self.account("reader@example.test"), self.account("admin@example.com")):
+            directory = self.get(client, "/resources")
+            self.assertEqual(directory.status_code, 200)
+            self.assertEqual(directory.text.count('class="resource-category"'), 4)
+            self.assertIn("no-store", directory.headers["Cache-Control"])
+            self.assertNotIn('action="/logout"', directory.text)
+            self.assertNotIn(settings, directory.text)
+            self.assertNotIn("/resources/subscribers", directory.text)
+            if client is self.guest:
+                self.assertEqual(self.get(client, settings).status_code, 303)
+                self.assertEqual(self.send(client, settings, {"action": "withdraw"}).status_code, 403)
+                continue
+            self.assertNotIn(settings, self.get(client, "/account").text)
+            self.assertIn("등록된 홍보 이메일 주소가 없습니다", self.get(client, settings).text)
+            for action in ("subscribe", "decline"):
+                stale = dict(action=action, email=self.emails[client], revision="new",
+                             use_email="yes", receive_ads="yes")
+                self.assertEqual(self.send(client, settings, stale).status_code, 410)
+            self.assertEqual(self.send(client, settings, {"action": "unexpected"}).status_code, 400)
+            self.assertNotIn('value="withdraw"', self.get(client, settings).text)
+
+    def test_withdraw_existing_resource_email(self):
+        import hmac
+        from resource_email_store import RETENTION, initialize as initialize_preferences, store_path
+
+        settings = "/resources/preferences"
+        listing = "/resources/subscribers"
+        first, second = "reader@example.test", "other@example.test"
+        reader, other, admin = self.account(first), self.account(second), self.account("admin@example.com")
+        initialize_preferences(self.path)
+        with closing(connect(self.path)) as db:
+            epoch = db.execute("SELECT value FROM settings WHERE name='resource-email-epoch'").fetchone()[0]
+        with closing(connect(store_path(self.path))) as store:
+            for email in (first, second):
+                key = hmac.new(self.identity, ("resource-email\0" + self.owner(email)).encode(), "sha256").hexdigest()
+                store.execute("INSERT INTO preferences VALUES (?,?,?,?,?,?,?)",
+                              (key, email, time.time_ns(), int(time.time()) + RETENTION, "old notice", "old revision", epoch))
+
+            for client in (self.guest, reader):
+                self.assertEqual(self.get(client, listing).status_code, 403)
+            self.assertIn(first, self.get(admin, listing).text)
+            form = self.get(reader, settings).text
+            self.assertIn('value="withdraw"', form)
+            self.assertNotIn('value="subscribe"', form)
+            self.assertNotIn('type="email"', form)
+            self.assertNotIn(second, form)
+            backup(self.path, Path(self.tmp.name) / "copies")
+            snapshot = next((Path(self.tmp.name) / "copies").glob("*.sqlite"))
+            with closing(sqlite3.connect(snapshot)) as copy:
+                self.assertIsNone(copy.execute("SELECT 1 FROM sqlite_master WHERE name='preferences'").fetchone())
+            self.assertNotIn(first.encode(), snapshot.read_bytes())
+
+            existing = list(store.execute("SELECT * FROM preferences ORDER BY member_key"))
+            stale = dict(action="subscribe", email=first, revision="old revision", use_email="yes", receive_ads="yes")
+            self.assertEqual(self.send(reader, settings, stale).status_code, 410)
+            self.assertEqual(list(store.execute("SELECT * FROM preferences ORDER BY member_key")), existing)
+            for _ in range(2):
+                self.assertEqual(self.send(reader, settings, {"action": "withdraw", "email": second}).status_code, 303)
+                self.assertEqual(self.send(reader, settings, stale).status_code, 410)
+                self.assertEqual([row[0] for row in store.execute("SELECT email FROM preferences")], [second])
+            self.assertNotIn('value="withdraw"', self.get(reader, settings).text)
+            self.assertNotIn(first, self.get(admin, listing).text)
+            # An expired address can still be erased before daily cleanup.
+            store.execute("UPDATE preferences SET expires=0")
+            self.assertNotIn(second, self.get(admin, listing).text)
+            self.assertIn('value="withdraw"', self.get(other, settings).text)
+            self.assertEqual(self.send(other, settings, {"action": "withdraw"}).status_code, 303)
+            self.assertEqual(store.execute("SELECT count(*) FROM preferences").fetchone()[0], 0)
 
     def test_member_board_and_delegated_fiction_login(self):
         import base64, hashlib, secrets

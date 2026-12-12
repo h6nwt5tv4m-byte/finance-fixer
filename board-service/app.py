@@ -145,13 +145,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     def preference_key(uid):
         return hmac.new(identity_secret, ("resource-email\0" + uid).encode(), "sha256").hexdigest()
 
-    def verified_mailbox(email=None):
-        proof = session.get("verified_mailbox", "")
-        if not proof or not hmac.compare_digest(session.get("mailbox_login", ""), digest("session", login_token())):
-            return False
-        return email is None or hmac.compare_digest(proof, digest("otp-mailbox", email))
-
-    forget_resource_preference = install_resources(app, database, db, viewer, editor, verified_mailbox, preference_key)
+    forget_resource_preference = install_resources(app, database, db, viewer, editor, preference_key)
     fiction_access.install(app, db, viewer, login_token, digest, editor)
     install_public_views(app, db)
     install_site_account(app, db, viewer, lambda uid: label(uid), digest, lambda: digest("bookmark-form", login_token()))
@@ -386,11 +380,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                         success=True
         if not success:
             abort(400,description="인증번호가 만료되었거나 일치하지 않습니다. 번호를 확인하거나 다시 요청해 주세요.")
-        mailbox = session.get("pending_mailbox")
         reset_login_session()
-        if mailbox:
-            session["verified_mailbox"] = mailbox
-            session["mailbox_login"] = digest("session", token)
         flash("이메일 인증이 완료되었습니다.")
         back = board_return_page(request.form.get("return_to"))
         response = move("continue_site", return_to=back) if back else move("index")

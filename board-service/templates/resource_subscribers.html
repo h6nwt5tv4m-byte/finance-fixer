@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}자료실 이메일 수신 동의 명단{% endblock %}
 {% block main %}<section class="narrow"><h1>자료실 이메일 수신 동의 명단</h1>
-<p>현재 동의가 유효한 주소 {{ subscribers|length }}개입니다. 발송 전 다시 확인해 주세요.</p>
+<p>기존 신청 중 동의가 유효한 주소는 {{ subscribers|length }}개입니다.</p>
 {% if subscribers %}<ul>{% for row in subscribers %}<li>{{ row.email }} · {{ row.changed|day }} 동의 · {{ row.notice }}</li>{% endfor %}</ul>{% endif %}
 </section>{% endblock %}

@@ -2,7 +2,6 @@
 {% block title %}자료실{% endblock %}
 {% block main %}<section class="resource-directory">
   <h1>자료실</h1>
-  <p><a href="{{ url_for('resource_preference') }}">기장·감사와 새 도구 소식 받기 · 이메일 수신 설정</a></p>
   {% for group in categories %}
   <details class="resource-category">
     <summary><h2>{{ group.title }}</h2></summary>
@@ -11,5 +10,4 @@
     </ul>
   </details>
   {% endfor %}
-  {% if admin %}<p><a href="{{ url_for('resource_subscribers') }}">수신 동의 명단</a></p>{% endif %}
 </section>{% endblock %}
