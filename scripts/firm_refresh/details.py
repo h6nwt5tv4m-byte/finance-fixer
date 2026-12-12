@@ -6,6 +6,7 @@ import re
 from xml.etree import ElementTree as ET
 
 
+SITE_FOOTER = (Path(__file__).resolve().parents[2] / "board-service/templates/site_footer.html").read_text().rstrip()
 BASE = "https://finance-fixer.net/accounting-firms/firm/"
 DART = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo="
 PENSION = "https://www.data.go.kr/data/15083277/fileData.do"
@@ -24,6 +25,7 @@ def page(title, description, url, body):
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accounting-firms/firms.css">
 <link rel="stylesheet" href="/brand/library.css">
+<link rel="stylesheet" href="/brand/site-footer.css">
 </head>
 <body class="ff-public">
 <header class="ff-bar">
@@ -35,13 +37,7 @@ def page(title, description, url, body):
     {body}
   </main>
   <script defer src="/ga.js"></script>
-<footer class="ff-foot">
-  <span>재무해결사</span>
-  <nav aria-label="하단 메뉴"><a href="/services/">하는 일</a><a href="https://board.finance-fixer.net/">재무해결사 블로그</a>
-    <a href="/privacy/">개인정보처리방침</a><a href="/terms/">이용약관</a>
-    <a data-site-account href="https://board.finance-fixer.net/account">로그인</a></nav>
-</footer>
-<script defer src="/account.js"></script>
+{SITE_FOOTER}
 </body>
 </html>
 """

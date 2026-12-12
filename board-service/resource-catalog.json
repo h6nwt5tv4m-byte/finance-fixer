@@ -1,0 +1,91 @@
+[
+  {
+    "id": "tax",
+    "title": "기장·세무",
+    "tools": [
+      {
+        "href": "/rates/",
+        "name": "업종별 경비율 조회",
+        "description": "업종에 적용되는 단순경비율과 기준경비율을 찾아봅니다."
+      },
+      {
+        "href": "/faq/",
+        "name": "세금 질문과 답변",
+        "description": "자주 묻는 세금 질문과 근거 조문을 확인합니다."
+      },
+      {
+        "href": "/db/",
+        "name": "회계사DB 안내",
+        "description": "상담과 검토에 쓰는 회계·세무·법령 자료의 범위를 살펴봅니다."
+      }
+    ]
+  },
+  {
+    "id": "audit",
+    "title": "회계감사",
+    "tools": [
+      {
+        "href": "/oegam/",
+        "name": "외부감사 대상 확인",
+        "description": "우리 회사의 감사 대상 여부와 감사인 선임 기한을 확인합니다."
+      },
+      {
+        "href": "https://aptfee.finance-fixer.net/",
+        "name": "아파트 감사보수·관리비 비교",
+        "description": "비슷한 단지의 감사보수와 관리비를 비교합니다."
+      },
+      {
+        "href": "https://gamsain.finance-fixer.net/",
+        "name": "기업별 감사인 조회",
+        "description": "비상장 기업의 외부감사를 맡은 감사인을 찾습니다."
+      },
+      {
+        "href": "/public-audit/",
+        "name": "공공기관 감사 계약 조회",
+        "description": "기관별 감사인 이력과 공개된 계약금액을 확인합니다."
+      },
+      {
+        "href": "/accounting-firms/",
+        "name": "회계법인 비교",
+        "description": "회계법인별 매출과 국민연금 가입 변동을 비교합니다."
+      }
+    ]
+  },
+  {
+    "id": "business",
+    "title": "기업·상권 분석",
+    "tools": [
+      {
+        "href": "https://bench.finance-fixer.net/",
+        "name": "업종별 재무비율 비교",
+        "description": "기업의 재무비율을 같은 업종·규모와 비교합니다."
+      },
+      {
+        "href": "https://sangkwon.finance-fixer.net/",
+        "name": "서울 상권 조회",
+        "description": "상권별 점포 수, 매출, 임대료를 살펴봅니다."
+      },
+      {
+        "href": "https://econ.finance-fixer.net/",
+        "name": "경제지표 보기",
+        "description": "생산·소비·투자 등 주요 지표의 최근 변화를 봅니다."
+      }
+    ]
+  },
+  {
+    "id": "opportunities",
+    "title": "지원사업·채용",
+    "tools": [
+      {
+        "href": "https://jiwon.finance-fixer.net/",
+        "name": "지원사업 공고 찾기",
+        "description": "정부·지자체 지원사업을 지역과 분야별로 찾습니다."
+      },
+      {
+        "href": "https://jobs.finance-fixer.net/",
+        "name": "공공기관 채용·위원 모집",
+        "description": "공공기관 채용과 위원 공개모집 공고를 확인합니다."
+      }
+    ]
+  }
+]

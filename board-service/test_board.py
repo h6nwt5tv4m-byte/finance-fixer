@@ -217,7 +217,7 @@ class BoardTest(unittest.TestCase):
                 continue
             text=(site/page).read_text()
             self.assertNotIn("자유게시판",text,page)
-            self.assertIn("재무해결사 블로그",text,page)
+            self.assertIn("블로그",text,page)
 
     def test_blog_criterion3_only_the_operator_writes_and_comments_are_closed(self):
         member=self.account("member@example.com")

@@ -58,6 +58,7 @@ HEAD = """<!DOCTYPE html>
   </style>
   <link rel="stylesheet" href="/nav.css" />
 <link rel="stylesheet" href="/brand/library.css">
+<link rel="stylesheet" href="/brand/site-footer.css">
 </head>
 <body class="ff-public">
   <header class="ff-bar">
@@ -67,17 +68,12 @@ HEAD = """<!DOCTYPE html>
   <div class="wrap">
     <main>
 """
+SITE_FOOTER = (ROOT.parent / "board-service/templates/site_footer.html").read_text().rstrip()
 FOOT = """    </main>
     <footer class="foot"><span>© 2026 재무해결사</span><span>법령 원문 기준 · 자문 아님</span><span><a href="https://finance-fixer.net/">finance-fixer.net</a></span></footer>
   </div>
 <script async src="/ga.js"></script>
-<footer class="ff-foot">
-  <span>재무해결사</span>
-  <nav aria-label="하단 메뉴"><a href="/services/">하는 일</a><a href="https://board.finance-fixer.net/">재무해결사 블로그</a>
-    <a href="/privacy/">개인정보처리방침</a><a href="/terms/">이용약관</a>
-    <a data-site-account href="https://board.finance-fixer.net/account">로그인</a></nav>
-</footer>
-<script defer src="/account.js"></script>
+""" + SITE_FOOTER + """
 </body>
 </html>
 """
