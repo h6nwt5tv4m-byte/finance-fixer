@@ -88,13 +88,14 @@ def install(app, database, db, viewer, editor, preference_key):
         with write(store()), write(db()):
             if viewer() != uid:
                 abort(403)
-            removed = store().execute(
+            receipt = store().execute(
                 """UPDATE preferences SET email=NULL, changed=MAX(changed+1, ?), revision=?
-                   WHERE member_key=? AND email IS NOT NULL""",
+                   WHERE member_key=? AND email IS NOT NULL RETURNING changed""",
                 (time.time_ns(), secrets.token_hex(16), key)
-            ).rowcount
-        if removed:
-            today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
+            ).fetchone()
+        if receipt:
+            processed = receipt["changed"] // 1_000_000_000
+            today = time.strftime("%Y-%m-%d", time.gmtime(processed + 9 * 3600))
             flash(f"재무해결사 · {today} · 수신 동의를 철회하고 홍보 이메일 주소를 삭제했습니다.")
         else:
             flash("철회할 수신 동의가 없습니다.")

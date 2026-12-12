@@ -349,6 +349,7 @@ class BoardTest(unittest.TestCase):
 
     def test_withdraw_existing_resource_email(self):
         import hmac
+        from unittest.mock import patch
         from resource_email_store import RETENTION, initialize as initialize_preferences, store_path
 
         settings = "/resources/preferences"
@@ -384,8 +385,17 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(list(store.execute("SELECT * FROM preferences ORDER BY member_key")), existing)
             original = store.execute("SELECT * FROM preferences WHERE email=?", (first,)).fetchone()
             receipt = None
+            korea_offset = 9 * 3600
+            next_midnight = (int(time.time()) + korea_offset) // 86400 * 86400 + 86400 - korea_offset
             for _ in range(2):
-                self.assertEqual(self.send(reader, settings, {"action": "withdraw", "email": second}).status_code, 303)
+                with patch("resources.time", wraps=time) as clock:
+                    clock.time_ns.return_value = next_midnight * 1_000_000_000 - 1
+                    clock.time.return_value = next_midnight
+                    result = self.send(reader, settings, {"action": "withdraw", "email": second})
+                self.assertEqual(result.status_code, 303)
+                if receipt is None:
+                    expected_day = time.strftime("%Y-%m-%d", time.gmtime(next_midnight - 1 + korea_offset))
+                    self.assertIn(f"재무해결사 · {expected_day} ·", self.get(reader, settings).text)
                 saved = store.execute("SELECT * FROM preferences WHERE member_key=?", (original["member_key"],)).fetchone()
                 self.assertIsNone(saved["email"])
                 self.assertEqual((saved["expires"], saved["notice"]), (original["expires"], original["notice"]))
