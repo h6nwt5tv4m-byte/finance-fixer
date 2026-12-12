@@ -6,7 +6,7 @@
   {% block extra_head %}{% endblock %}
   <title>{% block title %}재무해결사 블로그{% endblock %} · 재무해결사</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='nav.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='board.css', v='resource-categories') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='board.css', v='footer-alignment') }}">
 </head>
 <body>
   {% include 'site_header.html' %}
@@ -24,12 +24,18 @@
     {% block main %}{% endblock %}
   </main>
   <footer>
-    <a href="https://finance-fixer.net/services/">하는 일</a>
-    <a href="{{ url_for('index') }}">재무해결사 블로그</a>
-    <a href="{{ url_for('resources') }}">자료실</a>
-    {% if uid %}<a href="{{ url_for('account', return_to=back|default(none)) }}" title="내 계정">내 계정</a>
-    {% else %}<a href="{{ url_for('login', return_to=back|default(none)) }}">로그인</a>{% endif %}
-    <a href="https://finance-fixer.net/privacy/#board">개인정보처리방침</a>
+    <nav class="footer-links" aria-label="하단 메뉴">
+      <div>
+        <a href="https://finance-fixer.net/services/">하는 일</a>
+        <a href="{{ url_for('index') }}">재무해결사 블로그</a>
+        <a href="{{ url_for('resources') }}">자료실</a>
+      </div>
+      <div>
+        {% if uid %}<a href="{{ url_for('account', return_to=back|default(none)) }}" title="내 계정">내 계정</a>
+        {% else %}<a href="{{ url_for('login', return_to=back|default(none)) }}">로그인</a>{% endif %}
+        <a href="https://finance-fixer.net/privacy/#board">개인정보처리방침</a>
+      </div>
+    </nav>
   </footer>
 </body>
 </html>
