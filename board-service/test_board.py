@@ -320,7 +320,7 @@ class BoardTest(unittest.TestCase):
                 for resource in ("하는 일", "자료실", "블로그"):
                     self.assertIn(resource, html.split('<footer class="site-footer">', 1)[1])
         account = self.get(member, "/account").get_data(as_text=True)
-        self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)
+        self.assertNotIn("https://library.finance-fixer.net/bookworm/", account)
 
     def test_public_resource_directory_and_retired_signup(self):
         settings = "/resources/preferences"

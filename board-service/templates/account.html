@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% block main %}<section class="narrow">
 <h1>내 계정</h1><p>{{ label(uid) }} 계정으로 로그인했습니다.</p>
 <p><a class="button" href="{{ back }}">홈페이지로 돌아가기</a></p>
-<p><a href="/?view=mine">게시판에 내가 쓴 글</a> · <a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a></p>
+<p><a href="/?view=mine">게시판에 내가 쓴 글</a></p>
 {% if admin %}<p><a href="{{ url_for('resource_subscribers') }}">기존 수신 동의 명단</a></p>{% endif %}
 </section>{% endblock %}
