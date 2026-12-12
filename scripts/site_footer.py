@@ -1,4 +1,4 @@
-"""Refresh checked-in company footers with --write, or verify Pages ships them byte-for-byte."""
+"""Check or refresh source footers. To verify a Pages output directory, pass its git archive."""
 import argparse
 from pathlib import Path
 import re
@@ -73,6 +73,8 @@ if __name__ == "__main__":
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--archive", type=Path, help="verify every published file against the Pages git archive")
     args = parser.parse_args()
+    if not args.archive and args.site.resolve() != ROOT and not args.write:
+        parser.error("checking a Pages output directory requires its --archive")
     if args.archive:
         if args.write:
             parser.error("--archive checks the read-only output of a build")
