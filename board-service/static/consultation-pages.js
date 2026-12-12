@@ -5,7 +5,7 @@
   const origin = 'https://finance-fixer.net';
   const form = option.form;
   const touched = form.contains(document.activeElement) || form.elements.email.value || form.elements.note.value ||
-    form.elements.consent.checked || option.checked || performance.now() > 1200 ||
+    form.elements.consent.checked || option.checked ||
     [...form.elements.topic.options].some((o,i) => o.selected !== (o.defaultSelected || (i === 0 && !form.elements.topic.value)));
   if (window === parent && !touched && form.dataset.officeStart === 'yes') {
     const office = new URL('/contact/apply/', origin);
