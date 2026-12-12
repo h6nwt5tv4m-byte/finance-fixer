@@ -142,6 +142,7 @@ h1, h2, p { margin: 0; }
 .story + .office, .shared-home > .ff-foot {
   position: relative; background: var(--ff-paper);
 }
+.shared-home > .ff-foot { box-shadow: 0 1px 0 var(--ff-paper); }
 .story + .office { padding-top: clamp(2.75rem, 5vw, 5rem); }
 @media (max-width: 760px) {
   .story .team, .story .guide { padding-inline: max(var(--ff-margin), 7vw); }
@@ -149,4 +150,9 @@ h1, h2, p { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .story-backdrop .cover-image { transform: none !important; }
+}
+@media print {
+  .story .cover { isolation: isolate; overflow: hidden; }
+  .story-backdrop { position: absolute; height: 100%; }
+  .story-backdrop .cover-image { height: 100%; transform: none !important; }
 }
