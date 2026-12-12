@@ -33,7 +33,7 @@ body.home {
 .cover-image { object-fit: cover; object-position: 58% 50%; }
 .cover-art::after {
   content: "";
-  background: linear-gradient(180deg, rgb(9 12 11 / .65), transparent 24%),
+  background: linear-gradient(180deg, rgb(9 12 11 / .7) 0 4.6rem, transparent 11rem),
     linear-gradient(90deg, rgb(12 14 13 / .74) 0%, rgb(12 14 13 / .56) 47%, transparent 84%);
 }
 .cover .ff-bar {
@@ -164,7 +164,7 @@ body.home {
   .cover h1 { font-size: clamp(3.5rem, 12vw, 5.8rem); }
   .cover h1 span { display: block; }
   .cover-art::after {
-    background: linear-gradient(180deg, rgb(9 12 11 / .63), transparent 30%, rgb(12 14 13 / .68) 72%);
+    background: linear-gradient(180deg, rgb(9 12 11 / .7) 0 4rem, transparent 30%, rgb(12 14 13 / .68) 72%);
   }
   .paths a { min-width: 7.4rem; min-height: 3rem; padding-inline: 1rem; }
   .profiles { grid-template-columns: 1fr; row-gap: 2.5rem; }
