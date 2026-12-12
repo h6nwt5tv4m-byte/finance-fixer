@@ -1,4 +1,6 @@
-{% extends 'base.html' %}{% block title %}자료실{% endblock %}
+{% extends 'base.html' %}
+{% block page_class %}resources-page{% endblock %}
+{% block title %}자료실{% endblock %}
 {% block main %}<section class="resource-directory">
   <h1>자료실</h1>
   <p><a href="{{ url_for('resource_preference') }}">기장·감사와 새 도구 소식 받기 · 이메일 수신 설정</a></p>

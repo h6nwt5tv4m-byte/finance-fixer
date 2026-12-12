@@ -116,7 +116,7 @@ h2 { font-size: 1.5rem; }
 .pages { justify-content: center; margin: 1.6rem 0; font-size: .875rem; }
 .pages a, .back, .source, .hint a { text-decoration: underline; text-underline-offset: .22em; }
 .reading, .narrow { max-width: 41rem; margin-inline: auto; }
-:is(.narrow, main:has(> .narrow) + footer) { max-width: 30rem; }
+.narrow, .login-page footer { max-width: 30rem; }
 .back { display: inline-block; margin-bottom: 1.5rem; }
 .reading h1, .narrow h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); }
 .byline { flex-wrap: wrap; gap: .35rem 1rem; margin: .85rem 0; }
@@ -201,7 +201,7 @@ main .narrow h1 { font-family: "Gowun Batang", Batang, serif; font-weight: 400; 
   header.office-bar { gap: .65rem; }
   .office-bar nav { flex-wrap: wrap; gap: .45rem .9rem; }
 }
-:is(.resource-directory, main:has(> .resource-directory) + footer) { max-width: 48rem; margin-inline: auto; }
+.resource-directory, .resources-page footer { max-width: 48rem; margin-inline: auto; }
 .resource-directory h1, .resource-directory h2 { font-family: var(--font-display); font-weight: 400; }
 .resource-category { border-bottom: 1px solid var(--line); }
 .resource-category:first-of-type { border-top: 1px solid var(--line); margin-top: 2rem; }

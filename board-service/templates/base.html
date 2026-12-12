@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='nav.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='board.css', v='footer-alignment') }}">
 </head>
-<body>
+<body class="{% block page_class %}{% endblock %}">
   {% include 'site_header.html' %}
   <main>
     {% if uid %}
