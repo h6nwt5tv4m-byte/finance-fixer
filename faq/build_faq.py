@@ -141,7 +141,7 @@ def page(item: dict) -> str:
         body.append("<h2>달라지는 경우</h2><ul class=\"caveats\">" + "".join(f"<li>{esc(c)}</li>" for c in item["caveats"]) + "</ul>")
     if item.get("n_asked") and source_label(item):
         body.append(f'<p class="muted" style="margin-top:2rem">같은 주제의 질문이 {source_label(item)}에서 {int(item["n_asked"])}번 나왔습니다. 질문은 요지만 옮기고 질문자 정보는 담지 않습니다.</p>')
-    body.append(f'<div class="note"><p>{DISCLAIMER}</p><p style="margin-top:.75rem">상담이 필요하시면 <a href="https://finance-fixer.net/contact/">재무해결사</a>로 연락 주세요.</p></div>')
+    body.append(f'<div class="note"><p>{DISCLAIMER}</p><p style="margin-top:.75rem">상담이 필요하시면 <a href="https://finance-fixer.net/contact/#contact">재무해결사</a>로 연락 주세요.</p></div>')
     body.append(FOOT)
     return "\n".join(body)
 
