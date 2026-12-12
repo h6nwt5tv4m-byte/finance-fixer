@@ -40,10 +40,17 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             if connection is not None:
                 connection.close()
 
+    def event_order():
+        # The account write transaction serializes consent and moderation even if NTP steps backwards.
+        row = db().execute("SELECT value FROM settings WHERE name='resource-email-last-event'").fetchone()
+        value = max(time.time_ns(), int(row[0]) + 1 if row else 0)
+        db().execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-last-event',?)", (str(value),))
+        return value
+
     def forget(uid):
         # A dated revocation cannot cancel a later consent after a board backup restore.
         db().execute("INSERT OR REPLACE INTO settings(name,value) VALUES (?,?)",
-                     ("resource-email-forget:" + preference_key(uid), str(time.time_ns())))
+                     ("resource-email-forget:" + preference_key(uid), str(event_order())))
 
     app.config.setdefault("RESOURCE_CATALOG", Path(__file__).with_name("resource-catalog.json"))
 
@@ -92,8 +99,8 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
 
         # Lock the recipient store before the account. An unavailable store cannot hold up consultations.
         with write(store()), write(db()):
-            timestamp = time.time_ns()
-            now = timestamp // 1_000_000_000
+            timestamp = event_order()
+            now = int(time.time())
             if viewer() != uid:
                 abort(403)
             old = preference(uid)
@@ -114,9 +121,9 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
         if not editor(viewer()):
             abort(403)
         store()
-        subscribers = g.resource_reader.execute("SELECT p.email,p.changed / 1000000000 AS changed,p.notice" + ELIGIBLE +
+        subscribers = g.resource_reader.execute("SELECT p.email,(p.expires - ?) AS changed,p.notice" + ELIGIBLE +
                                    " AND p.email IS NOT NULL ORDER BY p.changed DESC",
-                                   (int(time.time()),)).fetchall()
+                                   (RETENTION, int(time.time()))).fetchall()
         return render_template("resource_subscribers.html", subscribers=subscribers)
 
     return forget
