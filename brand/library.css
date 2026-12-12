@@ -55,7 +55,13 @@
     margin: 0 auto;
     padding: var(--ff-start) 0 clamp(3rem, 7vw, 6rem);
   }
-  .ff-public > main#main { width: var(--ff-wide); }
+  /* Keep the title and filters on the reading column. Give results up to 6rem more on each side. */
+  .ff-public > main#main {
+    --result-margin: clamp(-6rem, calc((48rem - 100vw) / 2 + var(--ff-gutter)), 0rem);
+  }
+  main#main #results { margin-inline: var(--result-margin); }
+  main#main #list-view > .intro { margin-inline-end: var(--result-margin); }
+  html[lang="en"] .tool { grid-template-columns: minmax(0, 1fr); }
   .ff-public :is(main, .wrap) h1 {
     font: 400 clamp(2.1rem, 5vw, 3.25rem)/1.4 var(--ff-serif);
     letter-spacing: -.025em;
@@ -178,5 +184,5 @@
   html { scroll-behavior: auto !important; }
 }
 @media print {
-  .ff-public > :is(.ff-bar, .ff-foot) { display: none; }
+  .ff-public > .ff-bar, .ff-public > .ff-foot:not(.foot) { display: none; }
 }
