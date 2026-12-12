@@ -3,7 +3,11 @@
   const field = document.querySelector('[name="visit_pages"]');
   const status = document.getElementById('visit-status');
   const origin = 'https://finance-fixer.net';
-  if (window === parent && option.form.dataset.officeStart === 'yes') {
+  const form = option.form;
+  const touched = form.contains(document.activeElement) || form.elements.email.value || form.elements.note.value ||
+    form.elements.consent.checked || option.checked || performance.now() > 1200 ||
+    [...form.elements.topic.options].some((o,i) => o.selected !== (o.defaultSelected || (i === 0 && !form.elements.topic.value)));
+  if (window === parent && !touched && form.dataset.officeStart === 'yes') {
     const office = new URL('/contact/apply/', origin);
     for (const name of ['src','topic']) {
       const value = option.form.elements.namedItem(name)?.value;

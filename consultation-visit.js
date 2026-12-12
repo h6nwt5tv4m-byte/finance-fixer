@@ -21,7 +21,8 @@
     const direct = new URL(url.href);
     direct.searchParams.delete('office');
     direct.searchParams.set('direct', '1');
-    document.getElementById('direct-form').href = direct.href;
+    const directLink = document.getElementById('direct-form');
+    if (directLink) directLink.href = direct.href;
     form.title = '상담 신청서';
     form.src = url.href;
     window.addEventListener('message', event => {
