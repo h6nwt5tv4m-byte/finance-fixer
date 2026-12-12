@@ -336,7 +336,9 @@ class BoardTest(unittest.TestCase):
                 self.assertEqual(self.get(client, settings).status_code, 303)
                 self.assertEqual(self.send(client, settings, {"action": "withdraw"}).status_code, 403)
                 continue
-            self.assertNotIn(settings, self.get(client, "/account").text)
+            account = self.get(client, "/account").text
+            self.assertNotIn(settings, account)
+            self.assertEqual("/resources/subscribers" in account, self.emails[client] == "admin@example.com")
             self.assertIn("등록된 홍보 이메일 주소가 없습니다", self.get(client, settings).text)
             for action in ("subscribe", "decline"):
                 stale = dict(action=action, email=self.emails[client], revision="new",
@@ -380,10 +382,20 @@ class BoardTest(unittest.TestCase):
             stale = dict(action="subscribe", email=first, revision="old revision", use_email="yes", receive_ads="yes")
             self.assertEqual(self.send(reader, settings, stale).status_code, 410)
             self.assertEqual(list(store.execute("SELECT * FROM preferences ORDER BY member_key")), existing)
+            original = store.execute("SELECT * FROM preferences WHERE email=?", (first,)).fetchone()
+            receipt = None
             for _ in range(2):
                 self.assertEqual(self.send(reader, settings, {"action": "withdraw", "email": second}).status_code, 303)
+                saved = store.execute("SELECT * FROM preferences WHERE member_key=?", (original["member_key"],)).fetchone()
+                self.assertIsNone(saved["email"])
+                self.assertEqual((saved["expires"], saved["notice"]), (original["expires"], original["notice"]))
+                self.assertGreater(saved["changed"], original["changed"])
+                self.assertNotEqual(saved["revision"], original["revision"])
+                if receipt is not None:
+                    self.assertEqual(saved, receipt)
+                receipt = saved
                 self.assertEqual(self.send(reader, settings, stale).status_code, 410)
-                self.assertEqual([row[0] for row in store.execute("SELECT email FROM preferences")], [second])
+                self.assertEqual([row[0] for row in store.execute("SELECT email FROM preferences WHERE email IS NOT NULL")], [second])
             self.assertNotIn('value="withdraw"', self.get(reader, settings).text)
             self.assertNotIn(first, self.get(admin, listing).text)
             # An expired address can still be erased before daily cleanup.
@@ -391,7 +403,7 @@ class BoardTest(unittest.TestCase):
             self.assertNotIn(second, self.get(admin, listing).text)
             self.assertIn('value="withdraw"', self.get(other, settings).text)
             self.assertEqual(self.send(other, settings, {"action": "withdraw"}).status_code, 303)
-            self.assertEqual(store.execute("SELECT count(*) FROM preferences").fetchone()[0], 0)
+            self.assertEqual(store.execute("SELECT count(email) FROM preferences").fetchone()[0], 0)
 
     def test_member_board_and_delegated_fiction_login(self):
         import base64, hashlib, secrets

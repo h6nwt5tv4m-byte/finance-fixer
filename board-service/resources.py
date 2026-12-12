@@ -1,6 +1,7 @@
 """Public resource directory and withdrawal of existing email consents."""
 import json
 from pathlib import Path
+import secrets
 import sqlite3
 import time
 
@@ -88,7 +89,9 @@ def install(app, database, db, viewer, editor, preference_key):
             if viewer() != uid:
                 abort(403)
             removed = store().execute(
-                "DELETE FROM preferences WHERE member_key=? AND email IS NOT NULL", (key,)
+                """UPDATE preferences SET email=NULL, changed=MAX(changed+1, ?), revision=?
+                   WHERE member_key=? AND email IS NOT NULL""",
+                (time.time_ns(), secrets.token_hex(16), key)
             ).rowcount
         flash("수신 동의를 철회하고 홍보 이메일 주소를 삭제했습니다." if removed else "철회할 수신 동의가 없습니다.")
         return redirect(url_for("resource_preference"), 303)
