@@ -64,7 +64,7 @@
 .services dd { margin: 0; color: var(--ff-soft); }
 .ff-content section + section { margin-top: 2.5rem; }
 .ff-content h2, .inquiry h2 { margin-bottom: .75rem; }
-.ff-content #method .ff-button, .inquiry .office-hours { margin-top: 1rem; }
+.directory > .office-inquiry, .inquiry .office-hours { margin-top: 1rem; }
 .channels a { display: inline-flex; align-items: center; gap: .45em; }
 .channels svg { width: 1.2em; height: 1.2em; }
 .profiles article {
