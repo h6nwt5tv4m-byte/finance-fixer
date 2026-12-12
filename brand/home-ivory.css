@@ -131,16 +131,17 @@ body.ivory-home {
 .team .portrait {
   align-self: start;
   background: var(--ff-paper);
-  isolation: isolate;
-}
-.team .portrait img {
-  filter: brightness(1.035);
-  mix-blend-mode: darken;
-  /* Fade the four outer edges while keeping the face and glasses fully opaque. */
   --portrait-edges: linear-gradient(to right, transparent, black 7%, black 93%, transparent),
-                    linear-gradient(to bottom, transparent, black 5%, black 88%, transparent);
+                    linear-gradient(to bottom, transparent, black 4%, black 89%, transparent);
   -webkit-mask-image: var(--portrait-edges);
   -webkit-mask-composite: source-in;
   mask-image: var(--portrait-edges);
   mask-composite: intersect;
+}
+.team .portrait img {
+  /* Keep faces and clothing in their original colors; feather the studio background into the page. */
+  --portrait-subject: radial-gradient(ellipse 29% 28% at 50% 32%, black 78%, transparent),
+                      radial-gradient(ellipse 65% 55% at 51% 92%, black 77%, transparent);
+  -webkit-mask-image: var(--portrait-subject);
+  mask-image: var(--portrait-subject);
 }
