@@ -93,7 +93,11 @@ def install(app, database, db, viewer, editor, preference_key):
                    WHERE member_key=? AND email IS NOT NULL""",
                 (time.time_ns(), secrets.token_hex(16), key)
             ).rowcount
-        flash("수신 동의를 철회하고 홍보 이메일 주소를 삭제했습니다." if removed else "철회할 수신 동의가 없습니다.")
+        if removed:
+            today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600))
+            flash(f"재무해결사 · {today} · 수신 동의를 철회하고 홍보 이메일 주소를 삭제했습니다.")
+        else:
+            flash("철회할 수신 동의가 없습니다.")
         return redirect(url_for("resource_preference"), 303)
 
     @app.get("/resources/subscribers")
