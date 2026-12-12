@@ -108,6 +108,14 @@ def initialize(path, identity_key=None):
             if "restore_pending" not in {row["name"] for row in db.execute("PRAGMA table_info(consultations)")}:
                 db.execute("ALTER TABLE consultations ADD COLUMN restore_pending INTEGER NOT NULL DEFAULT 0")
             db.execute("INSERT OR IGNORE INTO settings VALUES ('consultation-ledger-id',?)", (secrets.token_hex(16),))
+            # Every official backup carries its capture timestamp. An unreconciled restored
+            # account database cannot establish which recipients were blocked after capture.
+            capture = db.execute("SELECT value FROM settings WHERE name='offsite-capture-start-ns'").fetchone()
+            reviewed = db.execute("SELECT value FROM settings WHERE name='resource-email-restore-reviewed'").fetchone()
+            if capture and (not reviewed or reviewed[0] != capture[0]):
+                db.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-restore-floor',?)", (str(time.time_ns()),))
+                db.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-restore-reviewed',?)", (capture[0],))
+            db.execute("INSERT OR IGNORE INTO settings VALUES ('resource-email-ledger-version','1')")
             if identity_key is not None:
                 fingerprint=hashlib.sha256(identity_key).hexdigest()
                 stored=db.execute("SELECT value FROM settings WHERE name='identity-key'").fetchone()

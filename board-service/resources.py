@@ -13,7 +13,8 @@ from storage import connect, write
 
 NOTICE = "2026-12-12-v2"
 ELIGIBLE = """ FROM resource_mail.preferences AS p
-    WHERE p.expires > ? AND NOT EXISTS (
+    WHERE p.expires > ? AND p.changed > COALESCE((SELECT CAST(value AS INTEGER) FROM main.settings
+        WHERE name='resource-email-restore-floor'),0) AND NOT EXISTS (
         SELECT 1 FROM main.settings WHERE name='resource-email-forget:' || p.member_key
         AND CAST(value AS INTEGER) >= p.changed)
     AND NOT EXISTS (SELECT 1 FROM main.blocked WHERE resource_member_key(owner)=p.member_key)"""
@@ -24,8 +25,9 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
         if "resource_email_store" not in g:
             try:
                 initialize(database)
-                db().execute("ATTACH DATABASE ? AS resource_mail", (str(store_path(database)),))
-                db().create_function("resource_member_key", 1, preference_key, deterministic=True)
+                g.resource_reader = connect(database)
+                g.resource_reader.execute("ATTACH DATABASE ? AS resource_mail", (str(store_path(database)),))
+                g.resource_reader.create_function("resource_member_key", 1, preference_key, deterministic=True)
                 g.resource_email_store = connect(store_path(database))
             except sqlite3.Error:
                 abort(503, description="이메일 수신 설정을 잠시 열 수 없습니다.")
@@ -33,14 +35,22 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
 
     @app.teardown_appcontext
     def close_store(_):
-        connection = g.pop("resource_email_store", None)
-        if connection is not None:
-            connection.close()
+        for name in ("resource_email_store", "resource_reader"):
+            connection = g.pop(name, None)
+            if connection is not None:
+                connection.close()
+
+    def event_order():
+        # The account write transaction serializes consent and moderation even if NTP steps backwards.
+        row = db().execute("SELECT value FROM settings WHERE name='resource-email-last-event'").fetchone()
+        value = max(time.time_ns(), int(row[0]) + 1 if row else 0)
+        db().execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-last-event',?)", (str(value),))
+        return value
 
     def forget(uid):
         # A dated revocation cannot cancel a later consent after a board backup restore.
         db().execute("INSERT OR REPLACE INTO settings(name,value) VALUES (?,?)",
-                     ("resource-email-forget:" + preference_key(uid), str(time.time_ns())))
+                     ("resource-email-forget:" + preference_key(uid), str(event_order())))
 
     app.config.setdefault("RESOURCE_CATALOG", Path(__file__).with_name("resource-catalog.json"))
 
@@ -49,7 +59,7 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
 
     def preference(uid):
         store()
-        return db().execute("SELECT p.*" + ELIGIBLE + " AND p.member_key=?",
+        return g.resource_reader.execute("SELECT p.*" + ELIGIBLE + " AND p.member_key=?",
                             (int(time.time()), preference_key(uid))).fetchone()
 
     @app.get("/resources")
@@ -87,9 +97,10 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             if not verified_mailbox(email):
                 abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
 
-        with write(store()):
-            timestamp = time.time_ns()
-            now = timestamp // 1_000_000_000
+        # Lock the recipient store before the account. An unavailable store cannot hold up consultations.
+        with write(store()), write(db()):
+            timestamp = event_order()
+            now = int(time.time())
             if viewer() != uid:
                 abort(403)
             old = preference(uid)
@@ -110,9 +121,9 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
         if not editor(viewer()):
             abort(403)
         store()
-        subscribers = db().execute("SELECT p.email,p.changed / 1000000000 AS changed,p.notice" + ELIGIBLE +
+        subscribers = g.resource_reader.execute("SELECT p.email,(p.expires - ?) AS changed,p.notice" + ELIGIBLE +
                                    " AND p.email IS NOT NULL ORDER BY p.changed DESC",
-                                   (int(time.time()),)).fetchall()
+                                   (RETENTION, int(time.time()))).fetchall()
         return render_template("resource_subscribers.html", subscribers=subscribers)
 
     return forget

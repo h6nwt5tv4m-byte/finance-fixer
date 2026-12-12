@@ -25,6 +25,8 @@ def purge(database):
         with closing(connect(database)) as accounts:
             revocations = [(row["name"].split(":", 1)[1], int(row["value"])) for row in
                            accounts.execute("SELECT name,value FROM settings WHERE name GLOB 'resource-email-forget:*'")]
+            floor = accounts.execute("SELECT value FROM settings WHERE name='resource-email-restore-floor'").fetchone()
         with closing(connect(path)) as store:
-            store.execute("DELETE FROM preferences WHERE expires<=?", (int(time.time()),))
+            store.execute("DELETE FROM preferences WHERE expires<=? OR changed<=?",
+                          (int(time.time()), int(floor[0]) if floor else 0))
             store.executemany("DELETE FROM preferences WHERE member_key=? AND changed<=?", revocations)

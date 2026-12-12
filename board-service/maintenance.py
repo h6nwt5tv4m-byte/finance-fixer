@@ -129,6 +129,14 @@ def reconcile_consultations(candidate, latest):
                 past_cutoff = source.execute(cutoff_sql).fetchone()
                 if past_cutoff:
                     discard_through = max(discard_through, int(past_cutoff[0]))
+                if source.execute("SELECT 1 FROM settings WHERE name='resource-email-ledger-version'").fetchone():
+                    marks = source.execute("""SELECT name,value FROM settings WHERE
+                        name GLOB 'resource-email-forget:*' OR name IN ('resource-email-restore-floor','resource-email-last-event')""")
+                    target.executemany("""INSERT INTO settings(name,value) VALUES (?,?)
+                        ON CONFLICT(name) DO UPDATE SET value=excluded.value
+                        WHERE CAST(excluded.value AS INTEGER)>CAST(settings.value AS INTEGER)""", marks)
+                    target.execute("""INSERT OR REPLACE INTO settings SELECT 'resource-email-restore-reviewed',value
+                        FROM settings WHERE name='offsite-capture-start-ns'""")
                 erased = source.execute("SELECT id,erased FROM erased_consultations")
                 target.executemany("INSERT OR REPLACE INTO erased_consultations(id,erased) VALUES (?,?)", erased)
             target.execute("DELETE FROM consultations WHERE id IN (SELECT id FROM erased_consultations)")
