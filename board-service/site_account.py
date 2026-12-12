@@ -3,7 +3,7 @@ import hmac
 from pathlib import Path
 import re
 import time
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from flask import abort, jsonify, request, send_from_directory
 
@@ -40,11 +40,14 @@ def return_page(value):
         query = "?" + urlencode(kept) if kept else ""
     scene = url.path.startswith("/bookworm/") and re.fullmatch(r"scene-\d{1,2}", url.fragment)
     landing = url.path.removesuffix("index.html") if url.path.endswith("/index.html") else url.path
-    section = ((landing == "/" and url.fragment in {"services", "method", "people", "tools", "contact", "videos", "db", "guide", "audit", "bookkeeping"})
-               or (landing == "/contact/" and url.fragment in {"contact", "audit", "bookkeeping"})
-               or (landing == "/services/" and url.fragment in {"services", "method", "tools", "videos", "db"}))
+    section_id = unquote(url.fragment)
+    section = ((landing == "/" and section_id in {"services", "method", "people", "tools", "contact", "videos", "db", "guide", "audit", "bookkeeping"})
+               or (landing == "/contact/" and section_id in {"contact", "audit", "bookkeeping"})
+               or (landing == "/services/" and section_id in {"services", "method", "tools", "videos", "db"}))
     # Home sections stay a home-only exception. A reading scene returns on either reader host.
-    fragment = "#" + url.fragment if (home and section) or (origin in READER and scene) else ""
+    fragment = "#" + section_id if home and section else ""
+    if origin in READER and scene:
+        fragment = "#" + url.fragment
     return f"https://{url.netloc}{url.path or '/'}{query}{fragment}"
 
 

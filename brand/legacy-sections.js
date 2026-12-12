@@ -4,7 +4,7 @@ function openLegacySection() {
   try { fragment = decodeURIComponent(location.hash.slice(1)); } catch { return; }
   const link = document.getElementById(fragment);
   if (!link || !link.closest('.legacy-links')) return;
-  const target = new URL(link.href);
+  const target = new URL(link.dataset.autoDestination || link.href, location.href);
   const incoming = new URLSearchParams(location.search);
   if (incoming.get('v') === '20261212-people' && target.pathname === '/people/') {
     // The cached profile redirect always adds this marker. Some browsers omit its referrer.
