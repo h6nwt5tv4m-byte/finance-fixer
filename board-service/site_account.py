@@ -41,6 +41,7 @@ def return_page(value):
     scene = url.path.startswith("/bookworm/") and re.fullmatch(r"scene-\d{1,2}", url.fragment)
     landing = url.path.removesuffix("index.html") if url.path.endswith("/index.html") else url.path
     section = ((landing == "/" and url.fragment in {"services", "method", "people", "tools", "contact", "videos", "db", "guide", "audit", "bookkeeping"})
+               or (landing == "/contact/" and url.fragment in {"contact", "audit", "bookkeeping"})
                or (landing == "/services/" and url.fragment in {"services", "method", "tools", "videos", "db"}))
     # Home sections stay a home-only exception. A reading scene returns on either reader host.
     fragment = "#" + url.fragment if (home and section) or (origin in READER and scene) else ""

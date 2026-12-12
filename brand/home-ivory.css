@@ -110,3 +110,20 @@ body.ivory-home {
   .section { width: 100%; padding: 1rem 0; }
   .profiles article { break-inside: avoid; }
 }
+
+.office-home, .office-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.office-home .hero { flex: 1; }
+.hero .slogan { font-size: clamp(1.95rem, 5.8vw, 4.5rem); line-height: 1.24; }
+.legacy-links a { display: none; }
+.legacy-links a:target { display: inline-block; margin-top: 1rem; }
+.office-page main { flex: 1; }
+.page-content { border: 0; padding-block: clamp(2.5rem, 7vw, 6rem); }
+.page-content h1 { margin-bottom: clamp(1.5rem, 4vw, 3rem); font: 400 clamp(2.6rem, 5.5vw, 4rem)/1.2 var(--ff-serif); letter-spacing: -.055em; }
+.about p { max-width: 35em; line-height: 1.85; }
+.about .intro { margin-bottom: 1.25rem; font-size: 1.25rem; }
+.about .links { margin-top: 2rem; }
+.inquiry-topics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 2rem; }
+.inquiry-topics h2, .inquiry .office h2 { margin-bottom: .7rem; font-size: clamp(1.55rem, 3vw, 2rem); }
+.inquiry-topics p { margin-bottom: 1rem; }
+.inquiry .office { border-top: 1px solid var(--ff-line); margin-top: 2.5rem; padding-top: 1.5rem; }
+.contact-options { display: flex; flex-wrap: wrap; gap: .45rem 1.25rem; }

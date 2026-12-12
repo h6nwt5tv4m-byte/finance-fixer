@@ -17,6 +17,7 @@
     current.search = safe.toString();
     const landing = current.pathname.replace(/\/index\.html$/, '/');
     const section = (landing === '/' && /^#(services|method|people|tools|contact|videos|db|guide|audit|bookkeeping)$/.test(current.hash))
+      || (landing === '/contact/' && /^#(contact|audit|bookkeeping)$/.test(current.hash))
       || (landing === '/services/' && /^#(services|method|tools|videos|db)$/.test(current.hash));
     if (!home || !(section || (chapter && /^#scene-\d{1,2}$/.test(current.hash)))) current.hash = '';
     const target = new URL('/account', board);

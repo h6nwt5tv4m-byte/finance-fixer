@@ -28,7 +28,7 @@ def page(title, description, url, body):
 <body class="ff-public">
 <header class="ff-bar">
   <a class="ff-wordmark" href="/">재무해결사</a>
-  <nav aria-label="주요 메뉴"><a href="/">회사소개</a><a href="/services/">하는 일</a><a href="/#people">사람들</a><a href="/#guide">문의</a><a href="https://board.finance-fixer.net/resources">자료실</a></nav>
+  <nav aria-label="주요 메뉴"><a href="/about/">회사소개</a><a href="/services/">하는 일</a><a href="/people/">사람들</a><a href="/contact/">문의</a><a href="https://board.finance-fixer.net/resources">자료실</a></nav>
 </header>
   <main class="firm-page detail-page">
     <nav class="crumbs" aria-label="현재 위치"><a href="/">재무해결사</a> › <a href="/accounting-firms/">회계법인 비교</a></nav>

@@ -1,0 +1,16 @@
+// Previously shared home links now lead to independent pages. The links also work without JavaScript.
+function openLegacySection() {
+  const link = document.getElementById(location.hash.slice(1));
+  if (!link || !link.closest('.legacy-links')) return;
+  const target = new URL(link.href);
+  const previous = document.referrer && new URL(document.referrer);
+  if (previous && previous.origin === target.origin && previous.pathname === '/people/' &&
+      previous.searchParams.get('v') === 'office-pages' && target.pathname === '/people/') return;
+  const incoming = new URLSearchParams(location.search);
+  for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id']) {
+    if (incoming.has(name)) target.searchParams.set(name, incoming.get(name));
+  }
+  location.replace(target.href);
+}
+addEventListener('hashchange', openLegacySection);
+openLegacySection();
