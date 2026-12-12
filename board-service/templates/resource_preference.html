@@ -12,7 +12,7 @@
     <input type="hidden" name="revision" value="{{ pref.revision if pref else 'new' }}">
     <label>수신을 원하는 경우 로그인에 쓴 이메일<input type="email" name="email" required maxlength="254" autocomplete="email"></label>
     <fieldset><legend>이메일 소식 받기 (선택)</legend>
-      <p>재무해결사가 이메일 주소를 기장·감사 서비스 홍보와 도구 안내에 이용합니다. 주소는 동의일부터 최대 365일간 보관하며, 그 전에 철회하면 즉시 삭제합니다.</p>
+      <p>재무해결사가 이메일 주소를 기장·감사 서비스 홍보와 도구 안내에 이용합니다. 수신 기간은 동의일부터 365일입니다. 철회한 주소는 즉시 삭제하고, 기간이 끝난 주소는 명단에서 제외한 뒤 매일 진행하는 정리 작업에서 삭제합니다.</p>
       <label><input type="checkbox" name="use_email" value="yes" required> 이메일 주소의 마케팅 목적 수집·이용에 동의합니다.</label>
       <label><input type="checkbox" name="receive_ads" value="yes" required> 이메일로 광고성 정보를 받는 데 동의합니다.</label>
     </fieldset>

@@ -10,6 +10,7 @@ import secrets
 import shutil
 import sys
 import time
+from resource_email_store import purge as purge_resource_email
 from storage import connect, expire, initialize, write
 
 DATABASE = Path("/var/lib/finance-board/board.sqlite")
@@ -64,9 +65,6 @@ def save_snapshot(database,directory):
             with clean:
                 clean.execute("INSERT OR REPLACE INTO settings VALUES ('offsite-capture-start-ns',?)",
                               (str(capture_ns),))
-                # A restored backup must never reactivate an email preference that was withdrawn later.
-                if clean.execute("SELECT 1 FROM sqlite_master WHERE name='resource_email_preferences'").fetchone():
-                    clean.execute("DELETE FROM resource_email_preferences")
                 clean.execute("DELETE FROM sessions")
                 clean.execute("DELETE FROM challenges")
                 if clean.execute("SELECT 1 FROM sqlite_master WHERE name='fiction_codes'").fetchone():
@@ -165,6 +163,7 @@ if __name__=="__main__":
         key=(Path(os.environ["CREDENTIALS_DIRECTORY"])/"identity-key").read_bytes()
         check_reader_identity(DATABASE,key)
     elif sys.argv[1]=="expire":
+        purge_resource_email(DATABASE)
         db=connect(DATABASE)
         try:
             with write(db):

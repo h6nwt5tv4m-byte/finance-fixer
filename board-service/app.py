@@ -145,7 +145,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
     def preference_key(uid):
         return hmac.new(identity_secret, ("resource-email\0" + uid).encode(), "sha256").hexdigest()
 
-    install_resources(app, db, viewer, editor, owner_id, preference_key)
+    forget_resource_preference = install_resources(app, database, db, viewer, editor, owner_id, preference_key)
     fiction_access.install(app, db, viewer, login_token, digest, editor)
     install_public_views(app, db)
     install_site_account(app, db, viewer, lambda uid: label(uid), digest, lambda: digest("bookmark-form", login_token()))
@@ -571,7 +571,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             elif action in ("block","unblock") and item["owner"]!="editorial" and not editor(item["owner"]):
                 if action=="block":
                     db().execute("INSERT OR IGNORE INTO blocked VALUES (?)",(item["owner"],))
-                    db().execute("DELETE FROM resource_email_preferences WHERE member_key=?", (preference_key(item["owner"]),))
+                    forget_resource_preference(item["owner"])
                     db().execute("DELETE FROM sessions WHERE owner=?",(item["owner"],))
                     db().execute("DELETE FROM challenges WHERE owner=?",(item["owner"],))
                 else:

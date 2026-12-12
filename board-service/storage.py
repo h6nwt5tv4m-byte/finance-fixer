@@ -19,8 +19,6 @@ VISIBLE = "((p.hidden=0 OR :admin) AND ((p.private=0 AND p.owner='editorial') OR
 # comment only for its writer, the writer of the post it answers, and the operators.
 COMMENT_VISIBLE = "((c.hidden=0 OR :admin) AND (c.owner='editorial' OR (:uid!='' AND (c.owner=:uid OR p.owner=:uid)) OR :admin))"
 CONSULTATION_RETENTION = 90 * 86400
-MARKETING_RETENTION = 365 * 86400
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS posts(
  id TEXT PRIMARY KEY, owner TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
@@ -72,9 +70,6 @@ CREATE INDEX IF NOT EXISTS consultations_created ON consultations(created,id);
 CREATE TABLE IF NOT EXISTS blocked(owner TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS public_view_counts(
  day TEXT NOT NULL, source TEXT NOT NULL, views INTEGER NOT NULL, PRIMARY KEY(day,source));
-CREATE TABLE IF NOT EXISTS resource_email_preferences(
- member_key TEXT PRIMARY KEY, email TEXT, changed INTEGER NOT NULL, expires INTEGER NOT NULL,
- notice TEXT NOT NULL, revision TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value TEXT NOT NULL);
 """
 
@@ -148,7 +143,6 @@ def initialize(path, identity_key=None):
         db.close()
 
 def expire(db, now):
-    db.execute("DELETE FROM resource_email_preferences WHERE expires<=?", (now,))
     db.execute("DELETE FROM settings WHERE name='consultation-discard-through' AND CAST(value AS INTEGER)<=?",
                (now-CONSULTATION_RETENTION,))
     db.execute("DELETE FROM erased_consultations WHERE erased<=?", (now-CONSULTATION_RETENTION,))

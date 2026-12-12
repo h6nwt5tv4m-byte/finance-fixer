@@ -338,6 +338,7 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(self.get(self.guest, "/resources/subscribers").status_code, 403)
         reader = self.account("reader@example.test")
         self.assertEqual(self.get(reader, url).location, settings)
+        self.assertEqual(reader.head(settings, base_url=ORIGIN).status_code, 200)
         form = self.get(reader, settings).text
         self.assertNotIn(" checked", form)
         self.assertEqual(self.send(reader, settings, {"action":"decline"}).status_code, 303)
@@ -357,7 +358,8 @@ class BoardTest(unittest.TestCase):
         backup(self.path, Path(self.tmp.name)/"copies")
         snapshot=next((Path(self.tmp.name)/"copies").glob("*.sqlite"))
         with closing(sqlite3.connect(snapshot)) as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM resource_email_preferences").fetchone()[0], 0)
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='preferences'").fetchone())
+        self.assertNotIn(b"reader@example.test", snapshot.read_bytes())
         self.assertEqual(self.send(reader, settings, {"action":"withdraw"}).status_code, 303)
         self.assertEqual(sub("reader@example.test", rev, use_email="yes", receive_ads="yes"), 409)
         self.assertNotIn("reader@example.test", self.get(op, "/resources/subscribers").text)

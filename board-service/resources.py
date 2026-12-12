@@ -5,23 +5,40 @@ from pathlib import Path
 import secrets
 import time
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, g, redirect, render_template, request, url_for
 
 from mail_protocol import address
-from storage import MARKETING_RETENTION, write
+from resource_email_store import RETENTION, initialize, store_path
+from storage import connect, write
 
 NOTICE = "2026-12-12-v1"
 
 
-def install(app, db, viewer, editor, owner_id, preference_key):
+def install(app, database, db, viewer, editor, owner_id, preference_key):
+    initialize(database)
+
+    def store():
+        if "resource_email_store" not in g:
+            g.resource_email_store = connect(store_path(database))
+        return g.resource_email_store
+
+    @app.teardown_appcontext
+    def close_store(_):
+        connection = g.pop("resource_email_store", None)
+        if connection is not None:
+            connection.close()
+
+    def forget(uid):
+        store().execute("DELETE FROM preferences WHERE member_key=?", (preference_key(uid),))
+
     app.config.setdefault("RESOURCE_CATALOG", Path(__file__).with_name("resource-catalog.json"))
 
     def login_for(endpoint):
         return redirect(url_for("login", return_to="https://board.finance-fixer.net" + url_for(endpoint)), 303)
 
     def preference(uid):
-        return db().execute(
-            "SELECT * FROM resource_email_preferences WHERE member_key=? AND expires>?",
+        return store().execute(
+            "SELECT * FROM preferences WHERE member_key=? AND expires>?",
             (preference_key(uid), int(time.time())),
         ).fetchone()
 
@@ -45,7 +62,7 @@ def install(app, db, viewer, editor, owner_id, preference_key):
             if request.method == "POST":
                 abort(403)
             return login_for("resource_preference")
-        if request.method == "GET":
+        if request.method != "POST":
             return render_template("resource_preference.html", pref=preference(uid))
 
         action = request.form.get("action")
@@ -63,20 +80,17 @@ def install(app, db, viewer, editor, owner_id, preference_key):
                 abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
 
         now = int(time.time())
-        with write(db()):
+        with write(db()), write(store()):
             if viewer() != uid:
                 abort(403)
             old = preference(uid)
             if action == "subscribe" and request.form.get("revision") != (old["revision"] if old else "new"):
                 abort(409, description="수신 설정이 바뀌었습니다. 자료실에서 현재 설정을 확인해 주세요.")
-            if action == "decline" and old:
-                # An old first-visit form must not change an existing explicit choice.
-                return redirect(url_for("resources"), 303)
-            db().execute("""INSERT INTO resource_email_preferences
+            store().execute("""INSERT INTO preferences
                 (member_key,email,changed,expires,notice,revision) VALUES (?,?,?,?,?,?)
                 ON CONFLICT(member_key) DO UPDATE SET email=excluded.email,changed=excluded.changed,
                 expires=excluded.expires,notice=excluded.notice,revision=excluded.revision""",
-                (preference_key(uid), email, now, now + MARKETING_RETENTION, NOTICE, secrets.token_hex(16)))
+                (preference_key(uid), email, now, now + RETENTION, NOTICE, secrets.token_hex(16)))
         result = {"subscribe": "광고성 이메일 수신에 동의했습니다.", "withdraw": "광고성 이메일 수신 동의를 철회하고 주소를 삭제했습니다.",
                   "decline": "광고성 이메일을 받지 않는 것으로 저장했습니다."}
         flash("재무해결사 · " + time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600)) + " · " + result[action])
@@ -86,6 +100,8 @@ def install(app, db, viewer, editor, owner_id, preference_key):
     def resource_subscribers():
         if not editor(viewer()):
             abort(403)
-        subscribers = db().execute("""SELECT email,changed,notice FROM resource_email_preferences
+        subscribers = store().execute("""SELECT email,changed,notice FROM preferences
             WHERE email IS NOT NULL AND expires>? ORDER BY changed DESC""", (int(time.time()),)).fetchall()
         return render_template("resource_subscribers.html", subscribers=subscribers)
+
+    return forget
