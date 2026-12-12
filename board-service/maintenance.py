@@ -13,6 +13,7 @@ import time
 from resource_email_store import purge as purge_resource_email
 from storage import CONSULTATION_RETENTION, connect, expire, initialize, write
 
+EXCLUDES_CONSULTATION_JOURNEYS = True
 DATABASE = Path("/var/lib/finance-board/board.sqlite")
 
 def backup(database, directory):
@@ -96,6 +97,8 @@ def reconcile_consultations(candidate, latest):
             or candidate.parent == Path("/var/lib/finance-board-backup")):
         raise ValueError("복구용 별도 작업 사본을 지정하세요.")
     with closing(connect(candidate)) as target, write(target):
+        if target.execute("SELECT 1 FROM sqlite_master WHERE name='consultation_journeys'").fetchone():
+            target.execute("DELETE FROM consultation_journeys")
         pending = target.execute("SELECT 1 FROM settings WHERE name='consultation-restore-pending'").fetchone()
         if not pending:
             # The first intake schema had neither a restore flag nor an erasure lineage.

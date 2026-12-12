@@ -35,7 +35,7 @@ NOTICE = "2026-11-24"
 
 VISIT_NOTICE = "2026-12-12"
 PUBLIC_PATH = re.compile(
-    r"/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|en|privacy|terms|faq|accounting-firms)/"
+    r"/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|privacy|terms|faq|accounting-firms)/"
     r"|columns/(?:grant-settlement|collective-buildings|apartment-reserve)/"
     r"|faq/[sw][0-9]{1,8}\.html|accounting-firms/firm/[0-9]{8}\.html)"
 )
@@ -49,9 +49,9 @@ def visit_pages(raw, now):
     if not isinstance(items, list):
         return []
     minute = now // 60
-    return [item for item in items[-30:] if isinstance(item, list) and len(item) == 2
+    return [[item[0], minute-item[1]] for item in items[-30:] if isinstance(item, list) and len(item) == 2
             and isinstance(item[0], str) and PUBLIC_PATH.fullmatch(item[0])
-            and type(item[1]) is int and minute - 59 <= item[1] <= minute]
+            and type(item[1]) is int and 0 <= item[1] < 60]
 
 
 def install(app, db, is_admin, network):
@@ -124,14 +124,16 @@ def install(app, db, is_admin, network):
                     abort(429, description="잠시 후 다시 신청하거나 홈페이지의 전화·이메일로 문의해 주세요.")
                 conn.execute("""INSERT INTO consultations(id,email,topic,note,created,notice)
                                 VALUES (?,?,?,?,?,?)""", (inquiry_id, email, topic, note, now, NOTICE))
-                if values.get("share_pages") == "yes":
-                    pages = visit_pages(values.get("visit_pages", ""), now)
-                    conn.execute("INSERT INTO consultation_journeys(inquiry,notice,pages) VALUES (?,?,?)",
-                                 (inquiry_id, VISIT_NOTICE, json.dumps(pages)))
                 # Weekly counts per inflow channel, never stored with the inquiry itself.
                 source = values.get("src", "") if values.get("src", "") in SOURCES else "direct"
                 conn.execute("""INSERT INTO consultation_sources(week,source,n) VALUES (?,?,1)
                                 ON CONFLICT(week,source) DO UPDATE SET n=n+1""", (source_week(now), source))
+            if values.get("share_pages") == "yes" and (not existing or now-existing["created"] <= 3600):
+                created = existing["created"] if existing else now
+                pages = [row for row in visit_pages(values.get("visit_pages", ""), now)
+                         if created//60 - 59 <= row[1] <= created//60]
+                conn.execute("INSERT OR IGNORE INTO consultation_journeys(inquiry,notice,pages) VALUES (?,?,?)",
+                             (inquiry_id, VISIT_NOTICE, json.dumps(pages)))
         session["consultation_received"] = True
         return redirect(url_for("consultation_received"), code=303)
 

@@ -3,9 +3,11 @@
   const field = document.querySelector('[name="visit_pages"]');
   const status = document.getElementById('visit-status');
   const origin = 'https://finance-fixer.net';
+  let records = [];
   let timer, pending = false, waiting = false;
   function clear() {
     clearTimeout(timer);
+    records = [];
     field.value = '';
     pending = false;
     status.textContent = '';
@@ -13,7 +15,8 @@
   function finish(pages) {
     pending = false;
     clearTimeout(timer);
-    field.value = JSON.stringify(pages);
+    records = pages;
+    field.value = '';
     status.textContent = pages.length ? '공유할 페이지 ' + pages.length + '건' : '확인 가능한 경로가 없습니다. 그대로 신청할 수 있습니다.';
     if (waiting) { waiting = false; option.form.requestSubmit(); }
   }
@@ -33,12 +36,17 @@
     timer = setTimeout(() => finish([]), 2200);
   });
   window.addEventListener('message', event => {
-    if (pending && option.checked && window !== parent && event.origin === origin && event.source === parent &&
+    if (option.checked && window !== parent && event.origin === origin && event.source === parent &&
         event.data?.type === 'consult-pages' && Array.isArray(event.data.pages)) finish(event.data.pages.slice(-30));
   });
   option.form.addEventListener('submit', event => {
     if (option.checked && pending) { event.preventDefault(); waiting = true; }
-    if (!option.checked) field.value = '';
+    const minute = Math.floor(Date.now()/60000);
+    const ages = records.map(([path, at]) => [path, minute-at]).filter(([,age]) => Number.isInteger(age) && age>=0 && age<60);
+    field.value = option.checked ? JSON.stringify(ages) : '';
   });
-  window.addEventListener('pageshow', () => { waiting = false; option.checked = false; clear(); });
+  option.checked = false;
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) { waiting = false; option.checked = false; clear(); }
+  });
 })();

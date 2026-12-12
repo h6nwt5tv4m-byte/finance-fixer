@@ -1125,7 +1125,7 @@ class BoardTest(unittest.TestCase):
         now = int(time.time())
         at = now // 60
         allowed = [["/services/", at], ["/contact/", at]]
-        raw = json.dumps(allowed + [["/about/?email=private", at], ["/", at-60], ["/people/", True]])
+        raw = json.dumps([["/services/", 0], ["/contact/", 0], ["/about/?email=private", 0], ["/", 60], ["/en/", 0], ["/people/", True]])
         for shared in (False, True):
             form = self.consultation_data(c, visit_pages=raw, share_pages="yes" if shared else "")
             self.assertEqual(self.send(c, "/consultation", form).status_code, 303)
@@ -1148,6 +1148,23 @@ class BoardTest(unittest.TestCase):
             db.execute("UPDATE consultations SET created=? WHERE id=?", (now-CONSULTATION_RETENTION,key))
             self.assertEqual(self.get(admin, detail).status_code, 404)
             expire(db, now)
+            self.assertEqual(db.execute("SELECT count(*) FROM consultation_journeys").fetchone()[0], 0)
+
+    def test_consultation_journey_retry_and_embedded_form(self):
+        import json
+        c = self.guest
+        url = "/consultation?office=1"
+        self.assertIn("frame-ancestors https://finance-fixer.net", self.get(c,url).headers["Content-Security-Policy"])
+        self.assertIn("frame-ancestors 'none'", self.get(c,"/login?office=1").headers["Content-Security-Policy"])
+        f = self.consultation_data(c)
+        self.assertEqual(self.send(c, "/consultation", f).status_code, 303)
+        self.assertEqual(self.send(c, "/consultation", dict(f, share_pages="yes", visit_pages='[["/about/",1]]')).status_code, 303)
+        with closing(connect(self.path)) as db:
+            saved = json.loads(db.execute("SELECT pages FROM consultation_journeys").fetchone()[0])
+            self.assertEqual(saved[0][0], "/about/")
+            self.assertLessEqual(abs(saved[0][1] - (int(time.time())//60-1)), 1)
+        self.assertEqual(self.send(c, "/consultation", f).status_code, 303)
+        with closing(connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM consultation_journeys").fetchone()[0], 0)
 
     def test_consultation_blog_link_preselects_topic_and_counts_source_once(self):

@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+current=/opt/finance-board/current/maintenance.py
+# Keep the current release's newer backup rules. During a rollback, use the
+# root-installed last safe release for as long as the older web app is active.
+if ! grep -qx 'EXCLUDES_CONSULTATION_JOURNEYS = True' "$current"; then
+    current=/opt/finance-board/consultation-backup-baseline/maintenance.py
+    grep -qx 'EXCLUDES_CONSULTATION_JOURNEYS = True' "$current"
+fi
+exec /usr/bin/python3 "$current" backup
