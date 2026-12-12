@@ -94,3 +94,59 @@ h1, h2, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .cover-image { transform: none !important; }
 }
+
+/* The viewport photograph sits behind all three sections in the same stacking context. */
+.story {
+  isolation: isolate;
+  --profile-paper: rgba(245, 242, 235, .93);
+}
+.story .cover { isolation: auto; overflow: visible; background: transparent; }
+.story .cover::after { content: none; }
+.story-backdrop {
+  display: block; position: fixed; inset: 0 0 auto; z-index: -1;
+  height: 100vh; height: 100lvh; overflow: hidden; pointer-events: none;
+  background: #25221c;
+}
+.story-backdrop .cover-image {
+  inset: 0 0 auto; height: 140%; z-index: auto; display: block;
+  /* The earlier homepage script can still supply a hero-only inline transform. */
+  transform: translateY(var(--photo-offset, 0px)) !important;
+}
+.story-backdrop::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, #0a0b0866, transparent 76%),
+              linear-gradient(0deg, #0c0c0a44, transparent 30%, transparent 70%, #0f0e0c44);
+}
+.story .team {
+  margin-top: 0; border: 0; background: transparent;
+  padding-bottom: clamp(4rem, 10vw, 10rem);
+}
+.team-heading, .story .profiles article, .story .guide h2, .story .choices {
+  background: var(--profile-paper);
+  padding: clamp(1.15rem, 2.2vw, 2.4rem);
+}
+.team-heading {
+  width: fit-content; max-width: 100%;
+  margin-bottom: clamp(2rem, 4vw, 4rem);
+}
+.story .team-intro { margin: .75rem 0 0; }
+.story .profiles { gap: clamp(1.5rem, 3vw, 3.5rem); }
+.story .profiles article { border: 0; }
+.story .guide {
+  min-height: 84vh; min-height: 84svh;
+  align-items: start;
+}
+.story .guide h2 { justify-self: start; }
+.story .choices { border: 0; padding-block: .4rem; }
+.story .choices details:last-child { border-bottom: 0; }
+.story + .office, .shared-home > .ff-foot {
+  position: relative; background: var(--ff-paper);
+}
+.story + .office { padding-top: clamp(2.75rem, 5vw, 5rem); }
+@media (max-width: 760px) {
+  .story .team, .story .guide { padding-inline: max(var(--ff-margin), 7vw); }
+  .story .profiles { gap: 2.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-backdrop .cover-image { transform: none !important; }
+}

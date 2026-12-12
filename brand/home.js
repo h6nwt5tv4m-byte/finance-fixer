@@ -1,10 +1,21 @@
 const cover = document.querySelector('.cover');
 const photo = cover.querySelector('.cover-image');
+const backdrop = photo.closest('.story-backdrop');
+const story = cover.closest('.story');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let scheduled = false;
 function paint() {
-  const shift = Math.round(Math.min(cover.clientHeight, Math.max(0, scrollY)) * .55);
-  photo.style.transform = motion.matches ? 'none' : 'translateY(' + shift + 'px)';
+  if (backdrop && story) {
+    const bounds = story.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, -bounds.top / Math.max(1, bounds.height)));
+    const travel = Math.max(0, photo.offsetHeight - backdrop.clientHeight);
+    const shift = motion.matches ? 0 : -Math.round(progress * travel);
+    backdrop.style.setProperty('--photo-offset', shift + 'px');
+  } else {
+    // A cached homepage can still have the photograph inside the first section only.
+    const shift = Math.round(Math.min(cover.clientHeight, Math.max(0, scrollY)) * .55);
+    photo.style.transform = motion.matches ? 'none' : 'translateY(' + shift + 'px)';
+  }
   scheduled = false;
 }
 function schedule() {
@@ -12,6 +23,8 @@ function schedule() {
 }
 addEventListener('scroll', schedule, {passive: true});
 addEventListener('resize', schedule);
+addEventListener('pageshow', schedule);
+if (story && window.ResizeObserver) new ResizeObserver(schedule).observe(story);
 if (motion.addEventListener) motion.addEventListener('change', schedule);
 else if (motion.addListener) motion.addListener(schedule);
 paint();
