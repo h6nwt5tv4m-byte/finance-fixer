@@ -8,6 +8,29 @@
   justify-items: start;
   text-align: left;
 }
+@media screen {
+  body.ivory-home .ff-button.office-inquiry {
+    padding: .55rem 1.55rem;
+    color: #3d362d;
+    background: #eee7da;
+    border-color: #897c64;
+    border-radius: 2rem;
+    box-shadow: inset 0 0 0 2px #f8f4eb, 0 1px 2px rgb(64 51 29 / 10%);
+    font-weight: 600;
+  }
+  body.ivory-home .ff-button.office-inquiry:hover {
+    background: #e5dccb;
+    border-color: #74654e;
+  }
+  body.ivory-home .ff-button.office-inquiry:focus-visible {
+    outline: 2px solid #635541;
+    outline-offset: 3px;
+  }
+  body.ivory-home .ff-button.office-inquiry:active {
+    background: #ded3bf;
+    box-shadow: inset 0 1px 2px rgb(64 51 29 / 14%);
+  }
+}
 .hero .slogan { text-wrap: balance; }
 .hero .paths { margin-top: 1.55rem; }
 .home-practices {
