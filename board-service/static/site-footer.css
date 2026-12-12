@@ -1,0 +1,43 @@
+@media screen {
+  body > .site-footer {
+    box-sizing: border-box;
+    width: min(48rem, calc(100% - 2 * clamp(1.5rem, 6vw, 4rem)));
+    margin: auto auto 0;
+    padding: .65rem 0 1.5rem;
+    border: 0;
+    border-top: 1px solid #d8d2c4;
+    background: #f5f2eb;
+    color: #68645a;
+    font: 300 .8125rem/1.8 "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    text-align: left;
+  }
+  .site-footer nav, .site-footer nav > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin: 0;
+    padding: 0;
+  }
+  .site-footer nav { justify-content: space-between; gap: .25rem 1.5rem; border: 0; }
+  .site-footer nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    border: 0;
+    background: none;
+    text-decoration: none;
+  }
+  .site-footer nav a:hover { color: #203b30; text-decoration: underline; text-underline-offset: .25em; }
+  .site-footer nav a:focus-visible { outline: 2px solid #a8843f; outline-offset: 2px; }
+}
+@media screen and (max-width: 630px) {
+  .site-footer nav { flex-direction: column; align-items: flex-start; gap: 0; }
+}
+@media print {
+  .site-footer { display: none; }
+}

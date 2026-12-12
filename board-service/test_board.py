@@ -209,7 +209,7 @@ class BoardTest(unittest.TestCase):
         self.assertIn("<h1>재무해결사 블로그</h1>",html)
         self.assertIn("<title>재무해결사 블로그 · 재무해결사</title>",html)
         nav=html.split('<nav aria-label="주요 메뉴">',1)[1].split("</nav>",1)[0]
-        self.assertIn(">재무해결사 블로그</a>",html.split("<footer>",1)[1])
+        self.assertIn(">블로그</a>",html.split('<footer class="site-footer">',1)[1])
         self.assertNotIn("자유게시판",html)
         site=Path(__file__).resolve().parent.parent
         for page in ("index.html","nav.js","accounting-firms/index.html","columns/apartment-reserve/index.html"):
@@ -317,8 +317,8 @@ class BoardTest(unittest.TestCase):
                     self.assertNotIn(gone, nav)
                 for kept in ("회사소개", "하는 일", "사람들", "문의", "자료실"):
                     self.assertIn(kept, nav)
-                for resource in ("하는 일", "자료실", "재무해결사 블로그"):
-                    self.assertIn(resource, html.split("<footer>", 1)[1])
+                for resource in ("하는 일", "자료실", "블로그"):
+                    self.assertIn(resource, html.split('<footer class="site-footer">', 1)[1])
         account = self.get(member, "/account").get_data(as_text=True)
         self.assertIn('<a href="https://library.finance-fixer.net/bookworm/">북웜 책장</a>', account)
 
@@ -331,9 +331,12 @@ class BoardTest(unittest.TestCase):
         url = "/resources"
         settings = "/resources/preferences"
         response = self.get(self.guest, url)
-        self.assertEqual(response.status_code, 303)
-        self.assertIn("return_to=", response.location)
-        self.assertNotIn("example-tool", response.text)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("example-tool", response.text)
+        self.assertNotIn('action="/logout"', response.text)
+        self.assertNotIn("수신 동의 명단", response.text)
+        self.assertEqual(self.get(self.guest, settings).status_code, 303)
+        self.assertEqual(self.send(self.guest, settings, {"action":"withdraw"}).status_code, 403)
         self.assertIn("no-store", response.headers["Cache-Control"])
         self.assertEqual(self.get(self.guest, "/resources/subscribers").status_code, 403)
         alias = self.account("qa+otp@gmail.com")
@@ -348,6 +351,7 @@ class BoardTest(unittest.TestCase):
         directory = self.get(reader, url)
         self.assertIn("https://finance-fixer.net/example-tool/", directory.text)
         self.assertIn("분류 시험", directory.text)
+        self.assertNotIn('action="/logout"', directory.text)
         self.assertEqual(self.get(reader, "/resources/subscribers").status_code, 403)
         op = self.account("admin@example.com")
         self.assertNotIn("reader@example.test", self.get(op, "/resources/subscribers").text)

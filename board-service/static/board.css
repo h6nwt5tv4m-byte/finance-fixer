@@ -76,7 +76,7 @@ body:has(main :focus-visible, footer :focus-visible) .top:has(.nav-drop[open]) {
 .nav-drop[open] .drop-btn { border-bottom-color: var(--brass); }
 .drop .all-tools { width: fit-content; margin: .8rem auto 0; }
 
-main, footer { width: min(60rem, calc(100% - 2 * var(--nav-gutter))); margin-inline: auto; }
+main { width: min(60rem, calc(100% - 2 * var(--nav-gutter))); margin-inline: auto; }
 main { flex: 1; padding-top: 1rem; padding-bottom: clamp(3rem, 7vw, 6rem); }
 .account, .mast, .tabs, .meta, .byline, .actions, .pages {
   display: flex; align-items: center; gap: 1rem;
@@ -116,7 +116,7 @@ h2 { font-size: 1.5rem; }
 .pages { justify-content: center; margin: 1.6rem 0; font-size: .875rem; }
 .pages a, .back, .source, .hint a { text-decoration: underline; text-underline-offset: .22em; }
 .reading, .narrow { max-width: 41rem; margin-inline: auto; }
-.narrow, .login-page footer { max-width: 30rem; }
+.narrow { max-width: 30rem; }
 .back { display: inline-block; margin-bottom: 1.5rem; }
 .reading h1, .narrow h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); }
 .byline { flex-wrap: wrap; gap: .35rem 1rem; margin: .85rem 0; }
@@ -146,16 +146,10 @@ input[type=radio] { accent-color: var(--green); }
 .hint { margin: .4rem 0; }
 .notice { border-left: 2px solid var(--brass); padding: .55rem 1rem; background: var(--paper-deep); }
 .empty { padding: 2rem 0; }
-footer { border-top: 1px solid var(--line); padding: .65rem 0 1.5rem; font-size: .8125rem; }
-.footer-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; }
-.footer-links > div { display: flex; flex-wrap: wrap; column-gap: 1rem; }
-.footer-links a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink-faint); }
-
 @media (max-width: 630px) {
   html { scroll-padding-top: 10rem; }
   main { padding-top: .65rem; }
   .account { margin-bottom: 1.1rem; }
-  .footer-links { flex-direction: column; align-items: flex-start; gap: 0; }
   .mast { align-items: flex-start; gap: .65rem; padding-bottom: 1.5rem; }
   .mast p { font-size: .9375rem; }
   .mast .button { padding: .4rem .8rem; }
@@ -201,7 +195,7 @@ main .narrow h1 { font-family: "Gowun Batang", Batang, serif; font-weight: 400; 
   header.office-bar { gap: .65rem; }
   .office-bar nav { flex-wrap: wrap; gap: .45rem .9rem; }
 }
-.resource-directory, .resources-page footer { max-width: 48rem; margin-inline: auto; }
+.resource-directory { max-width: 48rem; margin-inline: auto; }
 .resource-directory h1, .resource-directory h2 { font-family: var(--font-display); font-weight: 400; }
 .resource-category { border-bottom: 1px solid var(--line); }
 .resource-category:first-of-type { border-top: 1px solid var(--line); margin-top: 2rem; }

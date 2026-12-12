@@ -65,9 +65,6 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
 
     @app.get("/resources")
     def resources():
-        uid = viewer()
-        if not uid:
-            return login_for("resources")
         try:
             categories = json.loads(Path(app.config["RESOURCE_CATALOG"]).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -82,7 +79,7 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
                 abort(403)
             return login_for("resource_preference")
         if request.method != "POST":
-            return render_template("resource_preference.html", pref=preference(uid), verified=verified_mailbox())
+            return render_template("resource_preference.html", back="https://board.finance-fixer.net/resources", pref=preference(uid), verified=verified_mailbox())
 
         action = request.form.get("action")
         if action not in {"subscribe", "decline", "withdraw"}:
@@ -126,6 +123,6 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
         subscribers = g.resource_reader.execute("SELECT p.email,(p.expires - ?) AS changed,p.notice" + ELIGIBLE +
                                    " AND p.email IS NOT NULL ORDER BY p.changed DESC",
                                    (RETENTION, int(time.time()))).fetchall()
-        return render_template("resource_subscribers.html", subscribers=subscribers)
+        return render_template("resource_subscribers.html", back="https://board.finance-fixer.net/resources", subscribers=subscribers)
 
     return forget

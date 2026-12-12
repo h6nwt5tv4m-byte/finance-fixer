@@ -1,6 +1,6 @@
 // Authentication stays on the board host. Only the displayed nickname is shared.
 (() => {
-  if (window.FinanceAccount) return;
+  if (window.FinanceAccount || document.querySelector('footer.site-footer')) return;
   const board = 'https://board.finance-fixer.net';
   const english = document.documentElement.lang === 'en';
   function accountUrl() {
