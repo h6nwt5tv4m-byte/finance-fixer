@@ -112,9 +112,11 @@ def initialize(path, identity_key=None):
             # account database cannot establish which recipients were blocked after capture.
             capture = db.execute("SELECT value FROM settings WHERE name='offsite-capture-start-ns'").fetchone()
             reviewed = db.execute("SELECT value FROM settings WHERE name='resource-email-restore-reviewed'").fetchone()
-            if capture and (not reviewed or reviewed[0] != capture[0]):
+            versioned = db.execute("SELECT 1 FROM settings WHERE name='resource-email-ledger-version'").fetchone()
+            if not versioned or (capture and (not reviewed or reviewed[0] != capture[0])):
                 db.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-restore-floor',?)", (str(time.time_ns()),))
-                db.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-restore-reviewed',?)", (capture[0],))
+                if capture:
+                    db.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-restore-reviewed',?)", (capture[0],))
             db.execute("INSERT OR IGNORE INTO settings VALUES ('resource-email-ledger-version','1')")
             if identity_key is not None:
                 fingerprint=hashlib.sha256(identity_key).hexdigest()

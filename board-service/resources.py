@@ -42,7 +42,7 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
 
     def event_order():
         # The account write transaction serializes consent and moderation even if NTP steps backwards.
-        row = db().execute("SELECT value FROM settings WHERE name='resource-email-last-event'").fetchone()
+        row = db().execute("SELECT COALESCE(MAX(CAST(value AS INTEGER)),0) FROM settings WHERE name IN ('resource-email-last-event','resource-email-restore-floor')").fetchone()
         value = max(time.time_ns(), int(row[0]) + 1 if row else 0)
         db().execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-last-event',?)", (str(value),))
         return value
