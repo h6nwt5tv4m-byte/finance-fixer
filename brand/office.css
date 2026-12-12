@@ -11,24 +11,18 @@
 @media screen {
   body.ivory-home .ff-button.office-inquiry {
     padding: .55rem 1.55rem;
-    color: #3d362d;
-    background: #eee7da;
-    border-color: #897c64;
     border-radius: 2rem;
-    box-shadow: inset 0 0 0 2px #f8f4eb, 0 1px 2px rgb(64 51 29 / 10%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(32 59 48 / 14%);
     font-weight: 600;
   }
-  body.ivory-home .ff-button.office-inquiry:hover {
-    background: #e5dccb;
-    border-color: #74654e;
-  }
   body.ivory-home .ff-button.office-inquiry:focus-visible {
-    outline: 2px solid #635541;
+    outline: 2px solid var(--ff-green);
     outline-offset: 3px;
   }
   body.ivory-home .ff-button.office-inquiry:active {
-    background: #ded3bf;
-    box-shadow: inset 0 1px 2px rgb(64 51 29 / 14%);
+    background: #172e25;
+    border-color: #172e25;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 16%);
   }
 }
 .hero .slogan { text-wrap: balance; }
