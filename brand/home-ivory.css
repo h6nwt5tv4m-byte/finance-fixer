@@ -55,7 +55,7 @@ body.ivory-home {
   border-top: 1px solid var(--ff-line);
   scroll-margin-block-start: 1rem;
 }
-#people:focus { outline: none; }
+.section#people:focus { outline: none; }
 .section h2 { font: 400 clamp(1.85rem, 3.3vw, 2.75rem)/1.25 var(--ff-serif); letter-spacing: -.055em; }
 .profiles { display: grid; gap: clamp(2.25rem, 4vw, 3.75rem); margin-top: 2rem; }
 .profiles article {

@@ -1,6 +1,8 @@
 // Previously shared home links now lead to independent pages. The links also work without JavaScript.
 function openLegacySection() {
-  const link = document.getElementById(location.hash.slice(1));
+  let fragment;
+  try { fragment = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  const link = document.getElementById(fragment);
   if (!link || !link.closest('.legacy-links')) return;
   const target = new URL(link.href);
   const previous = document.referrer && new URL(document.referrer);
