@@ -83,7 +83,6 @@
   padding-block: 1.5rem;
   border-top: 1px solid var(--ff-line);
 }
-.profiles .text-profile { grid-template-columns: 1fr; grid-template-areas: "heading" "bio" "contact"; }
 .profile-heading { grid-area: heading; }
 .profiles h3 { font: 400 1.5rem/1.4 var(--ff-serif); color: var(--ff-green); }
 .profiles .practice { margin-top: .25rem; font-weight: 500; }
@@ -91,6 +90,7 @@
 .profiles article > p { grid-area: bio; color: var(--ff-soft); }
 .contact-list { grid-area: contact; padding: 0; list-style: none; font-size: .875rem; }
 .portrait { grid-area: photo; align-self: start; background: var(--ff-paper); }
+.portrait:empty { width: 100%; aspect-ratio: 4 / 5; }
 .portrait img { display: block; width: 100%; height: auto; }
 .inquiry .office { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--ff-line); }
 .contact-options { display: flex; align-items: center; gap: .6rem 1.25rem; flex-wrap: wrap; }
