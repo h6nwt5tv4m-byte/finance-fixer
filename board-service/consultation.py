@@ -1,4 +1,5 @@
 """Private consultation intake and the office's follow-up queue."""
+import json
 import re
 import secrets
 import time
@@ -30,6 +31,27 @@ def source_week(now):
     return (day - timedelta(days=day.weekday())).isoformat()
 STATES = ("접수", "회신", "상담", "수임", "종결")
 NOTICE = "2026-11-24"
+
+
+VISIT_NOTICE = "2026-12-12"
+PUBLIC_PATH = re.compile(
+    r"/(?:|(?:about|services|people|contact|db|oegam|rates|public-audit|en|privacy|terms|faq|accounting-firms)/"
+    r"|columns/(?:grant-settlement|collective-buildings|apartment-reserve)/"
+    r"|faq/[sw][0-9]{1,8}\.html|accounting-firms/firm/[0-9]{8}\.html)"
+)
+
+
+def visit_pages(raw, now):
+    try:
+        items = json.loads(raw) if len(raw) <= 8192 else []
+    except (ValueError, RecursionError):
+        return []
+    if not isinstance(items, list):
+        return []
+    minute = now // 60
+    return [item for item in items[-30:] if isinstance(item, list) and len(item) == 2
+            and isinstance(item[0], str) and PUBLIC_PATH.fullmatch(item[0])
+            and type(item[1]) is int and minute - 59 <= item[1] <= minute]
 
 
 def install(app, db, is_admin, network):
@@ -91,6 +113,8 @@ def install(app, db, is_admin, network):
                 return render_template("consultation_form.html", topics=TOPICS, values=values,
                                        token=new_ticket(), renew=True,
                                        error="이 신청서는 이미 접수되었습니다. 별도 상담이라면 다시 확인해 접수해 주세요."), 409
+            if existing and values.get("share_pages") != "yes":
+                conn.execute("DELETE FROM consultation_journeys WHERE inquiry=?", (inquiry_id,))
             if not existing:
                 if token_epoch != epoch or not 0 <= now - int(issued.timestamp()) <= 86400:
                     return render_template("consultation_form.html", topics=TOPICS, values=values,
@@ -100,6 +124,10 @@ def install(app, db, is_admin, network):
                     abort(429, description="잠시 후 다시 신청하거나 홈페이지의 전화·이메일로 문의해 주세요.")
                 conn.execute("""INSERT INTO consultations(id,email,topic,note,created,notice)
                                 VALUES (?,?,?,?,?,?)""", (inquiry_id, email, topic, note, now, NOTICE))
+                if values.get("share_pages") == "yes":
+                    pages = visit_pages(values.get("visit_pages", ""), now)
+                    conn.execute("INSERT INTO consultation_journeys(inquiry,notice,pages) VALUES (?,?,?)",
+                                 (inquiry_id, VISIT_NOTICE, json.dumps(pages)))
                 # Weekly counts per inflow channel, never stored with the inquiry itself.
                 source = values.get("src", "") if values.get("src", "") in SOURCES else "direct"
                 conn.execute("""INSERT INTO consultation_sources(week,source,n) VALUES (?,?,1)
@@ -162,7 +190,10 @@ def install(app, db, is_admin, network):
         if not rows:
             abort(404)
         history = [row for row in rows if row["changed"] is not None]
-        return render_template("consultation_detail.html", item=rows[0], states=STATES, history=history)
+        journey = conn.execute("SELECT pages FROM consultation_journeys WHERE inquiry=?", (inquiry_id,)).fetchone()
+        visits = [(path, datetime.fromtimestamp(at * 60, KST).strftime("%m.%d %H:%M"))
+                  for path, at in json.loads(journey["pages"])] if journey else None
+        return render_template("consultation_detail.html", item=rows[0], states=STATES, history=history, visits=visits)
 
     @app.post("/consultations/<inquiry_id>/delete")
     def consultation_delete(inquiry_id):

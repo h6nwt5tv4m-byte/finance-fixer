@@ -156,6 +156,9 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         # Only the page that passed the reader check and drew the player may frame YouTube.
         if g.pop("youtube_frame",False) and response.status_code == 200 and response.mimetype == "text/html":
             policy+="; frame-src https://www.youtube-nocookie.com"
+        if request.endpoint == "consultation_form" and response.mimetype == "text/html":
+            policy = policy.replace("script-src 'none'", "script-src https://board.finance-fixer.net/static/consultation-pages.js")
+            policy += "; frame-src https://finance-fixer.net/contact/visit-bridge.html"
         response.headers.update({
             "Cache-Control":"private, no-store, max-age=0, no-transform",
             "CDN-Cache-Control":"no-store", "Cloudflare-CDN-Cache-Control":"no-store",

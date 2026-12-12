@@ -11,7 +11,7 @@ import shutil
 import sys
 import time
 from resource_email_store import purge as purge_resource_email
-from storage import connect, expire, initialize, write
+from storage import CONSULTATION_RETENTION, connect, expire, initialize, write
 
 DATABASE = Path("/var/lib/finance-board/board.sqlite")
 
@@ -71,6 +71,8 @@ def save_snapshot(database,directory):
                     clean.execute("DROP TABLE resource_email_preferences")
                 if clean.execute("SELECT 1 FROM sqlite_master WHERE name='fiction_codes'").fetchone():
                     clean.execute("DELETE FROM fiction_codes")
+                if clean.execute("SELECT 1 FROM sqlite_master WHERE name='consultation_journeys'").fetchone():
+                    clean.execute("DELETE FROM consultation_journeys")
                 clean.execute("UPDATE consultations SET restore_pending=1")
                 clean.execute("""INSERT OR REPLACE INTO settings SELECT 'consultation-restore-pending','1'
                                  WHERE EXISTS(SELECT 1 FROM consultations) OR EXISTS(SELECT 1 FROM erased_consultations)
@@ -177,6 +179,31 @@ def count_consultations(database, since, until):
     return {source:total for source,total in rows}
 
 
+def consultation_page_counts(database, since, until):
+    """One count per consenting inquiry and public path, without inquiry identifiers."""
+    from collections import Counter
+    import json
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Asia/Seoul")
+    start = datetime.combine(date.fromisoformat(since), datetime.min.time(), tz)
+    end = datetime.combine(date.fromisoformat(until)+timedelta(days=1), datetime.min.time(), tz)
+    if start >= end:
+        raise ValueError("기간을 확인하세요.")
+    paths = Counter()
+    total = with_pages = 0
+    with closing(sqlite3.connect(database.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        rows = db.execute("""SELECT j.pages FROM consultations c JOIN consultation_journeys j ON j.inquiry=c.id
+            WHERE c.restore_pending=0 AND c.created>? AND c.created>=? AND c.created<?""",
+            (int(time.time())-CONSULTATION_RETENTION, start.timestamp(), end.timestamp()))
+        for (payload,) in rows:
+            total += 1
+            seen = {path for path, _ in json.loads(payload)}
+            with_pages += bool(seen)
+            paths.update(seen)
+    return {"since": since, "until": until, "consented": total, "with_pages": with_pages,
+            "inquiries_per_page": dict(paths.most_common()), "retention_days": 90}
+
+
 if __name__=="__main__":
     os.umask(0o077)
     if sys.argv[1]=="initialize":
@@ -201,6 +228,9 @@ if __name__=="__main__":
     elif sys.argv[1]=="count-consultations" and len(sys.argv)==4:
         import json
         print(json.dumps(count_consultations(DATABASE,sys.argv[2],sys.argv[3])))
+    elif sys.argv[1]=="consultation-page-counts" and len(sys.argv)==4:
+        import json
+        print(json.dumps(consultation_page_counts(DATABASE, sys.argv[2], sys.argv[3]), ensure_ascii=False))
     elif sys.argv[1]=="prune-backups":
         prune_backups(Path("/var/lib/finance-board-backup"))
     elif sys.argv[1]=="backup":

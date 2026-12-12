@@ -61,6 +61,9 @@ CREATE TABLE IF NOT EXISTS consultations(
  id TEXT PRIMARY KEY, email TEXT NOT NULL, topic TEXT NOT NULL, note TEXT NOT NULL,
  created INTEGER NOT NULL, notice TEXT NOT NULL, state TEXT NOT NULL DEFAULT '접수',
  revision INTEGER NOT NULL DEFAULT 0, restore_pending INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS consultation_journeys(
+ inquiry TEXT PRIMARY KEY REFERENCES consultations(id) ON DELETE CASCADE,
+ notice TEXT NOT NULL, pages TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS consultation_updates(
  inquiry TEXT NOT NULL REFERENCES consultations(id) ON DELETE CASCADE, revision INTEGER NOT NULL,
  state TEXT NOT NULL, changed INTEGER NOT NULL, PRIMARY KEY(inquiry,revision));

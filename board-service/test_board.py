@@ -1118,6 +1118,38 @@ class BoardTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE kind='consultation'").fetchone()[0], 1)
         self.assertFalse(self.sent)
 
+    def test_consultation_optional_journey(self):
+        import json
+        from storage import expire, CONSULTATION_RETENTION
+        c = self.guest
+        now = int(time.time())
+        at = now // 60
+        allowed = [["/services/", at], ["/contact/", at]]
+        raw = json.dumps(allowed + [["/about/?email=private", at], ["/", at-60], ["/people/", True]])
+        for shared in (False, True):
+            form = self.consultation_data(c, visit_pages=raw, share_pages="yes" if shared else "")
+            self.assertEqual(self.send(c, "/consultation", form).status_code, 303)
+            with closing(connect(self.path)) as conn:
+                record = conn.execute("SELECT inquiry,pages FROM consultation_journeys").fetchone()
+                if not shared:
+                    self.assertIsNone(record)
+                    continue
+                self.assertEqual(json.loads(record["pages"]), allowed)
+                key = record["inquiry"]
+        detail = "/consultations/" + key
+        self.assertEqual(self.get(c, detail).status_code, 404)
+        admin = self.account("admin@example.com")
+        self.assertIn("/services/", self.get(admin, detail).get_data(as_text=True))
+        directory = Path(self.tmp.name) / "backups"
+        backup(self.path, directory)
+        with closing(sqlite3.connect(next(directory.glob("*.sqlite")))) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM consultation_journeys").fetchone()[0], 0)
+        with closing(connect(self.path)) as db:
+            db.execute("UPDATE consultations SET created=? WHERE id=?", (now-CONSULTATION_RETENTION,key))
+            self.assertEqual(self.get(admin, detail).status_code, 404)
+            expire(db, now)
+            self.assertEqual(db.execute("SELECT count(*) FROM consultation_journeys").fetchone()[0], 0)
+
     def test_consultation_blog_link_preselects_topic_and_counts_source_once(self):
         from maintenance import count_consultations
         from consultation import source_week

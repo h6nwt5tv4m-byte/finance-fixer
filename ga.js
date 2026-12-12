@@ -9,6 +9,11 @@
       'jobs.finance-fixer.net', 'jiwon.finance-fixer.net', 'gamsain.finance-fixer.net', 'econ.finance-fixer.net', 'bench.finance-fixer.net',
       'library.finance-fixer.net'];
     if (!HOSTS.includes(location.hostname)) return; // 로그인 사이트·미리보기·localhost에서는 동작하지 않는다
+    if (location.origin === 'https://finance-fixer.net' && window === window.top) {
+      const visit = document.createElement('script');
+      visit.src = '/consultation-visit.js';
+      document.head.appendChild(visit);
+    }
     window.__ffGa = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };

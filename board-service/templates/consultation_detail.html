@@ -7,6 +7,11 @@
   <p class="byline">{{ item.created|day }} 접수 · {{ item.state }}</p>
   <p>회신 이메일 · <span class="reply-address">{{ item.email }}</span></p>
   {% if item.note %}<p class="bodytext">{{ item.note }}</p>{% endif %}
+  {% if visits is not none %}
+  <h2>신청 전 열람 페이지</h2>
+  {% if visits %}<ol>{% for path, at in visits %}<li>{{ at }} · {{ path }}</li>{% endfor %}</ol>
+  {% else %}<p>공유에 동의했으나 확인 가능한 경로가 없습니다.</p>{% endif %}
+  {% endif %}
   <h2>진행 기록</h2>
   <ol class="consult-history">
     <li>접수 · {{ item.created|day }}</li>
