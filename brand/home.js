@@ -3,7 +3,7 @@ const photo = cover.querySelector('.cover-image');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let scheduled = false;
 function paint() {
-  const shift = Math.round(Math.min(cover.clientHeight, Math.max(0, scrollY)) * .32);
+  const shift = Math.round(Math.min(cover.clientHeight, Math.max(0, scrollY)) * .55);
   photo.style.transform = motion.matches ? 'none' : 'translateY(' + shift + 'px)';
   scheduled = false;
 }
@@ -21,6 +21,8 @@ function showTopic(hash) {
   for (const item of document.querySelectorAll('.choices details')) item.open = '#' + item.id === hash;
 }
 function followFragment() {
+  // The old profile URL uses a different fragment to avoid looping on cached homepages.
+  if (location.hash === '#accountants') history.replaceState(history.state, '', '#people');
   const destination = document.querySelector('[data-old-section][id="' + CSS.escape(location.hash.slice(1)) + '"]');
   if (destination) {
     const next = new URL(destination.href);
