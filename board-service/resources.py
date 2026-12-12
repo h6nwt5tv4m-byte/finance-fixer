@@ -12,6 +12,11 @@ from resource_email_store import RETENTION, initialize, store_path
 from storage import connect, write
 
 NOTICE = "2026-12-12-v2"
+ELIGIBLE = """ FROM resource_mail.preferences AS p
+    WHERE p.expires > ? AND NOT EXISTS (
+        SELECT 1 FROM main.settings WHERE name='resource-email-forget:' || p.member_key
+        AND CAST(value AS INTEGER) >= p.changed)
+    AND NOT EXISTS (SELECT 1 FROM main.blocked WHERE resource_member_key(owner)=p.member_key)"""
 
 
 def install(app, database, db, viewer, editor, verified_mailbox, preference_key):
@@ -19,6 +24,8 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
         if "resource_email_store" not in g:
             try:
                 initialize(database)
+                db().execute("ATTACH DATABASE ? AS resource_mail", (str(store_path(database)),))
+                db().create_function("resource_member_key", 1, preference_key, deterministic=True)
                 g.resource_email_store = connect(store_path(database))
             except sqlite3.Error:
                 abort(503, description="이메일 수신 설정을 잠시 열 수 없습니다.")
@@ -31,19 +38,9 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             connection.close()
 
     def forget(uid):
-        db().execute("INSERT OR IGNORE INTO settings(name,value) VALUES (?,?)",
-                     ("resource-email-forget:" + preference_key(uid), "1"))
-
-    def process_removals():
-        # Moderation records its decision on the account transaction, even if email storage is offline.
-        email_store = store()
-        with write(db()), write(email_store):
-            queued = db().execute("SELECT name FROM settings WHERE name GLOB 'resource-email-forget:*'").fetchall()
-            revoked = [row["name"].split(":", 1)[1] for row in queued]
-            revoked.extend(preference_key(row["owner"]) for row in db().execute("SELECT owner FROM blocked"))
-            email_store.executemany("DELETE FROM preferences WHERE member_key=?", ((key,) for key in revoked))
-            db().executemany("DELETE FROM settings WHERE name=?", ((row["name"],) for row in queued))
-
+        # A dated revocation cannot cancel a later consent after a board backup restore.
+        db().execute("INSERT OR REPLACE INTO settings(name,value) VALUES (?,?)",
+                     ("resource-email-forget:" + preference_key(uid), str(time.time_ns())))
 
     app.config.setdefault("RESOURCE_CATALOG", Path(__file__).with_name("resource-catalog.json"))
 
@@ -51,10 +48,9 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
         return redirect(url_for("login", return_to="https://board.finance-fixer.net" + url_for(endpoint)), 303)
 
     def preference(uid):
-        return store().execute(
-            "SELECT * FROM preferences WHERE member_key=? AND expires>?",
-            (preference_key(uid), int(time.time())),
-        ).fetchone()
+        store()
+        return db().execute("SELECT p.*" + ELIGIBLE + " AND p.member_key=?",
+                            (int(time.time()), preference_key(uid))).fetchone()
 
     @app.get("/resources")
     def resources():
@@ -74,7 +70,6 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             if request.method == "POST":
                 abort(403)
             return login_for("resource_preference")
-        process_removals()
         if request.method != "POST":
             return render_template("resource_preference.html", pref=preference(uid), verified=verified_mailbox())
 
@@ -92,8 +87,9 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             if not verified_mailbox(email):
                 abort(400, description="로그인에 사용한 이메일 주소를 입력해 주세요.")
 
-        now = int(time.time())
-        with write(db()), write(store()):
+        with write(store()):
+            timestamp = time.time_ns()
+            now = timestamp // 1_000_000_000
             if viewer() != uid:
                 abort(403)
             old = preference(uid)
@@ -103,7 +99,7 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
                 (member_key,email,changed,expires,notice,revision) VALUES (?,?,?,?,?,?)
                 ON CONFLICT(member_key) DO UPDATE SET email=excluded.email,changed=excluded.changed,
                 expires=excluded.expires,notice=excluded.notice,revision=excluded.revision""",
-                (preference_key(uid), email, now, now + RETENTION, NOTICE, secrets.token_hex(16)))
+                (preference_key(uid), email, timestamp, now + RETENTION, NOTICE, secrets.token_hex(16)))
         result = {"subscribe": "광고성 이메일 수신에 동의했습니다.", "withdraw": "광고성 이메일 수신 동의를 철회하고 주소를 삭제했습니다.",
                   "decline": "광고성 이메일을 받지 않는 것으로 저장했습니다."}
         flash("재무해결사 · " + time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600)) + " · " + result[action])
@@ -113,9 +109,10 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
     def resource_subscribers():
         if not editor(viewer()):
             abort(403)
-        process_removals()
-        subscribers = store().execute("""SELECT email,changed,notice FROM preferences
-            WHERE email IS NOT NULL AND expires>? ORDER BY changed DESC""", (int(time.time()),)).fetchall()
+        store()
+        subscribers = db().execute("SELECT p.email,p.changed / 1000000000 AS changed,p.notice" + ELIGIBLE +
+                                   " AND p.email IS NOT NULL ORDER BY p.changed DESC",
+                                   (int(time.time()),)).fetchall()
         return render_template("resource_subscribers.html", subscribers=subscribers)
 
     return forget

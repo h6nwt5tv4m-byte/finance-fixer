@@ -22,5 +22,9 @@ def initialize(database):
 def purge(database):
     path = store_path(database)
     if path.is_file():
+        with closing(connect(database)) as accounts:
+            revocations = [(row["name"].split(":", 1)[1], int(row["value"])) for row in
+                           accounts.execute("SELECT name,value FROM settings WHERE name GLOB 'resource-email-forget:*'")]
         with closing(connect(path)) as store:
             store.execute("DELETE FROM preferences WHERE expires<=?", (int(time.time()),))
+            store.executemany("DELETE FROM preferences WHERE member_key=? AND changed<=?", revocations)
