@@ -6,16 +6,16 @@
   <title>회계사 소개 | 재무해결사</title>
   <link rel="canonical" href="https://finance-fixer.net/">
   <script>
-    const destination = new URL('/#accountants', location.href);
+    const destination = new URL('/?v=20261212-people#accountants', location.href);
     const incoming = new URLSearchParams(location.search);
     for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id']) {
       if (incoming.has(name)) destination.searchParams.set(name, incoming.get(name));
     }
     location.replace(destination.href);
   </script>
-  <noscript><meta http-equiv="refresh" content="0;url=/#people"></noscript>
+  <noscript><meta http-equiv="refresh" content="0;url=/?v=20261212-people#people"></noscript>
 </head>
 <body>
-  <p><a href="/#accountants">홈페이지에서 회계사 소개 보기</a></p>
+  <p><a href="/?v=20261212-people#accountants">홈페이지에서 회계사 소개 보기</a></p>
 </body>
 </html>

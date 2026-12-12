@@ -22,7 +22,12 @@ function showTopic(hash) {
 }
 function followFragment() {
   // The old profile URL uses a different fragment to avoid looping on cached homepages.
-  if (location.hash === '#accountants') history.replaceState(history.state, '', '#people');
+  if (location.hash === '#accountants' && document.getElementById('accountants')) {
+    const home = new URL(location.href);
+    if (home.searchParams.get('v') === '20261212-people') home.searchParams.delete('v');
+    home.hash = 'people';
+    history.replaceState(history.state, '', home.href);
+  }
   const destination = document.querySelector('[data-old-section][id="' + CSS.escape(location.hash.slice(1)) + '"]');
   if (destination) {
     const next = new URL(destination.href);
