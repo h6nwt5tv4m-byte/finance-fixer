@@ -114,6 +114,7 @@
   .ff-bar nav { justify-content: flex-end; font: 300 .875rem/1.8 var(--ff-sans); color: var(--ff-soft); }
   .ff-bar nav a, .ff-foot a, .ff-foot summary { color: inherit; }
   .ff-public :is(.ff-bar, .ff-foot) a {
+    box-sizing: border-box;
     margin: 0;
     padding: 0;
     background: none;
@@ -175,6 +176,15 @@
   html { scroll-padding-block-start: 10rem; }
   .ff-public > .ff-bar { flex-direction: column; align-items: flex-start; }
   .ff-bar nav { justify-content: flex-start; }
+}
+@media screen and (max-width: 620px), screen and (pointer: coarse) {
+  .ff-bar nav { margin-block: -.5rem; }
+  .ff-bar nav a, .ff-foot nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  .ff-foot summary { min-height: 2.75rem; line-height: 2.75rem; }
 }
 @media screen and (max-height: 38em) {
   html { scroll-padding-block-start: 1rem; }
