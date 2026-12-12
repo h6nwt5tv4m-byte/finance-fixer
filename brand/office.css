@@ -88,8 +88,20 @@
 .portrait img { display: block; width: 100%; height: auto; }
 .inquiry .office { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--ff-line); }
 .contact-options { display: flex; align-items: center; gap: .6rem 1.25rem; flex-wrap: wrap; }
-.inquiry-topics { display: grid; gap: 1.75rem; }
-.inquiry-topics p + a { display: inline-block; margin-top: .5rem; }
+.location-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem 1.25rem;
+}
+.location-details address { font-style: normal; }
+.office-location iframe {
+  display: block;
+  width: 100%;
+  height: clamp(16rem, 30vw, 23rem);
+  margin-top: 1rem;
+  border: 1px solid var(--ff-line);
+}
 @media (max-width: 620px) {
   .office-home .hero { padding-block: 2.75rem 3rem; }
   .home-practices { margin-top: 2.25rem; }
