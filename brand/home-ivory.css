@@ -60,12 +60,13 @@ body.ivory-home {
 .profiles { display: grid; gap: clamp(2.25rem, 4vw, 3.75rem); margin-top: 2rem; }
 .profiles article {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(7rem, 14vw, 10rem);
-  grid-template-areas: "heading photo" "bio photo" "contact photo";
+  grid-template-columns: clamp(7rem, 14vw, 10rem) minmax(0, 1fr);
+  grid-template-areas: "photo heading" "photo bio" "photo contact";
   align-content: start;
   align-items: start;
   gap: .55rem clamp(1.2rem, 5vw, 4rem);
 }
+.profiles .text-profile { grid-template-columns: minmax(0, 1fr); grid-template-areas: "heading" "bio" "contact"; }
 .portrait { grid-area: photo; }
 .portrait img { display: block; width: 100%; height: auto; }
 .profile-heading { grid-area: heading; }
@@ -92,11 +93,10 @@ body.ivory-home {
   .hero { min-height: 58vh; min-height: 58svh; }
   .hero .lede { max-width: 19em; }
   .profiles article {
-    grid-template-columns: minmax(0, 1fr) clamp(5.8rem, 24vw, 8rem);
-    grid-template-areas: "heading photo" "bio bio" "contact contact";
+    grid-template-columns: clamp(5.8rem, 24vw, 8rem) minmax(0, 1fr);
+    grid-template-areas: "photo heading" "bio bio" "contact contact";
     gap: .75rem;
   }
-  .profiles .text-profile { grid-template-columns: 1fr; grid-template-areas: "heading" "bio" "contact"; }
   .ff-foot nav { justify-content: flex-start; }
 }
 @media (max-height: 480px) {
@@ -125,7 +125,7 @@ body.ivory-home {
 .inquiry-topics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: 2rem; }
 .inquiry-topics h2, .inquiry .office h2 { margin-bottom: .7rem; font-size: clamp(1.55rem, 3vw, 2rem); }
 .inquiry-topics p { margin-bottom: 1rem; }
-.inquiry .office { border-top: 1px solid var(--ff-line); margin-top: 2.5rem; padding-top: 1.5rem; }
+.inquiry .office { border-bottom: 1px solid var(--ff-line); margin-bottom: 2.5rem; padding-bottom: 1.5rem; }
 .contact-options { display: flex; flex-wrap: wrap; gap: .45rem 1.25rem; }
 
 .team .portrait {
