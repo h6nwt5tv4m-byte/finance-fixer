@@ -110,6 +110,8 @@ def reconcile_consultations(candidate, latest):
         discard_through = int(current_cutoff[0]) if current_cutoff else 0
         if latest is None:
             # Make a discarded copy safe even if it becomes the source of another offline restore.
+            target.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-epoch',?)", (secrets.token_hex(16),))
+            target.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-ledger-version','1')")
             target.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-restore-floor',?)", (str(time.time_ns()),))
             target.execute("""INSERT OR REPLACE INTO settings SELECT 'resource-email-restore-reviewed',value
                 FROM settings WHERE name='offsite-capture-start-ns'""")
@@ -137,7 +139,10 @@ def reconcile_consultations(candidate, latest):
                     AND NOT EXISTS (SELECT 1 FROM settings AS capture WHERE capture.name='offsite-capture-start-ns'
                     AND NOT EXISTS (SELECT 1 FROM settings AS examined WHERE examined.name='resource-email-restore-reviewed'
                                     AND examined.value=capture.value))""").fetchone()
-                if verified_ledger:
+                epoch = source.execute("SELECT value FROM settings WHERE name='resource-email-epoch'").fetchone()
+                if verified_ledger and epoch:
+                    target.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-epoch',?)", (epoch[0],))
+                    target.execute("INSERT OR REPLACE INTO settings VALUES ('resource-email-ledger-version','1')")
                     marks = source.execute("""SELECT name,value FROM settings WHERE
                         name GLOB 'resource-email-forget:*' OR name IN ('resource-email-restore-floor','resource-email-last-event')""")
                     target.executemany("""INSERT INTO settings(name,value) VALUES (?,?)

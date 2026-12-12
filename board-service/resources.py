@@ -13,7 +13,8 @@ from storage import connect, write
 
 NOTICE = "2026-12-12-v2"
 ELIGIBLE = """ FROM resource_mail.preferences AS p
-    WHERE p.expires > ? AND p.changed > COALESCE((SELECT CAST(value AS INTEGER) FROM main.settings
+    WHERE p.expires > ? AND p.epoch=(SELECT value FROM main.settings WHERE name='resource-email-epoch')
+    AND p.changed > COALESCE((SELECT CAST(value AS INTEGER) FROM main.settings
         WHERE name='resource-email-restore-floor'),0) AND NOT EXISTS (
         SELECT 1 FROM main.settings WHERE name='resource-email-forget:' || p.member_key
         AND CAST(value AS INTEGER) >= p.changed)
@@ -106,11 +107,12 @@ def install(app, database, db, viewer, editor, verified_mailbox, preference_key)
             old = preference(uid)
             if action == "subscribe" and request.form.get("revision") != (old["revision"] if old else "new"):
                 abort(409, description="수신 설정이 바뀌었습니다. 자료실에서 현재 설정을 확인해 주세요.")
+            epoch = db().execute("SELECT value FROM settings WHERE name='resource-email-epoch'").fetchone()[0]
             store().execute("""INSERT INTO preferences
-                (member_key,email,changed,expires,notice,revision) VALUES (?,?,?,?,?,?)
+                (member_key,email,changed,expires,notice,revision,epoch) VALUES (?,?,?,?,?,?,?)
                 ON CONFLICT(member_key) DO UPDATE SET email=excluded.email,changed=excluded.changed,
-                expires=excluded.expires,notice=excluded.notice,revision=excluded.revision""",
-                (preference_key(uid), email, timestamp, now + RETENTION, NOTICE, secrets.token_hex(16)))
+                expires=excluded.expires,notice=excluded.notice,revision=excluded.revision,epoch=excluded.epoch""",
+                (preference_key(uid), email, timestamp, now + RETENTION, NOTICE, secrets.token_hex(16), epoch))
         result = {"subscribe": "광고성 이메일 수신에 동의했습니다.", "withdraw": "광고성 이메일 수신 동의를 철회하고 주소를 삭제했습니다.",
                   "decline": "광고성 이메일을 받지 않는 것으로 저장했습니다."}
         flash("재무해결사 · " + time.strftime("%Y-%m-%d", time.gmtime(now + 9 * 3600)) + " · " + result[action])
