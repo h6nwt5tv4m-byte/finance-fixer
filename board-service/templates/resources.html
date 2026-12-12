@@ -2,11 +2,13 @@
 {% block main %}<section class="resource-directory">
   <h1>자료실</h1>
   <p><a href="{{ url_for('resource_preference') }}">기장·감사와 새 도구 소식 받기 · 이메일 수신 설정</a></p>
-  <nav class="category-links" aria-label="자료실 분류">{% for group in categories %}<a href="#{{ group.id }}">{{ group.title }}</a>{% endfor %}</nav>
   {% for group in categories %}
-  <section id="{{ group.id }}"><h2>{{ group.title }}</h2><ul class="resource-list">
-    {% for tool in group.tools %}<li><a href="{{ ('https://finance-fixer.net' + tool.href) if tool.href.startswith('/') else tool.href }}">{{ tool.name }}</a><p>{{ tool.description }}</p></li>{% endfor %}
-  </ul></section>
+  <details class="resource-category">
+    <summary><h2>{{ group.title }}</h2></summary>
+    <ul class="resource-list" id="{{ group.id }}">
+      {% for tool in group.tools %}<li><a href="{{ ('https://finance-fixer.net' + tool.href) if tool.href.startswith('/') else tool.href }}">{{ tool.name }}</a><p>{{ tool.description }}</p></li>{% endfor %}
+    </ul>
+  </details>
   {% endfor %}
   {% if admin %}<p><a href="{{ url_for('resource_subscribers') }}">수신 동의 명단</a></p>{% endif %}
 </section>{% endblock %}

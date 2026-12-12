@@ -201,10 +201,16 @@ footer { flex-wrap: wrap; }
 }
 .resource-directory { max-width: 48rem; margin-inline: auto; }
 .resource-directory h1, .resource-directory h2 { font-family: var(--font-display); font-weight: 400; }
-.category-links { display: flex; gap: .5rem 1.25rem; flex-wrap: wrap; margin: 1rem 0 2rem; }
-.resource-directory section { margin-block: 2.5rem; scroll-margin-top: 1rem; }
-.resource-list { list-style: none; padding: 0; }
-.resource-list li { padding-block: .8rem; border-bottom: 1px solid var(--line); }
-.resource-list p { color: var(--ink-soft); }
+.resource-category { border-bottom: 1px solid var(--line); }
+.resource-category:first-of-type { border-top: 1px solid var(--line); margin-top: 2rem; }
+.resource-category summary { padding: .8rem 0; color: var(--green); }
+.resource-category summary h2 { display: inline; margin: 0; }
+.resource-category summary:hover h2 { text-decoration: underline; text-underline-offset: .2em; }
+.resource-list { list-style: none; margin: 0; padding: 0 0 1rem; scroll-margin-top: 3.5rem; }
+.resource-list li { padding-block: .8rem; border-top: 1px solid var(--line); }
+.resource-list p { margin: .3rem 0 0; color: var(--ink-soft); }
+@media print {
+  .resource-category::details-content { display: block; content-visibility: visible; }
+}
 .stack fieldset label { display: block; margin-block: .5rem; }
 .stack input[type=checkbox] { width: auto; }
