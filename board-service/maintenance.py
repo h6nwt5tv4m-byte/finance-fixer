@@ -64,6 +64,9 @@ def save_snapshot(database,directory):
             with clean:
                 clean.execute("INSERT OR REPLACE INTO settings VALUES ('offsite-capture-start-ns',?)",
                               (str(capture_ns),))
+                # A restored backup must never reactivate an email preference that was withdrawn later.
+                if clean.execute("SELECT 1 FROM sqlite_master WHERE name='resource_email_preferences'").fetchone():
+                    clean.execute("DELETE FROM resource_email_preferences")
                 clean.execute("DELETE FROM sessions")
                 clean.execute("DELETE FROM challenges")
                 if clean.execute("SELECT 1 FROM sqlite_master WHERE name='fiction_codes'").fetchone():

@@ -1,14 +1,10 @@
 <header class="top office-bar">
   <a href="https://finance-fixer.net/" class="mark">재무해결사</a>
   <nav aria-label="주요 메뉴">
-    <a href="https://finance-fixer.net/people/">회계사 소개</a>
-    <span class="nav-account-links">
-      <a href="https://finance-fixer.net/#guide">상담 안내</a>
-      {% if uid %}
-      <a href="{{ url_for('account', return_to=back|default(none)) }}" title="내 계정">{{ label(uid) }}</a>
-      {% else %}
-      <a href="{{ url_for('login', return_to=back|default(none)) }}">로그인</a>
-      {% endif %}
-    </span>
+    <a href="https://finance-fixer.net/">회사소개</a>
+    <a href="https://finance-fixer.net/services/">하는 일</a>
+    <a href="https://finance-fixer.net/#people">사람들</a>
+    <a href="https://finance-fixer.net/#guide">문의</a>
+    <a href="{{ url_for('resources') }}">자료실</a>
   </nav>
 </header>

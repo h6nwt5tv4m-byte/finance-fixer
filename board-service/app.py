@@ -18,6 +18,7 @@ from werkzeug.exceptions import HTTPException
 from column_source import remember as remember_public_column
 from consultation import install as install_consultation, topic_for
 from mail_protocol import DeliveryUncertain, address, deliver, mailbox_limit
+from resources import install as install_resources
 from photos import FORM_MEMORY, MAX_FILES, REQUEST_LIMIT, PHOTO_STORAGE, PhotoBudget, Rejected, chosen, convert, gif_poster, reserve_budget
 from public_views import install as install_public_views
 from mail_protocol import account_owner
@@ -141,6 +142,10 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
                     return app.view_functions["consultation_form"](renew_csrf=True)
                 abort(403,description="화면을 새로 열고 다시 시도해 주세요.")
 
+    def preference_key(uid):
+        return hmac.new(identity_secret, ("resource-email\0" + uid).encode(), "sha256").hexdigest()
+
+    install_resources(app, db, viewer, editor, owner_id, preference_key)
     fiction_access.install(app, db, viewer, login_token, digest, editor)
     install_public_views(app, db)
     install_site_account(app, db, viewer, lambda uid: label(uid), digest, lambda: digest("bookmark-form", login_token()))
@@ -249,7 +254,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
         if value and value.startswith(ORIGIN+"/"):
             parsed=urlsplit(value)
             if parsed.netloc=="board.finance-fixer.net":
-                if re.fullmatch(r"/p/[0-9a-f]{24}|/write",parsed.path):
+                if re.fullmatch(r"/p/[0-9a-f]{24}|/write|/resources(?:/preferences)?",parsed.path):
                     return ORIGIN+parsed.path
                 if parsed.path=="/":
                     query=parse_qs(parsed.query)
@@ -566,6 +571,7 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             elif action in ("block","unblock") and item["owner"]!="editorial" and not editor(item["owner"]):
                 if action=="block":
                     db().execute("INSERT OR IGNORE INTO blocked VALUES (?)",(item["owner"],))
+                    db().execute("DELETE FROM resource_email_preferences WHERE member_key=?", (preference_key(item["owner"]),))
                     db().execute("DELETE FROM sessions WHERE owner=?",(item["owner"],))
                     db().execute("DELETE FROM challenges WHERE owner=?",(item["owner"],))
                 else:

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}자료실{% endblock %}
+{% block main %}<section class="resource-directory">
+  <h1>자료실</h1>
+  <nav class="category-links" aria-label="자료실 분류">{% for group in categories %}<a href="#{{ group.id }}">{{ group.title }}</a>{% endfor %}</nav>
+  {% for group in categories %}
+  <section id="{{ group.id }}"><h2>{{ group.title }}</h2><ul class="resource-list">
+    {% for tool in group.tools %}<li><a href="{{ ('https://finance-fixer.net' + tool.href) if tool.href.startswith('/') else tool.href }}">{{ tool.name }}</a><p>{{ tool.description }}</p></li>{% endfor %}
+  </ul></section>
+  {% endfor %}
+  <p><a href="{{ url_for('resource_preference') }}">이메일 수신 설정</a></p>
+  {% if admin %}<p><a href="{{ url_for('resource_subscribers') }}">수신 동의 명단</a></p>{% endif %}
+</section>{% endblock %}
