@@ -5,12 +5,9 @@ function openLegacySection() {
   const link = document.getElementById(fragment);
   if (!link || !link.closest('.legacy-links')) return;
   const target = new URL(link.href);
-  const previous = document.referrer && new URL(document.referrer);
   const incoming = new URLSearchParams(location.search);
   if (incoming.get('v') === '20261212-people' && target.pathname === '/people/') {
     // The cached profile redirect always adds this marker. Some browsers omit its referrer.
-    if (previous && previous.origin === target.origin && previous.pathname === '/people/' &&
-        previous.searchParams.get('v') === 'office-pages') return;
     try {
       const now = Date.now();
       if (now - Number(sessionStorage.getItem('ff-legacy-profile-hop')) < 10000) return;
@@ -25,5 +22,10 @@ function openLegacySection() {
   }
   location.replace(target.href);
 }
-addEventListener('hashchange', openLegacySection);
-openLegacySection();
+if (document.querySelector('.legacy-links')) {
+  addEventListener('hashchange', openLegacySection);
+  openLegacySection();
+} else {
+  // Reaching the real people page completes the hop. A later bookmark starts fresh.
+  try { sessionStorage.removeItem('ff-legacy-profile-hop'); } catch { /* Storage is optional. */ }
+}
