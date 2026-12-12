@@ -1,0 +1,11 @@
+/* Loaded only when scripts are disabled. Preserve the visible section after sign-in. */
+.ff-foot [data-section-login] { display: none; }
+body:has(:is(#contact, #bookkeeping, #audit, #services, #method, #tools, #videos, #db):target) .ff-foot [data-site-account] { display: none; }
+body:has(#contact:target) .ff-foot [data-section-login="contact"],
+body:has(#bookkeeping:target) .ff-foot [data-section-login="bookkeeping"],
+body:has(#audit:target) .ff-foot [data-section-login="audit"],
+body:has(#services:target) .ff-foot [data-section-login="services"],
+body:has(#method:target) .ff-foot [data-section-login="method"],
+body:has(#tools:target) .ff-foot [data-section-login="tools"],
+body:has(#videos:target) .ff-foot [data-section-login="videos"],
+body:has(#db:target) .ff-foot [data-section-login="db"] { display: inline-flex; }
