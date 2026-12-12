@@ -24,8 +24,9 @@ jobs:
       - name: Assemble static pages without server files
         run: |
           mkdir -p "$RUNNER_TEMP/site"
-          git archive HEAD -- . ':!board-service' ':!bible-service' ':!scripts' ':!.*' ':!insight' ':!g2b' ':!related-party' ':!guides/enaradoom' | tar -x -C "$RUNNER_TEMP/site"
-          python3 scripts/site_footer.py "$RUNNER_TEMP/site"
+          git archive --output="$RUNNER_TEMP/public-site.tar" HEAD -- . ':!board-service' ':!bible-service' ':!scripts' ':!.*' ':!insight' ':!g2b' ':!related-party' ':!guides/enaradoom'
+          tar -xf "$RUNNER_TEMP/public-site.tar" -C "$RUNNER_TEMP/site"
+          python3 scripts/site_footer.py "$RUNNER_TEMP/site" --archive "$RUNNER_TEMP/public-site.tar"
           test -f "$RUNNER_TEMP/site/index.html"
           test -f "$RUNNER_TEMP/site/brand/gowun-batang.woff2"
           test ! -e "$RUNNER_TEMP/site/board-service"

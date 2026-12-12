@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import re
+import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "board-service"
@@ -22,6 +23,23 @@ def company_pages(root):
     return pages
 
 
+def check_archive(site, archive):
+    """Compare against the same filtered git archive that the workflow extracted."""
+    actual = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_symlink() or not p.is_dir()}
+    with tarfile.open(archive) as tar:
+        files = [entry for entry in tar if not entry.isdir()]
+        paths = {entry.name for entry in files}
+        if paths != actual:
+            raise ValueError(f"Pages artifact path mismatch: {min(paths ^ actual)}")
+        for entry in files:
+            path = site / entry.name
+            if path.is_symlink() or not path.is_file() or not entry.isfile():
+                raise ValueError(f"Unsupported Pages entry: {entry.name}")
+            with tar.extractfile(entry) as src:
+                if path.read_bytes() != src.read():
+                    raise ValueError(f"Pages artifact content mismatch: {entry.name}")
+
+
 def sync(site, write):
     footer = (BOARD / "templates/site_footer.html").read_text().rstrip()
     css = (BOARD / "static/site-footer.css").read_bytes()
@@ -32,12 +50,6 @@ def sync(site, write):
         target.write_bytes(css)
 
     pages = company_pages(site)
-    if not write and site.resolve() != ROOT:
-        expected = company_pages(ROOT)
-        if pages != expected:
-            changed = sorted(rel for rel in pages.keys() | expected.keys() if pages.get(rel) != expected.get(rel))
-            raise ValueError(f"Pages artifact differs from source: {changed[0]}")
-
     for rel, raw in pages.items():
         html = raw.decode("utf-8")
         if len(FOOTER.findall(html)) != 1 or html.count("</head>") != 1:
@@ -59,5 +71,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("site", nargs="?", type=Path, default=ROOT)
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--archive", type=Path, help="verify every published file against the Pages git archive")
     args = parser.parse_args()
+    if args.archive:
+        if args.write:
+            parser.error("--archive checks the read-only output of a build")
+        check_archive(args.site, args.archive)
     sync(args.site, args.write)
