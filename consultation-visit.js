@@ -11,13 +11,21 @@
       return items.filter(([path, at]) => office.test(path) && Number.isInteger(at) && at >= minute()-59 && at <= minute()).slice(-30);
     } catch { return []; }
   }
-  if (window !== window.top) {
-    if (location.pathname !== '/contact/visit-bridge.html') return;
+  if (window !== window.top) return;
+  if (location.pathname === '/contact/apply/' || location.pathname === '/contact/apply/index.html') {
+    const form = document.createElement('iframe');
+    const url = new URL('/consultation?office=1', board);
+    const query = new URLSearchParams(location.search);
+    if (['naver_blog','board','linkedin'].includes(query.get('src'))) url.searchParams.set('src', query.get('src'));
+    if (['기장·세무 신고','세무 상담','회계감사·검토','기타 문의'].includes(query.get('topic'))) url.searchParams.set('topic', query.get('topic'));
+    form.title = '상담 신청서';
+    form.src = url.href;
     window.addEventListener('message', event => {
-      if (event.origin === board && event.source === parent && event.data === 'read-consult-pages') {
-        parent.postMessage({type:'consult-pages', pages:recent()}, board);
+      if (event.origin === board && event.source === form.contentWindow && event.data === 'read-consult-pages') {
+        form.contentWindow.postMessage({type:'consult-pages', pages:recent()}, board);
       }
     });
+    document.body.append(form);
     return;
   }
   const path = location.pathname.replace(/\/index\.html$/, '/');

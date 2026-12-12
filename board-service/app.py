@@ -158,13 +158,17 @@ def create_app(key, database, admins, send_code=deliver, *, identity_key=None):
             policy+="; frame-src https://www.youtube-nocookie.com"
         if request.endpoint == "consultation_form" and response.mimetype == "text/html":
             policy = policy.replace("script-src 'none'", "script-src https://board.finance-fixer.net/static/consultation-pages.js")
-            policy += "; frame-src https://finance-fixer.net/contact/visit-bridge.html"
+        office_frame = request.endpoint == "consultation_form" and request.method == "GET" and request.args.get("office") == "1"
+        if office_frame:
+            policy = policy.replace("frame-ancestors 'none'", "frame-ancestors https://finance-fixer.net")
         response.headers.update({
             "Cache-Control":"private, no-store, max-age=0, no-transform",
             "CDN-Cache-Control":"no-store", "Cloudflare-CDN-Cache-Control":"no-store",
             "Content-Security-Policy":policy,
             "X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin",
             "X-Robots-Tag":"noindex, nofollow","X-Frame-Options":"DENY"})
+        if office_frame:
+            del response.headers["X-Frame-Options"]
         # Only a successful static font may be reused by the same browser.
         if request.endpoint == "static" and response.status_code in (200, 206, 304) and response.mimetype == "font/woff2":
             response.headers["Cache-Control"] = "private, max-age=86400, no-transform"

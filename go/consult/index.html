@@ -20,7 +20,7 @@
   // 주제 미리 선택(블로그 글 테마 → 상담 주제). 목록 밖 값은 버린다.
   const q = new URLSearchParams(location.search);
   const topics = { audit: '회계감사·검토', tax: '세무 상담', etc: '기타 문의' };
-  const to = new URL('https://board.finance-fixer.net/consultation');
+  const to = new URL('/contact/apply/', location.origin);
   const key = q.get('topic');
   if (key && Object.prototype.hasOwnProperty.call(topics, key)) to.searchParams.set('topic', topics[key]);
   if (q.get('utm_source') === 'naver_blog') to.searchParams.set('src', 'naver_blog');
