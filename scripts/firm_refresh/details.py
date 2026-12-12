@@ -23,7 +23,7 @@ def page(title, description, url, body):
   <link rel="icon" href="/favicon.png">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/accounting-firms/firms.css">
-<link rel="stylesheet" href="/brand/site.css">
+<link rel="stylesheet" href="/brand/library.css">
 </head>
 <body class="ff-public">
 <header class="ff-bar">

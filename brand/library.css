@@ -1,0 +1,182 @@
+/* Public site. Match the member directory's paper, typography and navigation. */
+@font-face {
+  font-family: "Gowun Batang";
+  src: url("gowun-batang.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --ff-paper: #f5f2eb;
+  --ff-ink: #1a1a17;
+  --ff-green: #203b30;
+  --ff-soft: #4a4940;
+  --ff-faint: #68645a;
+  --ff-line: #d8d2c4;
+  --ff-brass: #a8843f;
+  --ff-serif: "Gowun Batang", "Apple SD Gothic Neo", serif;
+  --ff-sans: "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --ff-gutter: clamp(1.5rem, 6vw, 4rem);
+  --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+  --ff-wide: min(60rem, calc(100% - 2 * var(--ff-gutter)));
+  --ff-start: clamp(2rem, 4.5vw, 4rem);
+}
+@media screen {
+  html { scroll-padding-block-start: 7rem; color-scheme: light; }
+  body.ff-public {
+    --paper: var(--ff-paper);
+    --paper-deep: #ebe5d8;
+    --green: var(--ff-green);
+    --ink: var(--ff-ink);
+    --ink-soft: var(--ff-soft);
+    --ink-faint: var(--ff-faint);
+    --line: var(--ff-line);
+    --brass: var(--ff-brass);
+    --font-display: var(--ff-serif);
+    --font-sans: var(--ff-sans);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    margin: 0;
+    color: var(--ff-ink);
+    background: var(--ff-paper);
+    font: 300 1rem/1.8 var(--ff-sans);
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .ff-public > .grain { display: none; }
+  .ff-public > :is(main, .wrap) {
+    box-sizing: border-box;
+    flex: 1 0 auto;
+    width: var(--ff-column);
+    max-width: none;
+    min-width: 0;
+    margin: 0 auto;
+    padding: var(--ff-start) 0 clamp(3rem, 7vw, 6rem);
+  }
+  .ff-public > main#main { width: var(--ff-wide); }
+  .ff-public :is(main, .wrap) h1 {
+    font: 400 clamp(2.1rem, 5vw, 3.25rem)/1.4 var(--ff-serif);
+    letter-spacing: -.025em;
+    color: var(--ff-green);
+  }
+  .ff-public :is(main, .wrap) h2 {
+    font: 400 1.5rem/1.4 var(--ff-serif);
+    color: var(--ff-green);
+  }
+  .ff-public :is(main, .wrap) > :first-child,
+  .ff-public .wrap main > :first-child { margin-block-start: 0; }
+  .ff-public .wrap main { padding-inline: 0; }
+  .ff-public .wrap .intro, .ff-public main#main > .intro { padding-block-start: 0; }
+  .ff-public > .ff-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    width: 100%;
+    margin: 0;
+    padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem);
+    background: var(--ff-paper);
+    border: 0;
+    border-bottom: 1px solid #c8cbbf;
+    color: var(--ff-ink);
+    font: 300 1rem/1.8 var(--ff-sans);
+  }
+  .ff-bar .ff-wordmark {
+    flex: none;
+    color: var(--ff-green);
+    font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 "Gowun Batang", Batang, serif;
+    letter-spacing: -.07em;
+  }
+  .ff-bar nav, .ff-foot nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem 1.3rem;
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .ff-bar nav { justify-content: flex-end; font: 300 .875rem/1.8 var(--ff-sans); color: var(--ff-soft); }
+  .ff-bar nav a, .ff-foot a, .ff-foot summary { color: inherit; }
+  .ff-public :is(.ff-bar, .ff-foot) a {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    text-decoration: none;
+  }
+  .ff-public :is(.ff-bar, .ff-foot) a:hover,
+  .ff-public .ff-bar a[aria-current="page"] { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+  .ff-public > .ff-foot {
+    box-sizing: border-box;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .65rem 1rem;
+    width: var(--ff-wide);
+    max-width: none;
+    margin: auto auto 0;
+    padding: 1.2rem 0 2rem;
+    background: var(--ff-paper);
+    border: 0;
+    border-top: 1px solid var(--ff-line);
+    font: 300 .8125rem/1.8 var(--ff-sans);
+    color: var(--ff-faint);
+  }
+  .ff-foot nav { align-items: baseline; }
+  .ff-foot .extra-menu { align-self: flex-start; }
+  .ff-foot summary { cursor: pointer; }
+  .ff-foot .extra-links { display: grid; gap: .35rem; padding-top: .4rem; }
+  .ff-public :is(.ff-button, .wrap .btn, .search-row button[type=submit], .search-line button[type=submit]) {
+    box-sizing: border-box;
+    display: inline-block;
+    padding: .5rem 1.2rem;
+    border: 1px solid var(--ff-green);
+    border-radius: 2px;
+    background: var(--ff-green);
+    color: var(--ff-paper);
+    font: 500 1rem/1.8 var(--ff-sans);
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+  }
+  .ff-public :is(.ff-button, .wrap .btn, .search-row button[type=submit], .search-line button[type=submit]):hover {
+    background: #284b3d;
+    border-color: #284b3d;
+  }
+  .ff-public :focus-visible { outline: 2px solid var(--ff-brass); outline-offset: 3px; }
+  /* Preserve the column's two-page print layout and the tool-specific table layouts. */
+  .ff-public .column-feature { background: transparent; box-shadow: none; }
+  .column-feature > article > section { padding-inline: 0; }
+  .column-feature > article > section:first-child { padding-top: 0; }
+}
+@media screen and (max-width: 540px) {
+  .ff-public > .ff-bar { gap: .65rem; }
+  .ff-bar nav, .ff-foot nav { gap: .45rem .9rem; }
+}
+@media screen and (max-width: 480px) {
+  html { scroll-padding-block-start: 10rem; }
+  .ff-public > .ff-bar { flex-direction: column; align-items: flex-start; }
+  .ff-bar nav { justify-content: flex-start; }
+}
+@media screen and (max-height: 38em) {
+  html { scroll-padding-block-start: 1rem; }
+  .ff-public > .ff-bar { position: relative; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+}
+@media print {
+  .ff-public > :is(.ff-bar, .ff-foot) { display: none; }
+}

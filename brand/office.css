@@ -1,0 +1,93 @@
+* { box-sizing: border-box; }
+.ivory-home :is(h1, h2, h3, p, ul, dl) { margin: 0; }
+.ivory-home main a:not(.ff-button) { color: var(--ff-green); text-underline-offset: .24em; }
+.ivory-home main a:not(.ff-button):hover { text-decoration-color: var(--ff-brass); }
+.office-home .hero {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.75rem;
+  text-align: left;
+}
+.hero .slogan { text-wrap: balance; }
+.legacy-links:not(:has(:target)) { display: none; }
+.legacy-links a { display: none; }
+.legacy-links a:target { display: inline-block; }
+.office-page main > h1, .directory h1 { margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
+.about .intro { margin-bottom: 1rem; font-size: 1.125rem; }
+.about .links, .channels, .contact-list {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem 1.25rem;
+}
+.about .links { margin-top: 1.75rem; }
+.services { border-top: 1px solid var(--ff-line); }
+.services > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: .25rem 1.25rem;
+  padding: .9rem 0;
+  border-bottom: 1px solid var(--ff-line);
+}
+.services dt { font-weight: 500; color: var(--ff-green); }
+.services dd { margin: 0; color: var(--ff-soft); }
+.ff-content section + section { margin-top: 2.5rem; }
+.ff-content h2, .inquiry h2 { margin-bottom: .75rem; }
+.ff-content #method .ff-button, .inquiry .office-hours { margin-top: 1rem; }
+.channels a { display: inline-flex; align-items: center; gap: .45em; }
+.channels svg { width: 1.2em; height: 1.2em; }
+.profiles article {
+  display: grid;
+  grid-template-columns: clamp(7rem, 14vw, 10rem) minmax(0, 1fr);
+  grid-template-areas: "photo heading" "photo bio" "photo contact";
+  align-items: start;
+  align-content: start;
+  gap: .5rem clamp(1.25rem, 3vw, 2.5rem);
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--ff-line);
+}
+.profiles .text-profile { grid-template-columns: 1fr; grid-template-areas: "heading" "bio" "contact"; }
+.profile-heading { grid-area: heading; }
+.profiles h3 { font: 400 1.5rem/1.4 var(--ff-serif); color: var(--ff-green); }
+.profiles .practice { margin-top: .25rem; font-weight: 500; }
+.profiles .role, .office-hours { color: var(--ff-faint); font-size: .875rem; }
+.profiles article > p { grid-area: bio; color: var(--ff-soft); }
+.contact-list { grid-area: contact; padding: 0; list-style: none; font-size: .875rem; }
+.portrait { grid-area: photo; align-self: start; background: var(--ff-paper); }
+.portrait img { display: block; width: 100%; height: auto; }
+.inquiry .office { margin-bottom: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--ff-line); }
+.contact-options { display: flex; align-items: center; gap: .6rem 1.25rem; flex-wrap: wrap; }
+.inquiry-topics { display: grid; gap: 1.75rem; }
+.inquiry-topics p + a { display: inline-block; margin-top: .5rem; }
+@media (max-width: 620px) {
+  .profiles article {
+    grid-template-columns: clamp(5.8rem, 24vw, 8rem) minmax(0, 1fr);
+    grid-template-areas: "photo heading" "bio bio" "contact contact";
+    gap: .75rem;
+  }
+}
+@media (max-width: 480px) {
+  .services > div { grid-template-columns: 1fr; }
+  .contact-options { display: grid; justify-items: start; }
+}
+@media print {
+  .ivory-home { color: #171717; font: 12pt/1.6 sans-serif; }
+  .paths { display: none; }
+  .profiles article { break-inside: avoid; }
+}
+.team .portrait {
+  --portrait-edges: linear-gradient(to right, transparent, black 7%, black 93%, transparent),
+                    linear-gradient(to bottom, transparent, black 4%, black 89%, transparent);
+  -webkit-mask-image: var(--portrait-edges);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--portrait-edges);
+  mask-composite: intersect;
+}
+.team .portrait img {
+  /* Keep faces and clothing in their original colors; feather the studio background into the page. */
+  --portrait-subject: radial-gradient(ellipse 29% 28% at 50% 32%, black 78%, transparent),
+                      radial-gradient(ellipse 65% 55% at 51% 92%, black 77%, transparent);
+  -webkit-mask-image: var(--portrait-subject);
+  mask-image: var(--portrait-subject);
+}
