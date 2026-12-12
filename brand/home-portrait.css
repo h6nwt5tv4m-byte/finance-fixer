@@ -54,7 +54,6 @@ body.home {
   font: 400 clamp(3.3rem, 7.55vw, 8.6rem)/1.12 var(--ff-serif);
   letter-spacing: -.075em;
 }
-.cover h1 span { white-space: nowrap; }
 .paths { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: clamp(1.5rem, 3vw, 2.75rem); }
 .paths a {
   display: inline-flex;
