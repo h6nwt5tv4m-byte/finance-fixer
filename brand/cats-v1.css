@@ -1,0 +1,66 @@
+.home-intro {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 26%;
+  column-gap: 2%;
+  align-items: center;
+  justify-items: start;
+}
+.home-sketches {
+  display: flex;
+  width: 100%;
+  justify-content: space-around;
+  align-items: center;
+  margin-top: 2.5rem;
+  pointer-events: none;
+}
+/* Windows into the original 1536 × 1024 drawing. Blend the white paper into ivory. */
+.sketch {
+  display: block;
+  background: url("cats-v1.webp") no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .84;
+  pointer-events: none;
+}
+.calculator {
+  grid-area: 1 / 2 / 3 / 3;
+  width: 100%;
+  aspect-ratio: 640 / 480;
+  background-size: 240% auto;
+}
+.numbers {
+  width: 3.6rem;
+  aspect-ratio: 275 / 220;
+  background-size: 558.545% auto;
+  background-position: 52.34% 17.41%;
+  transform: rotate(9deg);
+}
+.nap {
+  /* Exclude the pencil above the left edge of the receipt. */
+  clip-path: polygon(0 40%, 19% 40%, 19% 0, 100% 0, 100% 100%, 0 100%);
+  width: min(14rem, 45%);
+  aspect-ratio: 940 / 394;
+  background-size: 163.404% auto;
+  background-position: 31.88% 100%;
+}
+.operators {
+  width: 6.5rem;
+  aspect-ratio: 590 / 120;
+  background-size: 260.34% auto;
+  background-position: 42.28% 54.2%;
+  transform: rotate(-7deg);
+}
+@media (max-width: 48rem) {
+  .home-intro { grid-template-columns: auto minmax(0, 1fr); }
+  .home-intro .slogan { grid-column: 1 / -1; }
+  .calculator {
+    grid-row: 2;
+    justify-self: end;
+    width: min(7rem, 90%);
+    margin-top: 1rem;
+  }
+  .home-sketches { margin-top: 1.5rem; }
+  .operators { display: none; }
+  .numbers { width: min(2.5rem, 18%); }
+  .nap { width: min(10rem, 60%); }
+}
