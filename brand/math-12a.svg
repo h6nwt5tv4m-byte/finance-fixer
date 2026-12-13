@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="320" viewBox="0 0 144 320" fill="none" stroke="#152554" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="one" d="M2 9 10 2 9 25m-6 1 13-1"/>
+    <path id="two" d="M1 8C6-5 23 2 13 14L2 26 18 24"/>
+    <path id="three" d="M2 5C14-4 23 7 7 13C23 9 19 32 2 24"/>
+    <path id="four" d="M10 1 1 18 19 17M14 8 15 27"/>
+    <path id="five" d="M17 2 4 3 2 14C22 4 22 33 2 24"/>
+    <path id="six" d="M15 2C4 5-5 27 10 26C24 25 17 6 3 16"/>
+    <path id="seven" d="M1 4 18 2Q10 14 7 26"/>
+    <path id="eight" d="M9 13C-9 4 23-6 15 8C10 14-5 18 5 25C18 31 23 17 9 13Z"/>
+    <path id="nine" d="M16 9C17-3-3 1 3 13Q9 20 16 9L11 26"/>
+    <path id="times" d="M2 8 16 20M15 6 3 21"/>
+    <path id="plus" d="M1 15 18 13M9 6 10 23"/>
+    <path id="minus" d="M2 15 17 13"/>
+    <path id="divide" d="M1 15 18 13M9 6l.5 1M10 21l.4 1"/>
+    <path id="equals" d="M1 11 18 9M2 19 17 17"/>
+  </defs>
+  <!-- 3*4=12 -->
+  <use href="#three" transform="translate(3 7) rotate(-4 9 13)"/>
+  <use href="#times" transform="translate(27 5) rotate(3 9 13)"/>
+  <use href="#four" transform="translate(51 6) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(75 7) rotate(1 9 13)"/>
+  <use href="#one" transform="translate(99 5) rotate(4 9 13)"/>
+  <use href="#two" transform="translate(123 6) rotate(-3 9 13)"/>
+  <!-- 8/2=4 -->
+  <use href="#eight" transform="translate(15 47) rotate(-4 9 13)"/>
+  <use href="#divide" transform="translate(39 45) rotate(3 9 13)"/>
+  <use href="#two" transform="translate(63 46) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(87 47) rotate(1 9 13)"/>
+  <use href="#four" transform="translate(111 45) rotate(4 9 13)"/>
+  <!-- 7*6=42 -->
+  <use href="#seven" transform="translate(3 87) rotate(-4 9 13)"/>
+  <use href="#times" transform="translate(27 85) rotate(3 9 13)"/>
+  <use href="#six" transform="translate(51 86) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(75 87) rotate(1 9 13)"/>
+  <use href="#four" transform="translate(99 85) rotate(4 9 13)"/>
+  <use href="#two" transform="translate(123 86) rotate(-3 9 13)"/>
+  <!-- 6+3=9 -->
+  <use href="#six" transform="translate(15 127) rotate(-4 9 13)"/>
+  <use href="#plus" transform="translate(39 125) rotate(3 9 13)"/>
+  <use href="#three" transform="translate(63 126) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(87 127) rotate(1 9 13)"/>
+  <use href="#nine" transform="translate(111 125) rotate(4 9 13)"/>
+  <!-- 9-4=5 -->
+  <use href="#nine" transform="translate(15 167) rotate(-4 9 13)"/>
+  <use href="#minus" transform="translate(39 165) rotate(3 9 13)"/>
+  <use href="#four" transform="translate(63 166) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(87 167) rotate(1 9 13)"/>
+  <use href="#five" transform="translate(111 165) rotate(4 9 13)"/>
+  <!-- 4*4=16 -->
+  <use href="#four" transform="translate(3 207) rotate(-4 9 13)"/>
+  <use href="#times" transform="translate(27 205) rotate(3 9 13)"/>
+  <use href="#four" transform="translate(51 206) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(75 207) rotate(1 9 13)"/>
+  <use href="#one" transform="translate(99 205) rotate(4 9 13)"/>
+  <use href="#six" transform="translate(123 206) rotate(-3 9 13)"/>
+  <!-- 12/3=4 -->
+  <use href="#one" transform="translate(3 247) rotate(-4 9 13)"/>
+  <use href="#two" transform="translate(27 245) rotate(3 9 13)"/>
+  <use href="#divide" transform="translate(51 246) rotate(-2 9 13)"/>
+  <use href="#three" transform="translate(75 247) rotate(1 9 13)"/>
+  <use href="#equals" transform="translate(99 245) rotate(4 9 13)"/>
+  <use href="#four" transform="translate(123 246) rotate(-3 9 13)"/>
+  <!-- 5+7=12 -->
+  <use href="#five" transform="translate(3 287) rotate(-4 9 13)"/>
+  <use href="#plus" transform="translate(27 285) rotate(3 9 13)"/>
+  <use href="#seven" transform="translate(51 286) rotate(-2 9 13)"/>
+  <use href="#equals" transform="translate(75 287) rotate(1 9 13)"/>
+  <use href="#one" transform="translate(99 285) rotate(4 9 13)"/>
+  <use href="#two" transform="translate(123 286) rotate(-3 9 13)"/>
+</svg>

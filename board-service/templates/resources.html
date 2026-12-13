@@ -1,8 +1,12 @@
 {% extends 'base.html' %}
 {% block title %}자료실{% endblock %}
-{% block extra_head %}<link rel="stylesheet" media="screen" href="{{ url_for('static', filename='page-cats-1213.css') }}">{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" media="screen" href="{{ url_for('static', filename='page-cats-1213.css') }}">
+<link rel="stylesheet" media="screen" href="{{ url_for('static', filename='margin-12a.css') }}">
+{% endblock %}
 {% block main %}<section class="resource-directory">
   <h1 class="cat-heading">자료실<span aria-hidden="true" class="page-cat cat-books"></span></h1>
+  <span class="scribble sum sum-6" aria-hidden="true"></span>
   {% for group in categories %}
   <details class="resource-category">
     <summary><h2>{{ group.title }}</h2></summary>
@@ -11,4 +15,12 @@
     </ul>
   </details>
   {% endfor %}
-</section>{% endblock %}
+</section>
+  <div class="marginalia" aria-hidden="true">
+    <span class="scribble upper ink-pencil"></span>
+    <span class="scribble left ink-clip"></span>
+    <span class="scribble right ink-calculator"></span>
+    <span class="scribble lower ink-book"></span>
+    <span class="scribble end ink-coins"></span>
+  </div>
+{% endblock %}

@@ -1,0 +1,80 @@
+/* Replace the old heading sum, leaving the original cat illustrations alone. */
+.cat-heading .page-cat::before { content: none; }
+.scribble {
+  display: block;
+  width: min(5rem, 20vw);
+  aspect-ratio: 1;
+  pointer-events: none;
+  opacity: .56;
+  mix-blend-mode: multiply;
+  background: url(margin-12a.webp) no-repeat 0 0 / 400% 300%;
+}
+.ink-ruler { background-position: 33.333% 0; }
+.ink-receipt { background-position: 66.667% 0; }
+.ink-pig { background-position: 100% 0; }
+.ink-coins { background-position: 0 50%; }
+.ink-pencil { background-position: 33.333% 50%; }
+.ink-plane { background-position: 66.667% 50%; }
+.ink-cash { background-position: 100% 50%; }
+.ink-stars { background-position: 0 100%; }
+.ink-book { background-position: 33.333% 100%; }
+.ink-clip { background-position: 66.667% 100%; }
+.ink-glass { background-position: 100% 100%; }
+.scribble.sum {
+  width: min(6rem, 23vw);
+  aspect-ratio: 144 / 40;
+  margin: .85rem 7% .85rem auto;
+  background: url(math-12a.svg) no-repeat 0 var(--row) / 100% 800%;
+  transform: rotate(-7deg);
+}
+.sum-0 { --row: 0%; }
+.sum-1 { --row: 14.2857%; }
+.sum-2 { --row: 28.5714%; }
+.sum-3 { --row: 42.8571%; }
+.sum-4 { --row: 57.1429%; }
+.sum-5 { --row: 71.4286%; }
+.sum-6 { --row: 85.7143%; }
+.sum-7 { --row: 100%; }
+.marginalia {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-around;
+  pointer-events: none;
+  margin-top: 1.6rem;
+}
+.marginalia :is(.upper, .left, .right) { display: none; }
+.marginalia .lower { transform: rotate(-9deg); }
+.marginalia .end { width: min(4rem, 16vw); transform: rotate(12deg); }
+.marginalia .ink-plane, .marginalia .ink-pencil { transform: rotate(7deg); }
+.marginalia .ink-clip, .marginalia .ink-stars { width: min(3.2rem, 14vw); }
+/* Leave at least 10rem on either side of the 60rem board column. */
+body { container-type: inline-size; }
+@container (min-width: 80rem) {
+  main:has(> .marginalia) {
+    position: relative;
+    --inset: clamp(1.25rem, 20vw - 14.5rem, 7rem);
+  }
+  .marginalia :is(.upper, .left, .right), .scribble.sum {
+    display: block;
+    position: absolute;
+    margin: 0;
+  }
+  .scribble.sum { right: calc(100% + var(--inset)); top: 6rem; width: 6.5rem; }
+  .marginalia .upper {
+    left: calc(100% + var(--inset));
+    top: 3rem;
+    transform: rotate(13deg);
+  }
+  .marginalia .left {
+    right: calc(100% + var(--inset) + 1rem);
+    top: clamp(13rem, 47%, 32rem);
+    transform: rotate(-13deg);
+  }
+  .marginalia .right {
+    left: calc(100% + var(--inset) + 1.5rem);
+    top: clamp(12rem, 58%, 42rem);
+    transform: rotate(8deg);
+  }
+  .marginalia { justify-content: space-between; }
+}
