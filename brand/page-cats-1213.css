@@ -1,0 +1,39 @@
+.cat-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3em .45em;
+}
+.page-cat {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  margin-inline-start: auto;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: .85;
+}
+.page-cat::before {
+  content: "";
+  width: 4.6rem;
+  aspect-ratio: 100 / 36;
+  background: url(page-sums-1213.svg) center / contain no-repeat;
+  transform: rotate(-6deg);
+}
+/* Four columns, two rows. Keep the unused paper plane out of view. */
+.page-cat::after {
+  content: "";
+  width: clamp(5rem, 10vw, 7.25rem);
+  aspect-ratio: 1;
+  background: url(page-cats-1213.webp) 0 0 / 400% 200% no-repeat;
+}
+.cat-audit::after { background-position: 33.333% 0; }
+.cat-team::after { background-position: 66.667% 0; }
+.cat-phone::after { background-position: 100% 0; }
+.cat-books::after { background-position: 0 100%; }
+.cat-pencil::after { background-position: 33.333% 100%; }
+.cat-lost::after { background-position: 66.667% 100%; }
+@media (max-width: 40rem) {
+  .page-cat::before { display: none; }
+  .page-cat::after { width: min(4rem, 19vw); }
+}

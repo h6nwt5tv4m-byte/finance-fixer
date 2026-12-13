@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% block title %}자료실{% endblock %}
+{% block extra_head %}<link rel="stylesheet" media="screen" href="{{ url_for('static', filename='page-cats-1213.css') }}">{% endblock %}
 {% block main %}<section class="resource-directory">
-  <h1>자료실</h1>
+  <h1 class="cat-heading">자료실<span aria-hidden="true" class="page-cat cat-books"></span></h1>
   {% for group in categories %}
   <details class="resource-category">
     <summary><h2>{{ group.title }}</h2></summary>
