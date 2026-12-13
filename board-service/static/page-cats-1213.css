@@ -34,6 +34,7 @@
 .cat-pencil::after { background-position: 33.333% 100%; }
 .cat-lost::after { background-position: 66.667% 100%; }
 @media (max-width: 40rem) {
-  .page-cat::before { display: none; }
+  .page-cat::before { width: min(2.6rem, 11vw); }
+  .cat-pencil::before, .cat-lost::before { display: none; }
   .page-cat::after { width: min(4rem, 19vw); }
 }
