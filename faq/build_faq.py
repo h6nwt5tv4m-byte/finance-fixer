@@ -117,9 +117,72 @@ def slug(item: dict) -> str:
     return item["id"].lower()
 
 
-def page(item: dict) -> str:
+# 제목이 바뀌거나 새 자료로 교체될 때 다른 글에 안내가 붙지 않게 원제도 확인한다.
+# 원제, 상담 전에 정리할 항목, 함께 읽을 글, 선택적인 검색 제목·요약.
+GUIDES = {
+    "s039": ("개인 간 빌려준 돈의 이자, 세금 신고하나요?", "빌려준 시기와 이자를 받은 시기, 원천징수 여부", "w26101218 s042"),
+    "s028": ("양도세, 기한 내 못 내면 늦출 수 있나요?", "양도일과 신고 여부, 납부기한과 남은 세액", "w26100804 s005",
+              "양도소득세 납부기한을 넘기면? 분납·기한 연장·미납 가산세", "양도세 납부가 늦어질 때 분납과 납부기한 연장은 어떻게 다를까요? 신고와 납부를 구분하고 미납 가산세를 예시로 살펴봅니다."),
+    "s023": ("임대사업자 사망 시 상속인이 승계하나요?", "임대주택의 등록 유형과 상속인 간 협의 상황", "s002 w26100810"),
+    "s024": ("토허제 아파트 지분, 형제에게 팔면 실거주 필요?", "주택 소재 시군구와 지분 비율, 매매 예정 시기", "w26100808 s043"),
+    "w26101210": ("가족 명의 차·승용차, 경비와 부가세 공제 되나요?", "차량 명의와 차종, 업무에 사용하는 방식", "w26121407 w26111614"),
+    "w26101211": ("일용직 소득도 종합소득세 신고해야 하나요?", "근무 기간과 다른 소득의 종류", "w26100811 w26100813",
+                  "일용직 근로자도 5월 종합소득세 신고를 해야 하나요?", "일당만 받은 경우와 다른 소득이 있는 경우를 나눠 일용직 소득의 신고 여부를 살펴봅니다."),
+    "s005": ("분양권 취득 후 기존 집, 언제 팔아야 비과세?", "분양권과 기존 주택을 취득한 순서, 입주 일정", "w26100804 w26111603"),
+    "s034": ("오피스텔 증여, 세무서가 통장도 보나요?", "오피스텔 취득 시기와 자금 출처, 증여 계획", "s035 s044"),
+    "w26100812": ("건물 신축 시 부가세 조기환급 되나요?", "건물 용도와 공사 대금 지급 일정", "w26102603 w26101910"),
+    "w26100811": ("일용직·근로자·프리랜서 세금 차이는?", "실제 근무 방식과 대금 지급 주기", "w26101211 w26100813",
+                  "일용직과 프리랜서, 일반 근로자는 세금 신고가 어떻게 다른가요?", "급여나 일당을 받을 때 떼는 세금부터 연말정산과 종합소득세 신고까지, 일하는 형태에 따라 비교합니다."),
+    "s26101202": ("보조금으로 산 자산, 부가세 공제 후 반납?", "지원사업 종류와 구입한 자산, 부가세 정산 상황", "s26112302 s26102601"),
+    "w26101205": ("법인사업자는 어떤 세금을 언제 내나요?", "법인 결산월과 직원 급여 지급 여부", "w26101204 w26100813"),
+    "s038": ("세입자 주민번호로 낸 세금계산서, 고쳐야 하나요?", "세금계산서 발급일과 임차인의 사업자등록 시기", "w26101215 w26102612",
+             "세입자 주민등록번호로 발급한 세금계산서, 수정해야 하나요?", "임차인의 사업자등록 시기와 세금계산서 발급 시점을 기준으로 수정세금계산서가 필요한지 살펴봅니다."),
+    "s041": ("타인에게 받은 1천만원도 공제되나요?", "돈을 준 사람과의 관계와 받은 시기", "s042 s035"),
+    "s018": ("2017.8.2 전 원조합원, 거주 없이 비과세?", "주택 취득일과 정비사업 진행 단계, 거주 기간", "s019 w26100804"),
+    "w26100816": ("전세사기 피해주택 취득, 취득세 감면되나요?", "피해자 결정 여부와 주택 취득 방식, 취득 시기", "w26110917"),
+    "s035": ("현금 여러 번 받으면 마지막 입금일로 신고?", "증여자와의 관계 및 입금 횟수와 시기", "w26120705 w26100809"),
+    "s043": ("재개발 상속주택 4형제 매도 시 양도세는?", "상속일과 지분 비율, 재개발 진행 단계", "s009 w26113005"),
+    "s042": ("지인에게 받고 안 갚은 돈, 세금은?", "처음 돈을 받은 경위와 상환 약정 여부", "s041 s039"),
+    "s002": ("등록임대 4년 후 중도말소해도 혜택 있나요?", "임대 등록일과 주택 유형, 말소 사유", "s012 s26101904"),
+    "w26101215": ("사업자등록 정정, 홈택스로 어떻게 하나요?", "개인사업자 또는 법인 여부와 변경하려는 항목", "w26101203 w26101204",
+                  "사업자등록 정정, 개인사업자 대표자 변경도 홈택스로 되나요?", "대표자 변경과 상호·주소·업종 변경을 구분하고, 개인사업자와 법인의 정정 절차가 어떻게 다른지 살펴봅니다."),
+    "s033": ("베트남 회사 월급, 한국에 신고하나요?", "국내외 체류 기간과 급여 지급 국가, 해외 납세 여부", "w26110212"),
+    "s014": ("1주택자 전세 놓으면 간주임대료 내나요?", "보유 주택 수와 임대 기간, 보증금 규모", "w26102612 s012"),
+    "s012": ("임대빌라 먼저 팔면 거주주택 비과세될까?", "주택별 취득 시기와 거주 기간, 매도 순서", "s002 w26100804"),
+    "w26100813": ("일용직 원천징수와 4대보험은?", "고용 기간과 월 근무 일수, 일당 지급 방식", "w26100811 w26101211"),
+    "s044": ("증여받은 주택 취득세, 양도 시 경비 되나요?", "증여받은 시기와 취득세 납부 내역, 매도 계획", "s034 s028"),
+    "w26100810": ("상속세 홈택스 셀프 신고, 얼마 내나요?", "상속 개시일과 재산 종류, 채무 여부", "w26111608 w26110204"),
+    "w26100804": ("1주택 비과세, 몇 년 보유·거주해야 하나요?", "취득 시기와 실제 거주 기간, 매도 일정", "s005 s018"),
+}
+
+
+def display_title(item):
+    guide = GUIDES.get(slug(item))
+    if guide and guide[0] == item["title"] and len(guide) == 5:
+        return guide[3]
+    return item["title"]
+
+
+def guidance(item, titles):
+    guide = GUIDES.get(slug(item))
+    if not guide or guide[0] != item["title"]:
+        return ""
+    links = "".join(f'<li><a href="/faq/{key}.html">{esc(titles[key])}</a></li>'
+                    for key in guide[2].split() if key in titles)
+    related = f'<h2>함께 읽을 질문</h2><ul class="caveats">{links}</ul>' if links else ""
+    return (f'<aside class="note" aria-label="세무 상담 안내"><h2 style="margin-top:0">내 상황에 맞는 답이 필요하신가요?</h2>'
+            f'<p>{esc(guide[1])} 등을 알려주시면 상담에 도움이 됩니다.</p>'
+            '<p class="muted">주민등록번호나 계좌번호는 적지 마세요.</p>'
+            '<a style="display:inline-block;margin-top:1rem;padding:.7rem 1.25rem;background:#194536;color:white;border-radius:.4rem" '
+            'href="/contact/apply/?topic=세무%20상담">세무 상담 신청하기</a></aside>' + related)
+
+
+def page(item: dict, titles: dict) -> str:
     title = item.get("title") or item.get("question", "")[:30]
     desc = (item.get("answer") or "").split("\n")[0][:150]
+    guide = GUIDES.get(slug(item))
+    if guide and guide[0] == title and len(guide) == 5:
+        title, desc = guide[3:]
     body = [HEAD.format(title=esc(title), desc=esc(desc), canonical=BASE + slug(item) + ".html")]
     body.append(f'<div class="crumb"><a href="/faq/">세금 FAQ</a> › {esc(semok(item))}</div>')
     body.append(f"<h1>{esc(title)}</h1>")
@@ -137,7 +200,12 @@ def page(item: dict) -> str:
         body.append("<h2>달라지는 경우</h2><ul class=\"caveats\">" + "".join(f"<li>{esc(c)}</li>" for c in item["caveats"]) + "</ul>")
     if item.get("n_asked") and source_label(item):
         body.append(f'<p class="muted" style="margin-top:2rem">같은 주제의 질문이 {source_label(item)}에서 {int(item["n_asked"])}번 나왔습니다. 질문은 요지만 옮기고 질문자 정보는 담지 않습니다.</p>')
-    body.append(f'<div class="note"><p>{DISCLAIMER}</p><p style="margin-top:.75rem">상담이 필요하시면 <a href="https://finance-fixer.net/contact/#contact">재무해결사</a>로 연락 주세요.</p></div>')
+    panel = guidance(item, titles)
+    if panel:
+        body.append(panel)
+        body.append(f'<div class="note"><p>{DISCLAIMER}</p></div>')
+    else:
+        body.append(f'<div class="note"><p>{DISCLAIMER}</p><p style="margin-top:.75rem">상담이 필요하시면 <a href="https://finance-fixer.net/contact/#contact">재무해결사</a>로 연락 주세요.</p></div>')
     body.append(FOOT)
     return "\n".join(body)
 
@@ -261,8 +329,8 @@ def index(items: list[dict]) -> str:
     body.append('<p class="muted" id="count" aria-live="polite" tabindex="-1"></p>')
     body.append('<ul class="list" id="list">')
     for i in sorted(items, key=lambda x: (-(x.get("n_asked") or 0), x["id"])):
-        body.append(f'<li data-s="{esc(semok(i))}" data-t="{esc((i.get("title") or "") + " " + (i.get("question") or "") + " " + " ".join(i.get("tags") or []))}">'
-                    f'<a href="/faq/{slug(i)}.html">{esc(i.get("title"))}</a><div class="muted">{esc(semok(i))} · {esc(i.get("topic") or "")}</div></li>')
+        body.append(f'<li data-s="{esc(semok(i))}" data-t="{esc((i.get("title") or "") + (" " + display_title(i) if display_title(i) != i["title"] else "") + " " + (i.get("question") or "") + " " + " ".join(i.get("tags") or []))}">'
+                    f'<a href="/faq/{slug(i)}.html">{esc(display_title(i))}</a><div class="muted">{esc(semok(i))} · {esc(i.get("topic") or "")}</div></li>')
     body.append("</ul>")
     body.append('<p id="empty" hidden>찾는 질문이 없습니다. 다른 말로 검색하거나 세목을 \'전체\'로 바꿔 보세요.</p>')
     body.append('<nav class="pager" id="pager" aria-label="목록 페이지" hidden></nav>')
@@ -282,8 +350,9 @@ def main() -> int:
         items.append(it)
     for p in ROOT.glob("*.html"):
         p.unlink()
+    titles = {slug(it): display_title(it) for it in items}
     for it in items:
-        (ROOT / f"{slug(it)}.html").write_text(page(it), encoding="utf-8")
+        (ROOT / f"{slug(it)}.html").write_text(page(it, titles), encoding="utf-8")
     (ROOT / "index.html").write_text(index(items), encoding="utf-8")
     print(f"faq pages: {len(items)}")
     return 0
