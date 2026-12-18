@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교와 함정 | 재무해결사</title>
+  <meta name="description" content="시가 15억·전세 7억·취득가액 6억 아파트 실전 검산으로 단순증여와 부담부증여의 양도세·증여세·취득세를 비교합니다. 조정 2주택자 순증여분 12%, 10년 이월과세, 생애최초 감면 불가, 국세청 사후관리까지 현행 법령으로 정리했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/burdened-gift-vs-direct-gift/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교와 함정">
+  <meta property="og:description" content="15억/7억/6억 실전 검산표로 보는 부담부증여 vs 단순증여 3세목 합산 비교. 조정 2주택 12% 함정, 10년 이월과세, 생애최초 감면 배제, 사후관리 포인트를 정리합니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/burdened-gift-vs-direct-gift/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-18">
+  <meta property="article:modified_time" content="2026-12-18">
+  <meta property="article:section" content="부동산 세무">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교와 함정">
+  <meta name="twitter:description" content="시가 15억·전세 7억 아파트 실전 검산, 조정지역 2주택자 12% 취득세 함정, 10년 이월과세와 채무 사후관리를 한눈에 정리했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb;
+      --ff-paper-deep: #ebe5d8;
+      --ff-ink: #1a1a17;
+      --ff-green: #203b30;
+      --ff-soft: #4a4940;
+      --ff-faint: #68645a;
+      --ff-line: #d8d2c4;
+      --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3;
+      --col-brass-ink: #7d5f24;
+      --col-warm: #8e3b2c;
+      --col-warm-bg: #f6ece8;
+      --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--ff-paper);
+      color: var(--ff-ink);
+      font: 300 1rem/1.85 var(--ff-sans);
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    .ff-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem;
+      padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem);
+      background: var(--ff-paper); border-bottom: 1px solid #c8cbbf;
+    }
+    .ff-wordmark {
+      color: var(--ff-green); text-decoration: none;
+      font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em;
+    }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer {
+      width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem;
+      border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem;
+    }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker {
+      display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em;
+      color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem;
+    }
+    body.ff-public main.col-main .col-article h1 {
+      font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif);
+      letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem;
+    }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta {
+      display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-tldr {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green);
+      padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem;
+    }
+    .col-tldr-label {
+      font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green);
+      text-transform: uppercase; margin: 0 0 .5rem;
+    }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+
+    .col-toc {
+      background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px;
+      padding: 1.1rem 1.35rem; margin: 0 0 2.5rem;
+    }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 {
+      font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green);
+      margin: 0 0 1.1rem; letter-spacing: -.015em;
+    }
+    body.ff-public main.col-main .col-article h2::before {
+      content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem;
+    }
+    .col-article h3 {
+      font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink);
+      margin: 1.75rem 0 .65rem;
+    }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+
+    .col-table-wrap {
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet);
+    }
+    .col-table {
+      width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-table th, .col-table td {
+      padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line);
+    }
+    .col-table thead th {
+      background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem;
+      border-bottom: 1.5px solid var(--ff-brass); white-space: nowrap;
+    }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+
+    .col-badge {
+      display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem;
+      border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45;
+    }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+
+    .col-calc {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-top: 3px solid var(--ff-green);
+      border-radius: 2px; padding: 1.3rem 1.4rem; margin: 1.25rem 0 1.5rem;
+    }
+    .col-calc-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem 1rem;
+      padding-bottom: .8rem; margin-bottom: .95rem; border-bottom: 1px solid var(--ff-line);
+    }
+    .col-calc-head strong { font-family: var(--ff-serif); font-size: 1.05rem; color: var(--ff-green); }
+    .col-calc-head span { font-size: .8125rem; color: var(--ff-faint); }
+    .col-calc-cond {
+      background: var(--ff-paper-deep); padding: .75rem 1rem; border-radius: 2px;
+      font-size: .89rem; color: var(--ff-ink); margin-bottom: 1rem;
+    }
+    .col-calc-row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+      padding: .65rem 0; border-bottom: 1px solid var(--ff-line); font-size: .9375rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-calc-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .col-calc-row .label { color: var(--ff-soft); }
+    .col-calc-row .label small { display: block; font-size: .8rem; color: var(--ff-faint); }
+    .col-calc-row .val { font-weight: 600; color: var(--ff-green); white-space: nowrap; text-align: right; }
+    .col-calc-row .val.warm { color: var(--col-warm); }
+
+    .col-warn {
+      background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm);
+      padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0;
+    }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+
+    .col-tip {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass);
+      padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0;
+    }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+
+    .col-checklist {
+      list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem;
+      border-top: 1px solid var(--ff-line);
+    }
+    .col-checklist li {
+      position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0;
+      border-bottom: 1px solid var(--ff-line); color: var(--ff-soft);
+    }
+    .col-checklist li::before {
+      content: "✓"; position: absolute; left: .2rem; top: .82rem;
+      color: var(--ff-green); font-weight: 600; font-size: .95rem;
+    }
+
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem;
+    }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+
+    .col-refs {
+      list-style: none; padding: 0 !important; margin: .75rem 0 0;
+      border-top: 1px solid var(--ff-line); font-size: .9rem;
+    }
+    .col-refs li {
+      padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft);
+    }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+
+    .col-related {
+      margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep);
+      border: 1px solid var(--ff-line); border-radius: 2px;
+    }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+
+    .col-cta {
+      margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px;
+    }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn {
+      display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important;
+      font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important;
+      border: 1px solid var(--ff-paper);
+    }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; text-decoration-color: rgba(245, 242, 235, .5); }
+
+    .col-disclaimer {
+      margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line);
+      font-size: .8125rem; line-height: 1.72; color: var(--ff-faint);
+    }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+
+    @media (max-width: 680px) {
+      .col-tldr, .col-cta, .col-toc, .col-calc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+      .col-calc-row { flex-direction: column; gap: .25rem; }
+      .col-calc-row .val { text-align: left; }
+    }
+
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      body.ff-public {
+        display: block; background: #fff; color: #1a1a17;
+        font: 300 9.6pt/1.68 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast {
+        display: flex; justify-content: space-between; align-items: baseline;
+        border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4;
+        padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a;
+      }
+      .col-print-mast strong { font-family: var(--ff-serif); font-size: 11pt; color: #203b30; font-weight: 700; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      body.ff-public main.col-main .col-article h1 { font-size: 18.5pt; line-height: 1.32; font-weight: 700; color: #1a1a17; }
+      body.ff-public main.col-main .col-article h2 { font-size: 13pt; font-weight: 700; margin-bottom: 8pt; padding-top: 8pt; break-inside: avoid; break-after: avoid; page-break-inside: avoid; page-break-after: avoid; }
+      body.ff-public main.col-main .col-article h2::before { margin-bottom: 6pt; }
+      .col-article h3 { font-size: 10.5pt; break-inside: avoid; break-after: avoid; }
+      .col-section { margin-top: 16pt; }
+      .col-tldr, .col-warn, .col-tip, .col-calc, .col-faq-item, .col-cta, .col-checklist li, .col-refs li, .col-related, tr { break-inside: avoid; page-break-inside: avoid; }
+      .col-table-wrap { overflow: visible; border: 0; background: transparent; }
+      .col-table { font-size: 8.4pt; border: .75pt solid #d8d2c4; background: #faf8f3; }
+      .col-table th, .col-table td { padding: 5pt 6pt; }
+      .col-article a { text-decoration: none; color: #203b30; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교와 함정",
+    "description": "시가 15억·전세 7억·취득가액 6억 아파트 실전 검산으로 단순증여와 부담부증여의 양도세·증여세·취득세를 비교합니다. 조정 2주택자 순증여분 12%, 10년 이월과세, 생애최초 감면 불가, 국세청 사후관리까지 현행 법령으로 정리했습니다.",
+    "inLanguage": "ko-KR",
+    "datePublished": "2026-12-18",
+    "dateModified": "2026-12-18",
+    "articleSection": "부동산 세무",
+    "keywords": ["부담부증여", "단순증여 부담부증여 비교", "부담부증여 취득세", "부담부증여 양도세 계산", "10년 이월과세", "부담부증여 사후관리", "부담부증여 생애최초 감면"],
+    "image": "https://finance-fixer.net/og-image.jpg",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://finance-fixer.net/columns/burdened-gift-vs-direct-gift/"
+    },
+    "author": {
+      "@type": "Organization",
+      "@id": "https://finance-fixer.net/contact/#office",
+      "name": "재무해결사",
+      "url": "https://finance-fixer.net/"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "@id": "https://finance-fixer.net/contact/#office",
+      "name": "재무해결사",
+      "url": "https://finance-fixer.net/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://finance-fixer.net/favicon.png"
+      }
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "부담부증여 시 채무액이 5억 원이면 유상 취득세율도 6억 원 이하 구간(1%)이 적용되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "아니요. 부담부증여에서 채무 인수 부분의 유상 취득세율 구간(1%·1~3%·3%)은 채무액 자체가 아니라 주택 전체의 취득당시가액(예: 시가 15억 원이면 9억 초과 3% 구간)을 기준으로 정합니다. 채무액 7억 원이더라도 전체 주택가액이 15억 원이면 유상세율 3%가 적용됩니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "1세대 1주택 비과세 요건을 갖춘 부모가 시가 15억 원 아파트를 전세 7억 원 끼고 부담부증여하면 양도세는 어떻게 계산되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "당초 취득가액이 6억 원이라면 채무 비율(7억/15억)에 따른 양도차익은 4억 2,000만 원(7억 − 2억 8,000만 원)입니다. 여기서 증여자가 1세대 1주택 비과세 요건을 충족하면 12억 원 초과 비율((15억−12억)/15억 = 20%)에 해당하는 8,400만 원만 과세대상 양도차익이 되어 양도세 부담이 크게 줄어듭니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "부담부증여로 받은 아파트를 10년 안에 팔면 채무 부분에도 이월과세가 적용되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "아니요. 소득세법 제97조의2의 배우자·직계존비속 10년 이월과세는 순증여 부분에만 적용되어 증여자의 당초 취득가액을 기준으로 계산합니다. 반면 채무 인수(유상양도) 부분은 증여가 아닌 유상취득이므로 이월과세 대상에서 제외되고 수증자가 인수한 채무액이 취득가액이 됩니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "무주택 자녀가 부담부증여로 첫 집을 받으면 생애최초 취득세 감면(200만 원)을 받을 수 있나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "받을 수 없습니다. 지방세특례제한법 제36조의3 제1항 괄호에서 부담부증여를 생애최초 주택 구입 취득세 감면 대상에서 명시적으로 제외하고 있습니다. 무주택 자녀라 하더라도 채무 유상취득분에 생애최초 감면은 적용되지 않습니다."
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "재무해결사", "item": "https://finance-fixer.net/" },
+      { "@type": "ListItem", "position": 2, "name": "인사이트 칼럼", "item": "https://finance-fixer.net/columns/burdened-gift-vs-direct-gift/" }
+    ]
+  }
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/burdened-gift-vs-direct-gift/ · 2026년 12월 18일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>부담부증여 vs 단순증여 3세목 비교</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">부동산·증여 세무 · 3세목 비교</span>
+        <h1>전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교와 함정</h1>
+        <p class="col-deck">전세보증금이나 주택담보대출을 끼고 자녀에게 집을 넘기는 부담부증여는 증여세 과세표준을 낮춰 주는 효과가 크지만, 양도세와 취득세·사후관리까지 합쳐 보지 않으면 오히려 세 부담이 커질 수 있습니다. 시가 15억·전세 7억 아파트 실전 검산과 실무 4대 함정을 짚었습니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-18">2026년 12월 18일</time> 현행 법령 기준</span>
+          <span>근거: 소득세법 §88·§97조의2 · 상증세법 §13·§47 · 지방세법 §13조의2 · 지특법 §36조의3</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p><strong>부담부증여</strong>는 하나의 거래 안에 <strong>증여(시가 − 채무액)</strong>와 <strong>유상양도(채무액)</strong>가 함께 존재하는 구조입니다(소득세법 §88 1호 · 상증세법 §47①). 증여자가 <strong>1세대 1주택 비과세</strong> 요건을 갖추었거나 양도차익이 작을 때는 세율 구간 분할 효과로 총세액이 크게 줄어들지만, <strong>증여자가 다주택자</strong>이거나 <strong>조정대상지역 2주택 이상 부모의 증여(순증여분 취득세 12%)</strong>에 해당하면 오히려 불리해질 수 있습니다. 배우자·직계존비속 간에는 <strong>채무 비인수 추정(상증세법 §47③)</strong>이 적용되므로 객관적 채무 입증과 수증자 자력 상환 관리가 필수입니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-compare">단순증여 vs 부담부증여 vs 정상매매 3세목 구조 비교</a></li>
+          <li><a href="#sec-calc">실전 검산: 시가 15억 · 전세 7억 · 취득가 6억 아파트 비교표</a></li>
+          <li><a href="#sec-traps">실무에서 가장 많이 걸리는 4대 함정 (12%·이월과세·생애최초·사후관리)</a></li>
+          <li><a href="#sec-carryover">증여 후 10년 내 양도 시 이월과세 및 상속 합산 차이</a></li>
+          <li><a href="#sec-docs">세액 시뮬레이션 전 먼저 준비할 서류 4종</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-compare">
+        <h2>1. 단순증여 vs 부담부증여 vs 정상매매 3세목 구조 비교</h2>
+        <p>부동산을 가족에게 이전할 때는 증여세 한 가지만 비교해서는 정확한 결론이 나오지 않습니다. <strong>증여자의 양도소득세</strong>, <strong>수증자의 증여세</strong>, 그리고 <strong>수증자의 취득세</strong> 세 가지를 합산해 비교해야 합니다.</p>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>이전 방식</th>
+                <th>증여자 (부모)</th>
+                <th>수증자 — 증여세</th>
+                <th>수증자 — 취득세 (본세 기준)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>단순증여</strong></td>
+                <td>세금 없음</td>
+                <td>시가 전액 − 증여재산공제<small>성년 직계비속 5천만 / 배우자 6억 → 10~50%</small></td>
+                <td>비조정 <strong>3.5%</strong><br>조정 시가표준액 3억↑(1주택자 가족 증여 제외) <strong>12%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>부담부증여</strong></td>
+                <td><strong>채무액 부분 양도소득세</strong><small>취득가액도 채무/시가 비율 안분</small></td>
+                <td><strong>(시가 − 채무액)</strong> − 증여재산공제 → 10~50%<small>과세표준 구간 인하 효과</small></td>
+                <td><strong>채무액:</strong> 유상세율(1~3% / 수증자 다주택 시 8·12%, <strong>생애최초 감면 불가</strong>)<br><strong>순증여액:</strong> 무상세율(3.5% / 조정 3억↑ 다주택자 증여 시 <strong>12%</strong>)</td>
+              </tr>
+              <tr>
+                <td><strong>정상매매</strong></td>
+                <td>시가 전액 양도소득세</td>
+                <td>없음<small>실제 대금 지급·자금출처 입증 필수</small></td>
+                <td>시가 전액 유상세율(1~3% / 다주택 8·12%, 생애최초 요건 충족 시 가능)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">증여재산 시가는 증여일 전 6개월~후 3개월 내 매매사례가액·감정평가액 기준. 취득세 지방교육세·농어촌특별세는 본세 외 별도 부과.</p>
+      </section>
+
+      <section class="col-section" id="sec-calc">
+        <h2>2. 실전 검산: 시가 15억 · 전세 7억 · 취득가 6억 아파트 비교표</h2>
+        <p>구체적인 숫자로 부담부증여와 단순증여의 차이를 확인해 보겠습니다. 양도세·증여세·취득세의 과세표준이 어떻게 갈리는지 단계별로 검산한 예시입니다.</p>
+
+        <div class="col-calc">
+          <div class="col-calc-head">
+            <strong>부담부증여 vs 단순증여 실전 검산표</strong>
+            <span>2026년 현행 세율 · 본세 기준</span>
+          </div>
+          <div class="col-calc-cond">
+            <strong>가정 조건:</strong> 시가 <strong>15억 원</strong> 아파트 · 증여자 당초 취득가액 <strong>6억 원</strong>(보유 10년) · 승계 전세보증금 <strong>7억 원</strong> · 성년 무주택 자녀에게 비조정대상지역 주택 증여 · 과거 10년 이내 사전증여 없음
+          </div>
+          <div class="col-calc-row">
+            <div class="label"><strong>① 유상양도 안분 비율</strong><small>승계 채무액 7억 원 ÷ 증여재산 시가 15억 원</small></div>
+            <div class="val">46.67%</div>
+          </div>
+          <div class="col-calc-row">
+            <div class="label"><strong>② 증여자 양도차익 (채무 부분)</strong><small>양도가액 7억 − 안분 취득가액(6억 × 7/15 = 2억 8,000만) · 필요경비/장특공제 전</small></div>
+            <div class="val">4억 2,000만 원</div>
+          </div>
+          <div class="col-calc-row">
+            <div class="label"><strong>②-1 증여자가 1세대 1주택 비과세 요건 충족 시</strong><small>12억 초과 비율 (15억−12억)/15억 = 20%만 과세 → 4.2억 × 20%</small></div>
+            <div class="val">과세 양도차익 8,400만 원</div>
+          </div>
+          <div class="col-calc-row">
+            <div class="label"><strong>③ 수증자 증여세 산출세액 (부담부증여)</strong><small>(15억 − 7억 = 8억) − 공제 5천만 = 과표 7.5억 × 30% − 6천만 (신고세액공제 3% 반영 시 약 1억 6,005만)</small></div>
+            <div class="val">1억 6,500만 원</div>
+          </div>
+          <div class="col-calc-row">
+            <div class="label"><strong>③-1 비교: 단순증여 시 증여세 산출세액</strong><small>(15억 − 공제 5천만) = 과표 14.5억 × 40% − 1.6억 → 산출세액 2억 5,500만 원 차이</small></div>
+            <div class="val warm">4억 2,000만 원</div>
+          </div>
+          <div class="col-calc-row">
+            <div class="label"><strong>④ 수증자 취득세 본세 (부담부증여)</strong><small>채무 7억 × 3%(전체 주택가액 15억 구간!) = 2,100만 + 순증여 8억 × 3.5% = 2,800만 (단순증여 5,250만)</small></div>
+            <div class="val">4,900만 원</div>
+          </div>
+        </div>
+
+        <div class="col-tip">
+          <p class="col-tip-title">취득세율 구간 판정 주의: 7억 원이 아니라 '15억 원' 기준</p>
+          <p>위 계산에서 채무액은 7억 원이지만 유상취득 세율은 7억 원 구간(약 1.67%)이 아니라 <strong>주택 전체 취득당시가액 15억 원 구간(9억 초과 3%)</strong>을 적용합니다. 채무액이 5억 원이더라도 전체 주택가액이 15억 원이면 유상세율은 1%가 아니라 3%입니다.</p>
+        </div>
+
+        <p>결론적으로 이 사례에서 <strong>증여자가 1세대 1주택 비과세 요건</strong>을 갖추었다면 채무 부분 과세 양도차익이 8,400만 원으로 급감하는 반면 증여세 산출세액은 2억 5,500만 원 줄어들어 부담부증여가 압도적으로 유리합니다. 반대로 <strong>증여자가 다주택자이면서 양도차익이 매우 크거나 중과 리스크가 있는 경우</strong>에는 양도소득세가 증여세 절감액을 웃돌 수 있으므로 반드시 3세목 합산표를 먼저 뽑아 보아야 합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-traps">
+        <h2>3. 실무에서 가장 많이 걸리는 4대 함정</h2>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 1. 조정대상지역 2주택 이상 부모의 증여 = 순증여분 취득세 12%</p>
+          <p>「지방세법」 제13조의2 제2항과 시행령에 따라 조정대상지역 내 시가표준액 3억 원 이상 주택의 무상(증여)취득에는 <strong>12% 중과세율</strong>이 적용됩니다. 이 중과를 면제해 주는 단서 규정은 <strong>1세대 1주택자</strong>가 배우자·직계존비속에게 증여할 때만 해당합니다. 따라서 2주택 이상을 보유한 부모가 조정대상지역 아파트를 부담부증여하면 <strong>순증여 부분에 취득세 12%</strong>(부가세 포함 최대 13.4%)가 부과됩니다.</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 2. 무주택 자녀라도 부담부증여는 생애최초 취득세 감면 절대 불가</p>
+          <p>「지방세특례제한법」 제36조의3 제1항 괄호는 <strong>“(부담부증여는 제외한다)”</strong>고 명문으로 규정합니다. 무주택 자녀에게 전세 낀 아파트를 부담부증여하면서 채무 유상취득분에 생애최초 감면(200만·300만 원 한도)을 기대하고 신고하면 전액 부인됩니다.</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 3. 배우자·직계존비속 채무 비인수 추정 및 증여 직전 급조 대출</p>
+          <p>「상속세 및 증여세법」 제47조 제3항에 따라 배우자·직계존비속 간 부담부증여는 원칙적으로 <strong>채무를 인수하지 않은 것으로 추정</strong>합니다. 증여일 현재 당해 부동산에 담보된 금융기관 근저당 채무나 실제 임대차계약서·전입·확정일자·계좌이체로 확인되는 임대보증금만 객관적 채무로 인정됩니다. 신용대출, 사적 차용증, 또는 증여 직전에 급하게 신규 담보대출을 받아 증여자가 현금을 쥐고 자녀에게 대출만 넘기는 구조는 채무 승계가 부인될 위험이 매우 높습니다.</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 4. 국세청 채무 사후관리(연 2회 이상 전산 점검)</p>
+          <p>부담부증여 신고가 끝났다고 종료되는 것이 아닙니다. 국세청은 인수된 대출 원리금과 전세보증금 반환 자금원을 전산으로 사후관리합니다. 증여 이후 <strong>부모 계좌에서 이자·원금을 대신 갚거나 만기 시 전세보증금을 부모가 송금해 주면</strong> 당초 채무를 인수하지 않은 것으로 보아 <strong>증여세 본세 + 무신고·과소신고 가산세 + 납부지연가산세</strong>가 추징됩니다.</p>
+        </div>
+
+        <p>감정평가 활용 여부도 물건 유형에 따라 달라집니다. 시가 10억 원 초과 아파트 등은 동일 단지 매매사례가액이 이미 존재하므로 감정평가로 평가액을 낮추기 어렵습니다. 반면 매매사례가 드문 꼬마빌딩·단독주택·비아파트는 국세청 시가 감정평가사업 대상에 포함되는지 먼저 확인한 뒤 선제 감정 여부를 결정하는 것이 안전합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-carryover">
+        <h2>4. 증여 후 10년 내 양도 시 이월과세 및 상속 합산 차이</h2>
+        <p>부담부증여로 아파트를 받은 자녀가 나중에 집을 팔거나, 증여 후 10년 이내에 상속이 개시되면 <strong>순증여 부분과 채무 인수 부분이 서로 다르게 취급</strong>됩니다.</p>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>구분</th>
+                <th>적용 기간</th>
+                <th>순증여 부분 vs 채무 인수 부분의 세무 처리</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>이월과세</strong><small>소득세법 §97조의2①</small></td>
+                <td>배우자·직계존비속 증여 후 <strong>10년 이내</strong> 양도<small>주식은 1년 이내(2025.12.23 개정)</small></td>
+                <td><strong>순증여 부분:</strong> 증여자의 당초 취득가액으로 양도차익 계산(납부한 증여세는 필요경비 산입).<br><strong>채무 인수(유상양도) 부분:</strong> 유상취득이므로 이월과세 제외 → <strong>인수 채무액이 취득가액</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>이월과세 적용 제외</strong><small>소득세법 §97조의2②</small></td>
+                <td>양도 당시 요건 충족 시</td>
+                <td>양도 당시 증여자·수증자 사망, 이월과세 적용 시 세액이 오히려 줄어드는 경우, 또는 이월과세 적용 결과 수증자 양도가 <strong>1세대 1주택 비과세</strong>에 해당하는 경우(§97조의2②2) 이월과세 배제.</td>
+              </tr>
+              <tr>
+                <td><strong>사전증여 상속 합산</strong><small>상증세법 §13①1</small></td>
+                <td>상속개시일 전 <strong>10년 이내</strong> 상속인 증여</td>
+                <td>상속세 합산 시 증여 당시 가액으로 합산(기납부 증여세액 공제, 한도 있음). 단, 부담부증여의 <strong>채무 인수 부분은 유상양도분이므로 상속 합산 증여재산에서 제외</strong>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-docs">
+        <h2>5. 세액 시뮬레이션 전 먼저 준비할 서류 4종</h2>
+        <p>단순증여·부담부증여·매매 중 어느 쪽이 유리한지 정확히 검산하려면 아래 네 가지 서류가 필요합니다.</p>
+        <ul class="col-checklist">
+          <li><strong>등기부등본 및 당초 매매계약서·필요경비 증빙</strong> — 근저당 채권최고액, 소유권 취득일, 증여자 당초 취득가액 및 보유·거주기간 확인</li>
+          <li><strong>금융기관 부채증명서 및 임대차계약서·확정일자·보증금 입금 내역</strong> — 증여일 현재 원금 잔액과 객관적 채무 입증 자료</li>
+          <li><strong>증여자·수증자 보유 주택 목록 및 세대별 주민등록등본</strong> — 1세대 1주택 비과세, 조정대상지역 무상취득 12% 중과, 수증자 유상 취득세율 판정</li>
+          <li><strong>최근 10년간 증여세 신고서 및 수증자 소득금액증명원</strong> — 10년 이내 동일인 사전증여 합산 여부 및 수증자의 채무 자력 상환 능력 검토</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 부담부증여 시 채무액이 5억 원이면 유상 취득세율도 6억 원 이하 구간(1%)이 적용되나요?</h3>
+            <p>아니요. 부담부증여에서 채무 인수 부분의 유상 취득세율 구간(1%·1~3%·3%)은 채무액 자체가 아니라 주택 전체의 취득당시가액(예: 시가 15억 원이면 9억 초과 3% 구간)을 기준으로 정합니다. 채무액 7억 원이더라도 전체 주택가액이 15억 원이면 유상세율 3%가 적용됩니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 1세대 1주택 비과세 요건을 갖춘 부모가 시가 15억 원 아파트를 전세 7억 원 끼고 부담부증여하면 양도세는 어떻게 계산되나요?</h3>
+            <p>당초 취득가액이 6억 원이라면 채무 비율(7억/15억)에 따른 양도차익은 4억 2,000만 원(7억 − 2억 8,000만 원)입니다. 여기서 증여자가 1세대 1주택 비과세 요건을 충족하면 12억 원 초과 비율((15억−12억)/15억 = 20%)에 해당하는 8,400만 원만 과세대상 양도차익이 되어 양도세 부담이 크게 줄어듭니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 부담부증여로 받은 아파트를 10년 안에 팔면 채무 부분에도 이월과세가 적용되나요?</h3>
+            <p>아니요. 소득세법 제97조의2의 배우자·직계존비속 10년 이월과세는 순증여 부분에만 적용되어 증여자의 당초 취득가액을 기준으로 계산합니다. 반면 채무 인수(유상양도) 부분은 증여가 아닌 유상취득이므로 이월과세 대상에서 제외되고 수증자가 인수한 채무액이 취득가액이 됩니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 무주택 자녀가 부담부증여로 첫 집을 받으면 생애최초 취득세 감면(200만 원)을 받을 수 있나요?</h3>
+            <p>받을 수 없습니다. 지방세특례제한법 제36조의3 제1항 괄호에서 부담부증여를 생애최초 주택 구입 취득세 감면 대상에서 명시적으로 제외하고 있습니다. 무주택 자녀라 하더라도 채무 유상취득분에 생애최초 감면은 적용되지 않습니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 (2026년 12월 18일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「소득세법」 제88조, 제97조의2 <span>공포 2025-12-23, 시행 2026-07-01</span></li>
+          <li>「상속세 및 증여세법」 제13조, 제47조 <span>공포 2025-10-01, 시행 2026-01-02</span></li>
+          <li>「지방세법」 제13조의2 <span>공포 2025-12-31, 시행 2026-07-01</span></li>
+          <li>「지방세특례제한법」 제36조의3 <span>시행 2026-06-02</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 읽으면 도움이 되는 글</p>
+          <ul>
+            <li><a href="/columns/multi-home-acquisition-tax-2026/">2026~2027 다주택·법인·오피스텔 취득세 중과·제외·생애최초 감면 한눈에 보기</a></li>
+            <li><a href="/faq/w26102601.html">세금 FAQ — 부담부증여 세금은 어떻게 나뉘나요?</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>단순증여와 부담부증여, 3세목 합산 비교가 필요하신가요?</h2>
+        <p>주택 시가, 당초 취득가액, 채무(전세보증금·대출) 현황과 부모·자녀 각각의 보유 주택 수를 정리해 보내주시면 양도세·증여세·취득세 구조와 사후관리 유의점을 공인회계사가 검토해 드립니다.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%EC%84%B8%EB%AC%B4%20%EC%83%81%EB%8B%B4">세무 상담 신청하기 →</a>
+          <div class="col-cta-links">
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+            <span>·</span>
+            <a href="/contact/">문의 페이지</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 및 유의사항 고지:</strong> 이 글은 2026년 12월 18일 현행 세법을 기준으로 작성한 일반 정보입니다. 개별 거래의 시가 평가, 보유·거주기간, 사전증여 합산, 조정대상지역 지정 여부 및 채무 상환 능력 입증 자료에 따라 실제 세액이 크게 달라질 수 있으므로, 등기·신고 전 반드시 전문가의 개별 검토를 받으시기 바랍니다. 외부감사 대상 법인의 경우 독립성 규정에 따라 세무 자문 범위가 제한될 수 있습니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>
