@@ -1,0 +1,690 @@
+{
+  "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다.",
+  "schemaVersion": "20261220a",
+  "asOfDate": "2026-12-20",
+  "presets": [
+    {
+      "tab": "burdened-gift",
+      "index": 0,
+      "label": "조정 1주택 (15억 · 채무 5억)",
+      "premise": "기준일 거래 가정 · 10년 내 기증여 없음 · 혼인출산 공제 미적용 · 채무 인수 증명됨 · 이월과세 비교는 계산 범위 밖",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "assetType": "주택",
+        "marketPrice": 1500000000,
+        "acqPrice": 700000000,
+        "expenses": 30000000,
+        "debt": 500000000,
+        "relationship": "성년직계비속",
+        "holdingYears": 10,
+        "residenceYears": 10,
+        "donorHomes": 1,
+        "regulatedAtAcquisition": true,
+        "regulatedArea": true,
+        "assessedValue": 1050000000,
+        "doneePriorHomes": 0,
+        "over85Sqm": false,
+        "debtAssumptionProven": true,
+        "acqPayProven": "예",
+        "hasPriorGift": false,
+        "marriageBirth": "미적용"
+      },
+      "outputs": {
+        "total.burdened#total": 273262600,
+        "total.simple#total": 464400000,
+        "total.sale#total": 52783500,
+        "cmp.saving": 191137400,
+        "best#id": "sale",
+        "carryover": {
+          "status": "out_of_scope"
+        }
+      },
+      "column": [],
+      "columnOnly": []
+    },
+    {
+      "tab": "burdened-gift",
+      "index": 1,
+      "label": "조정 2주택 함정 (12억 · 채무 4억)",
+      "premise": "기준일 거래 가정 · 10년 내 기증여 없음 · 혼인출산 공제 미적용 · 채무 인수 증명됨 · 이월과세 비교는 계산 범위 밖",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "assetType": "주택",
+        "marketPrice": 1200000000,
+        "acqPrice": 600000000,
+        "expenses": 20000000,
+        "debt": 400000000,
+        "relationship": "성년직계비속",
+        "holdingYears": 8,
+        "residenceYears": 0,
+        "donorHomes": 2,
+        "regulatedArea": true,
+        "heavyTaxExempt": false,
+        "assessedValue": 840000000,
+        "doneePriorHomes": 0,
+        "over85Sqm": false,
+        "debtAssumptionProven": true,
+        "acqPayProven": "예",
+        "hasPriorGift": false,
+        "marriageBirth": "미적용"
+      },
+      "outputs": {
+        "total.burdened#total": 372267667,
+        "total.simple#total": 439800000,
+        "total.sale#total": 393921000,
+        "cmp.saving": 67532333,
+        "best#id": "burdened",
+        "carryover": {
+          "status": "out_of_scope"
+        }
+      },
+      "column": [],
+      "columnOnly": []
+    },
+    {
+      "tab": "burdened-gift",
+      "index": 2,
+      "label": "비조정 상가 (10억 · 채무 4억)",
+      "premise": "기준일 거래 가정 · 10년 내 기증여 없음 · 혼인출산 공제 미적용 · 채무 인수 증명됨 · 이월과세 비교는 계산 범위 밖",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "assetType": "상가·토지",
+        "marketPrice": 1000000000,
+        "acqPrice": 500000000,
+        "expenses": 20000000,
+        "debt": 400000000,
+        "relationship": "성년직계비속",
+        "holdingYears": 10,
+        "debtAssumptionProven": true,
+        "acqPayProven": "예",
+        "hasPriorGift": false,
+        "marriageBirth": "미적용"
+      },
+      "outputs": {
+        "total.burdened#total": 185475800,
+        "total.simple#total": 258250000,
+        "total.sale#total": 185326000,
+        "cmp.saving": 72774200,
+        "best#id": "sale",
+        "carryover": {
+          "status": "out_of_scope"
+        }
+      },
+      "column": [],
+      "columnOnly": []
+    },
+    {
+      "tab": "corp-conversion",
+      "index": 0,
+      "label": "일반 제조·서비스 (영업이익 3억 · 비과밀)",
+      "premise": "기준일 거래 가정 · 근로자 없는 개인사업장(대표 = 지역가입자) · 차량 1대 · 2026년 요율 고정",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "businessType": "일반",
+        "operatingProfit": 300000000,
+        "nonFamilyEmployees": 0,
+        "personalDeduction": 1500000,
+        "regionalPropertyBase": 300000000,
+        "ceoSalary": 100000000,
+        "ceoDividend": 20000000,
+        "controllingShareRatio": 1,
+        "passiveIncomeRatio": 0,
+        "carCount": "1대",
+        "carAcqPrice": 60000000,
+        "carAnnualExpense": 18000000,
+        "carLogKept": false,
+        "carIncludesDepr": true,
+        "propertyType": "상가·토지",
+        "propertyMarketValue": 1000000000,
+        "overcrowdedZone": false,
+        "capital": 300000000,
+        "setupCosts": 15000000,
+        "sincereFilingSubject": false
+      },
+      "outputs": {
+        "ind#total": 121614255,
+        "corp#total": 53465328,
+        "saving": 68148927,
+        "init#acqTax": 27000000,
+        "init#total": 43440000,
+        "payback#paybackYears": 0.64,
+        "payback#fiveYearNet": 297304635
+      },
+      "column": [
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "개인 유지 연간 총부담",
+          "cell": 1,
+          "text": "121,614,255원",
+          "from": "ind#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "법인 전환 연간 총부담",
+          "cell": 1,
+          "text": "53,465,328원",
+          "from": "corp#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "연간 순절감액",
+          "cell": 1,
+          "text": "68,148,927원",
+          "from": "saving"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "부동산 취득세 (적용세율)",
+          "cell": 1,
+          "text": "27,000,000원",
+          "from": "init#acqTax"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "초기 전환비용 합계",
+          "cell": 1,
+          "text": "43,440,000원",
+          "from": "init#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "손익분기 연수 (Payback)",
+          "cell": 1,
+          "text": "0.64년",
+          "from": "payback#paybackYears"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "5년 누적 순절감액",
+          "cell": 1,
+          "text": "+297,304,635원",
+          "from": "payback#fiveYearNet"
+        }
+      ],
+      "columnOnly": []
+    },
+    {
+      "tab": "corp-conversion",
+      "index": 1,
+      "label": "부동산임대 · 과밀 (영업이익 3억 · 1인)",
+      "premise": "기준일 거래 가정 · 근로자 없는 개인사업장(대표 = 지역가입자) · 차량 1대 · 2026년 요율 고정",
+      "status": "partial",
+      "inputs": {
+        "timing": "기준일",
+        "businessType": "부동산임대업",
+        "operatingProfit": 300000000,
+        "nonFamilyEmployees": 0,
+        "personalDeduction": 1500000,
+        "regionalPropertyBase": 500000000,
+        "ceoSalary": 80000000,
+        "ceoDividend": 20000000,
+        "controllingShareRatio": 1,
+        "carCount": "1대",
+        "carAcqPrice": 70000000,
+        "carAnnualExpense": 15000000,
+        "carLogKept": false,
+        "carIncludesDepr": true,
+        "propertyType": "상가·토지",
+        "propertyMarketValue": 1500000000,
+        "overcrowdedZone": true,
+        "capital": 500000000,
+        "setupCosts": 20000000,
+        "sincereFilingSubject": true
+      },
+      "outputs": {
+        "ind#total": 121798628,
+        "corp#total": 74515502,
+        "saving": 47283126,
+        "init#acqTax": {
+          "status": "out_of_scope"
+        },
+        "init#total": {
+          "status": "out_of_scope"
+        },
+        "payback#paybackYears": {
+          "status": "out_of_scope"
+        },
+        "payback#fiveYearNet": {
+          "status": "out_of_scope"
+        }
+      },
+      "column": [
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "개인 유지 연간 총부담",
+          "cell": 2,
+          "text": "121,798,628원",
+          "from": "ind#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "법인 전환 연간 총부담",
+          "cell": 2,
+          "text": "74,515,502원",
+          "from": "corp#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "연간 순절감액",
+          "cell": 2,
+          "text": "47,283,126원",
+          "from": "saving"
+        }
+      ],
+      "columnOnly": [
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "부동산 취득세 (적용세율)",
+          "cell": 2,
+          "text": "141,000,000원",
+          "from": "init",
+          "note": "칼럼 가정값(과밀 중과 9.4% 가정). 도구는 계산 범위 밖"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "초기 전환비용 합계",
+          "cell": 2,
+          "text": "168,200,000원",
+          "from": "init",
+          "note": "칼럼 가정값. 도구는 계산 범위 밖"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "손익분기 연수 (Payback)",
+          "cell": 2,
+          "text": "3.56년",
+          "from": "payback",
+          "note": "칼럼 가정값. 도구는 계산 범위 밖"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "5년 누적 순절감액",
+          "cell": 2,
+          "text": "+68,215,630원",
+          "from": "payback",
+          "note": "칼럼 가정값. 도구는 계산 범위 밖"
+        }
+      ]
+    },
+    {
+      "tab": "corp-conversion",
+      "index": 2,
+      "label": "IT·컨설팅 무부동산 (영업이익 5억 · SW)",
+      "premise": "기준일 거래 가정 · 근로자 없는 개인사업장(대표 = 지역가입자) · 차량 1대 · 2026년 요율 고정",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "businessType": "일반",
+        "operatingProfit": 500000000,
+        "nonFamilyEmployees": 0,
+        "personalDeduction": 1500000,
+        "regionalPropertyBase": 200000000,
+        "ceoSalary": 150000000,
+        "ceoDividend": 20000000,
+        "controllingShareRatio": 1,
+        "passiveIncomeRatio": 0,
+        "carCount": "1대",
+        "carAcqPrice": 60000000,
+        "carAnnualExpense": 15000000,
+        "carLogKept": false,
+        "carIncludesDepr": true,
+        "propertyType": "없음",
+        "overcrowdedZone": true,
+        "metroExemptBusiness": true,
+        "capital": 100000000,
+        "setupCosts": 5000000,
+        "sincereFilingSubject": true
+      },
+      "outputs": {
+        "ind#total": 217890897,
+        "corp#total": 106615823,
+        "saving": 111275074,
+        "init#acqTax": 0,
+        "init#total": 5480000,
+        "payback#paybackYears": 0.05,
+        "payback#fiveYearNet": 550895370
+      },
+      "column": [
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "개인 유지 연간 총부담",
+          "cell": 3,
+          "text": "217,890,897원",
+          "from": "ind#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "법인 전환 연간 총부담",
+          "cell": 3,
+          "text": "106,615,823원",
+          "from": "corp#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "연간 순절감액",
+          "cell": 3,
+          "text": "111,275,074원",
+          "from": "saving"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "부동산 취득세 (적용세율)",
+          "cell": 3,
+          "text": "0원",
+          "from": "init#acqTax"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "초기 전환비용 합계",
+          "cell": 3,
+          "text": "5,480,000원",
+          "from": "init#total"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "손익분기 연수 (Payback)",
+          "cell": 3,
+          "text": "0.05년",
+          "from": "payback#paybackYears"
+        },
+        {
+          "file": "columns/corporate-conversion-breakeven/index.html",
+          "kind": "table-row",
+          "row": "5년 누적 순절감액",
+          "cell": 3,
+          "text": "+550,895,370원",
+          "from": "payback#fiveYearNet"
+        }
+      ],
+      "columnOnly": []
+    },
+    {
+      "tab": "unlisted-stock",
+      "index": 0,
+      "label": "일반 중소제조 + 1만주 소각 + 상속 35억",
+      "premise": "기준일 거래 가정 · 사전증여는 수증자별 1회, 일반 증여재산공제 전액 사용 가능, 특례 없음 · 동거주택은 직계비속 상속인이 취득",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "netIncome1": 600000000,
+        "netIncome2": 500000000,
+        "netIncome3": 400000000,
+        "totalShares": 100000,
+        "heldShares": 50000,
+        "netAssetValue": 4000000000,
+        "totalAssetValue": 8000000000,
+        "realEstateValue": 2000000000,
+        "otherStockValue": 0,
+        "under3YearsOrLiquidating": false,
+        "companySize": "중소",
+        "tradeShares": 10000,
+        "acqPricePerShare": 5000,
+        "otherIncomeBase": 100000000,
+        "isLargeStockholder": true,
+        "spousePriorGift": false,
+        "estateTotal": 3500000000,
+        "debtsAndFuneral": 200000000,
+        "bequestToNonHeir": 0,
+        "spouseAlive": true,
+        "childrenCount": 2,
+        "hasPredeceasedChild": false,
+        "spouseActualShare": 1200000000,
+        "spouseDividedInTime": true,
+        "netFinancialAssets": 600000000,
+        "cohabitingApply": true,
+        "cohabitingHouseValue": 1000000000,
+        "cohabitingHouseDebt": 100000000,
+        "cohabitingHeirConfirmed": true,
+        "hasPriorGifts": true,
+        "priorGifts": [
+          {
+            "relation": "성년자녀",
+            "amount": 500000000
+          }
+        ],
+        "priorGiftSpecial": false,
+        "installmentType": "일반(10년)"
+      },
+      "outputs": {
+        "val#finalPricePerShare": 47998,
+        "opt1#total": 151484036,
+        "opt2#total": 102736930,
+        "opt3#total": 0,
+        "opt3risk": 165255312,
+        "inh.p1#finalTax": 574240000,
+        "inh.p2#finalTax": 302640000,
+        "inh.p3#finalTax": 141065714,
+        "inh.p2#combined12": 448140000,
+        "inh.p3#combined12": 423751429,
+        "inst#totalInterest": 46909200
+      },
+      "column": [
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "table-row",
+          "row": "① 일반 중소제조 (부동산 25%)",
+          "cell": 4,
+          "text": "47,998원",
+          "from": "val#finalPricePerShare"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "table-row",
+          "row": "일반 중소제조 (거래가 4.80억)",
+          "cell": 1,
+          "text": "151,484,036원",
+          "from": "opt1#total"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "table-row",
+          "row": "일반 중소제조 (거래가 4.80억)",
+          "cell": 2,
+          "text": "102,736,930원",
+          "from": "opt2#total"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "list-item",
+          "item": "배우자 최소공제(5억)",
+          "before": "1차 상속세 ",
+          "text": "574,240,000원",
+          "from": "inh.p1#finalTax"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "list-item",
+          "item": "실제 분할안(12억)",
+          "before": "1차 상속세 ",
+          "text": "302,640,000원",
+          "from": "inh.p2#finalTax"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "list-item",
+          "item": "실제 분할안(12억)",
+          "before": "10년 연부연납 가산금 ",
+          "text": "46,909,200원",
+          "from": "inst#totalInterest"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "list-item",
+          "item": "법정상속분 최대(16.29억)",
+          "before": "1차 상속세 ",
+          "text": "141,065,714원",
+          "from": "inh.p3#finalTax"
+        }
+      ],
+      "columnOnly": [
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "list-item",
+          "item": "배우자 최소공제(5억)",
+          "before": "10년 연부연납 가산금 ",
+          "text": "89,007,200원",
+          "from": "inh.p1#finalTax",
+          "derive": "interest10y",
+          "note": "도구는 안② 기준 가산금만 낸다. 칼럼 값 = 안① 세액 × 3.1% × 55/11(11회 균등 분납 잔액 이자) 손계산"
+        }
+      ]
+    },
+    {
+      "tab": "unlisted-stock",
+      "index": 1,
+      "label": "부동산 82% 보유 법인 (2026.2.27 개정 직격)",
+      "premise": "기준일 거래 가정 · 사전증여는 수증자별 1회, 일반 증여재산공제 전액 사용 가능, 특례 없음 · 동거주택은 직계비속 상속인이 취득",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "netIncome1": 1200000000,
+        "netIncome2": 1000000000,
+        "netIncome3": 800000000,
+        "totalShares": 100000,
+        "heldShares": 60000,
+        "netAssetValue": 5000000000,
+        "totalAssetValue": 10000000000,
+        "realEstateValue": 8200000000,
+        "otherStockValue": 0,
+        "under3YearsOrLiquidating": false,
+        "companySize": "중소",
+        "tradeShares": 10000,
+        "acqPricePerShare": 5000,
+        "otherIncomeBase": 100000000,
+        "isLargeStockholder": true,
+        "spousePriorGift": false,
+        "estateTotal": 5000000000,
+        "debtsAndFuneral": 300000000,
+        "bequestToNonHeir": 0,
+        "spouseAlive": true,
+        "childrenCount": 2,
+        "hasPredeceasedChild": false,
+        "spouseActualShare": 1800000000,
+        "spouseDividedInTime": true,
+        "netFinancialAssets": 400000000,
+        "cohabitingApply": false,
+        "hasPriorGifts": false,
+        "priorGiftSpecial": false,
+        "installmentType": "일반(10년)"
+      },
+      "outputs": {
+        "val#finalPricePerShare": 72668,
+        "opt1#total": 249719976,
+        "opt2#total": 171442880,
+        "opt3#total": 14875920,
+        "opt3risk": 272421792,
+        "inh.p1#finalTax": 1309500000,
+        "inh.p2#finalTax": 744960000,
+        "inh.p3#finalTax": 661817143,
+        "inh.p2#combined12": 1094160000,
+        "inh.p3#combined12": 1094160000,
+        "inst#totalInterest": 115468801
+      },
+      "column": [
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "table-row",
+          "row": "② 부동산 82% 보유 법인",
+          "cell": 4,
+          "text": "72,668원",
+          "from": "val#finalPricePerShare"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "table-row",
+          "row": "부동산 82% 법인 (거래가 7.27억)",
+          "cell": 1,
+          "text": "249,719,976원",
+          "from": "opt1#total"
+        },
+        {
+          "file": "columns/unlisted-stock-valuation-treasury/index.html",
+          "kind": "table-row",
+          "row": "부동산 82% 법인 (거래가 7.27억)",
+          "cell": 2,
+          "text": "171,442,880원",
+          "from": "opt2#total"
+        }
+      ],
+      "columnOnly": []
+    },
+    {
+      "tab": "unlisted-stock",
+      "index": 2,
+      "label": "상속인이 배우자뿐 (자녀·직계존속 없음 · 가업 20년)",
+      "premise": "기준일 거래 가정 · 사전증여는 수증자별 1회, 일반 증여재산공제 전액 사용 가능, 특례 없음 · 동거주택은 직계비속 상속인이 취득",
+      "status": "ok",
+      "inputs": {
+        "timing": "기준일",
+        "netIncome1": 800000000,
+        "netIncome2": 700000000,
+        "netIncome3": 600000000,
+        "totalShares": 100000,
+        "heldShares": 80000,
+        "netAssetValue": 3000000000,
+        "totalAssetValue": 6000000000,
+        "realEstateValue": 1500000000,
+        "otherStockValue": 0,
+        "under3YearsOrLiquidating": false,
+        "companySize": "중소",
+        "tradeShares": 10000,
+        "acqPricePerShare": 10000,
+        "otherIncomeBase": 150000000,
+        "isLargeStockholder": true,
+        "spousePriorGift": false,
+        "estateTotal": 4000000000,
+        "debtsAndFuneral": 200000000,
+        "bequestToNonHeir": 0,
+        "spouseAlive": true,
+        "childrenCount": 0,
+        "hasPredeceasedChild": false,
+        "ascendantsCount": 0,
+        "spouseActualShare": 2500000000,
+        "spouseDividedInTime": true,
+        "netFinancialAssets": 500000000,
+        "hasPriorGifts": false,
+        "priorGiftSpecial": false,
+        "installmentType": "가업(20년)"
+      },
+      "outputs": {
+        "val#finalPricePerShare": 55998,
+        "opt1#total": 167280036,
+        "opt2#total": 111266930,
+        "opt3#total": 0,
+        "opt3risk": 182487312,
+        "inh.p1#finalTax": 1008800000,
+        "inh.p2#finalTax": 232800000,
+        "inh.p3#finalTax": 87300000,
+        "inh.p2#combined12": 853600000,
+        "inh.p3#combined12": 902100000,
+        "inst#totalInterest": 72168002
+      },
+      "column": [],
+      "columnOnly": []
+    }
+  ]
+}
