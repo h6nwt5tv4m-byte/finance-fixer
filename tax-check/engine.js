@@ -458,7 +458,8 @@ export const TABS = [
           priorGiftHeirs10yr: 500_000_000,
           priorGiftSpouseBase: 0,
           priorGiftTotalBase: 450_000_000,
-          priorGiftPaidTax: 77_600_000,
+          // 상증법 §28①: 증여 당시 산출세액(과표 4.5억 × 20% − 1,000만). 신고세액공제 후 납부세액(7,760만)이 아니다.
+          priorGiftPaidTax: 80_000_000,
           priorGiftNonHeir5yr: 0,
           spouseAlive: true,
           childrenCount: 2,
@@ -507,7 +508,7 @@ export const TABS = [
         },
       },
       {
-        label: "배우자 단독상속 함정 (자녀 0명 · 가업 20년)",
+        label: "상속인이 배우자뿐 (자녀·직계존속 없음 · 가업 20년)",
         summary: "일괄공제 5억 배제(기초 2억만) 경보 · 가업 20년 연부연납",
         values: {
           netIncome1: 800_000_000,
@@ -1787,7 +1788,7 @@ export function evaluateUnlistedStock(raw = {}) {
   const fPriorHeirs = parseNumberField(raw.priorGiftHeirs10yr, { label: "10년 내 상속인 사전증여액", defaultValue: 0 });
   const fPriorSpouseBase = parseNumberField(raw.priorGiftSpouseBase, { label: "배우자 사전증여 과세표준", defaultValue: 0 });
   const fPriorTotBase = parseNumberField(raw.priorGiftTotalBase, { label: "전체 사전증여 과세표준 합계", defaultValue: 0 });
-  const fPriorPaidTax = parseNumberField(raw.priorGiftPaidTax, { label: "합산 사전증여 기납부세액", defaultValue: 0 });
+  const fPriorPaidTax = parseNumberField(raw.priorGiftPaidTax, { label: "합산 사전증여재산의 증여세 산출세액", defaultValue: 0 });
   const fPriorNonHeir = parseNumberField(raw.priorGiftNonHeir5yr, { label: "5년 내 비상속인 사전증여/유증액", defaultValue: 0 });
   const fChildren = parseNumberField(raw.childrenCount, { label: "자녀 수", defaultValue: 0, min: 0, max: 50, integer: true });
   const fSpouseActual = parseNumberField(raw.spouseActualShare, { label: "배우자 실제 분할상속액", defaultValue: 0 });
@@ -2137,8 +2138,8 @@ export function evaluateUnlistedStock(raw = {}) {
     alerts.push({
       level: "danger",
       tag: "경보",
-      title: "배우자 단독상속 함정 발동 — 일괄공제 5억 원 배제 (기초공제 2억 원만 적용)",
-      body: "자녀가 없거나 자녀 전원 상속포기 시 상증세법 §21②에 따라 일괄공제 5억 원이 배제되고 기초공제 2억 원만 적용됩니다.",
+      title: "상속인이 배우자 한 명뿐 — 일괄공제 5억 원 배제 (기초공제 2억 원만 적용)",
+      body: "자녀 0명은 상속인이 배우자 한 명뿐인 경우로 계산합니다. 이때는 일괄공제 5억 원을 고를 수 없고 기초공제 2억 원과 그 밖의 인적공제만 적용됩니다(상증세법 §21② · 기본통칙 21-0…1). 자녀가 있는데 상속을 포기해 배우자가 단독으로 받게 된 경우는 여기에 해당하지 않고 일괄공제 5억 원이 적용되므로, 자녀 수에 상속을 포기한 자녀까지 넣어 다시 계산하세요. 자녀는 없지만 부모 등 직계존속이나 대습상속인(먼저 사망한 자녀의 자녀 등)이 있는 경우에도 일괄공제 5억 원이 적용되며, 이 계산기는 그 경우를 계산하지 않습니다.",
     });
   } else if (inhActual.capTrimmed > 0) {
     alerts.push({
@@ -2168,7 +2169,7 @@ export function evaluateUnlistedStock(raw = {}) {
   const statutes = [
     "상속세 및 증여세법 제63조제3항(중소·중견 최대주주 할증 배제) · 시행령 제54조(2026.2.27 개정 80%↑ MAX)·제55조·제56조 · 시행규칙 제17조(환원율 10%)",
     "소득세법 제17조제2항제1호(의제배당)·제3항(Gross-up 10%)·제97조의2(주식 1년 이월과세)·제104조제1항11호 · 증권거래세법 제8조(0.35%)",
-    "상속세 및 증여세법 제13조·제19조(배우자공제)·제21조제2항(단독상속 5억 배제)·제22조(금융 2억)·제23조의2(동거주택 6억)·제24조(종합한도)·제69조",
+    "상속세 및 증여세법 제13조·제19조(배우자공제)·제21조제2항(상속인이 배우자 한 명뿐이면 일괄공제 배제, 자녀의 상속포기는 제외)·제22조(금융 2억)·제23조의2(동거주택 6억)·제24조(종합한도)·제28조(증여세액공제: 증여 당시 산출세액)·제69조",
     "상속세 및 증여세법 제71조·제72조 · 국세기본법 시행규칙 제19조의3(2026.3.20 시행 연부연납 가산금 연 3.1%)",
   ];
 

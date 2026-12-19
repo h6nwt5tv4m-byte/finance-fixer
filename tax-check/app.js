@@ -639,12 +639,12 @@ const FORM_SECTIONS = {
         {
           type: "number",
           name: "childrenCount",
-          label: "자녀 수 (0 입력 시 배우자 단독상속)",
+          label: "자녀 수 (상속을 포기한 자녀 포함)",
           unit: "명",
           scale: 1,
           integer: true,
           placeholder: "예: 2",
-          hint: "자녀 0명 + 배우자 생존 시 일괄공제 5억 배제(기초 2억만)",
+          hint: "상속을 포기한 자녀도 셉니다(포기해도 일괄공제 5억 적용). 0명은 상속인이 배우자뿐인 경우로 계산하며, 자녀 없이 부모 등 다른 상속인이 있는 경우는 계산 범위 밖입니다",
         },
         {
           type: "number",
@@ -728,11 +728,11 @@ const FORM_SECTIONS = {
         {
           type: "number",
           name: "priorGiftPaidTax",
-          label: "합산 사전증여 기납부 증여세액",
+          label: "합산 사전증여재산의 증여세 산출세액 (증여 당시)",
           unit: "만 원",
           scale: 10_000,
-          placeholder: "예: 7760",
-          hint: "예: 자녀 5억 증여 신고납부 7,760만 원",
+          placeholder: "예: 8000",
+          hint: "신고세액공제를 빼기 전 산출세액(상증세법 §28①). 예: 자녀 5억 증여(과표 4.5억) 8,000만 원",
         },
         {
           type: "number",
