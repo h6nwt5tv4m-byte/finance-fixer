@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개인사업자 법인전환 손익분기: 2026 법인세율·건보료·취득세 감면과 임대법인 함정 | 재무해결사</title>
+  <meta name="description" content="2026년 법인세율 +1%p(일반 10~25%, 소규모 부동산임대법인 200억 이하 단일 20%)와 2026 확정 4대보험·건보료율, 비과밀 취득세 50% 감면(2.7%) vs 과밀 중과(9.4%)·주택 중과(13.4%)를 3개 실전 검산표로 비교해 법인전환 손익분기(Payback)를 정리했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/corporate-conversion-breakeven/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="개인사업자 법인전환 손익분기: 2026 법인세율·건보료·취득세 감면과 임대법인 함정">
+  <meta property="og:description" content="순익 3억 일반·임대·IT 5억 3개 시나리오 1원 단위 실전 검산으로 보는 법인전환 손익분기(0.05년 vs 0.64년 vs 3.56년)와 5년 사후관리 함정을 정리합니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/corporate-conversion-breakeven/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-19">
+  <meta property="article:modified_time" content="2026-12-19">
+  <meta property="article:section" content="법인세무">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="개인사업자 법인전환 손익분기: 2026 법인세율·건보료·취득세 감면과 임대법인 함정">
+  <meta name="twitter:description" content="2026 법인세율 +1%p·소규모 임대법인 단일 20%·4대보험·취득세 50% 감면 제외와 5년 손익분기 시뮬레이션 결과를 한눈에 정리했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.25rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.6pt/1.68 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "개인사업자 법인전환 손익분기: 2026 법인세율·건보료·취득세 감면과 임대법인 함정",
+    "description": "2026년 법인세율 +1%p와 소규모 임대법인 단일 20%, 2026 확정 4대보험·건보료, 취득세 감면(2.7%) vs 과밀 중과(9.4%)를 3개 실전 검산표로 비교해 법인전환 손익분기를 정리했습니다.",
+    "inLanguage": "ko-KR",
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19",
+    "articleSection": "법인세무",
+    "keywords": ["개인사업자 법인전환 손익분기", "2026 법인세율 10%", "소규모 임대법인 20%", "법인전환 취득세 감면", "과밀억제권역 9.4%", "조특법 제32조 이월과세"],
+    "image": "https://finance-fixer.net/og-image.jpg",
+    "mainEntityOfPage": { "@type": "WebPage", "@id": "https://finance-fixer.net/columns/corporate-conversion-breakeven/" },
+    "author": { "@type": "Organization", "@id": "https://finance-fixer.net/contact/#office", "name": "재무해결사", "url": "https://finance-fixer.net/" },
+    "publisher": {
+      "@type": "Organization", "@id": "https://finance-fixer.net/contact/#office", "name": "재무해결사", "url": "https://finance-fixer.net/",
+      "logo": { "@type": "ImageObject", "url": "https://finance-fixer.net/favicon.png" }
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "2026년에 개인 부동산임대업을 법인으로 전환하면 과세표준 2억 원 이하에 법인세율 10%를 적용받나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "지배주주 등 지분 50% 초과, 임대·이자·배당 매출 50% 이상(또는 임대 주업), 비친족 상시근로자 5명 미만 3가지 요건을 모두 충족하는 소규모 부동산임대법인은 2억 이하 10% 구간이 배제되어 200억 원 이하 전체에 단일 20%(지방소득세 포함 22%)가 적용됩니다(법인세법 제55조 제1항 제2호, 시행령 제42조 제2항)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "상가 건물을 현물출자해 법인으로 전환하면 취득세 50% 감면을 받을 수 있나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "일반 제조·도소매·서비스업 등 비과밀 지역 사업용 상가는 2027년 12월 31일까지 취득세 50% 감면(감면분 농특세 포함 실효 2.7%)이 가능합니다. 그러나 부동산 임대 및 공급업은 지방세특례제한법 제57조의2 제4항에서 감면 대상에서 원천 제외되며, 수도권 과밀억제권역 신설 법인은 오히려 약 9.4% 중과가 적용됩니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "주택 임대사업자도 조특법 제32조 법인전환 양도소득세 이월과세를 받을 수 있나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "불가합니다. 조세특례제한법 제32조 제1항 단서는 주택 및 주택을 취득할 수 있는 권리(분양권·입주권)를 법인전환 양도세 이월과세 대상에서 명시적으로 제외합니다. 게다가 법인이 주택을 취득하면 지방세법 제13조의2에 따라 취득세 12%(실효 12.4~13.4%) 중과까지 동시에 부과됩니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "법인전환 후 5년 이내에 자녀에게 전환 취득 주식의 절반 이상을 증여하면 어떻게 되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "조특법 시행령 제29조 제7항에 따라 무상 증여도 주식 '처분'에 포함됩니다. 설립등기일부터 5년 이내에 전환으로 취득한 주식의 50% 이상을 처분(증여 포함, 가업승계 증여특례·사망 등 예외 제외)하면 이월받았던 양도소득세 전액을 사유 발생 월 말일부터 2개월 이내에 납부해야 합니다."
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "재무해결사", "item": "https://finance-fixer.net/" },
+      { "@type": "ListItem", "position": 2, "name": "인사이트 칼럼", "item": "https://finance-fixer.net/columns/corporate-conversion-breakeven/" }
+    ]
+  }
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/corporate-conversion-breakeven/ · 2026년 12월 19일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>개인사업자 법인전환 손익분기</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">법인세무 실무 · 사업 구조 전환</span>
+        <h1>개인사업자 법인전환 손익분기: 2026 법인세율·건보료·취득세 감면과 임대법인 함정</h1>
+        <p class="col-deck">“종합소득세율 38~42% 대신 법인세 10%만 내면 된다”는 단순 비교만 믿고 법인전환을 서둘렀다가, 과밀억제권역 취득세 9.4%와 소규모 임대법인 단일 20% 세율에 발목 잡히는 사례가 많습니다. 2026년 현행 세율과 확정 4대보험 요율을 반영한 3개 실전 시나리오로 손익분기(Payback)를 1원 단위까지 비교했습니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-19">2026년 12월 19일</time> 현행 법령 기준</span>
+          <span>근거: 법인세법 §55①·§60조의2 · 조특법 §32 · 지특법 §57조의2④ · 지방세법 §13②</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p><strong>2026년 1월 1일 개시 사업연도</strong>부터 일반 법인세율은 <strong>10/20/22/25%(+1%p 인상)</strong>이며, <strong>소규모 부동산임대법인</strong>(지배주주 50%↑ · 임대 등 50%↑ · 비친족 근로자 5명 미만)은 2억 이하 10% 구간 없이 <strong>200억 이하 단일 20%(지방세 포함 22%)</strong>가 적용됩니다. 법인전환 실익은 세율 차이에 그치지 않고 <strong>2026 확정 4대보험(건보 7.19%·장기요양 0.9448%·국민연금 9.5%)</strong>과 <strong>초기 취득세(비과밀 일반 2.7% vs 비과밀 임대 4.6% vs 과밀 중과 9.4% vs 주택 13.4%)</strong>를 합산해 5년 누적 손익분기로 따져야 합니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-2026-rules">2026 현행 법인세율·4대보험·취득세 핵심 기준</a></li>
+          <li><a href="#sec-3cases">실전 검산 3가지: 일반 제조 vs 과밀 임대 vs 무부동산 IT</a></li>
+          <li><a href="#sec-compare">업종·부동산 유형별 이월과세·취득세·세율 비교표</a></li>
+          <li><a href="#sec-traps">법인전환 전 반드시 피해야 할 4대 세무 함정</a></li>
+          <li><a href="#sec-checklist">전환 의사결정·사후관리 사전 체크리스트</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-2026-rules">
+        <h2>1. 2026 현행 법인세율·4대보험·취득세 핵심 기준</h2>
+        <p>구법의 "법인세 9%·19%"나 "국민연금 9%" 기억으로 계산하면 연간 세부담과 회수 기간이 크게 어긋납니다. 2026년 12월 현재 실제 신고에 적용되는 4대 숫자는 다음과 같습니다.</p>
+
+        <div class="col-grid-4">
+          <div class="col-card">
+            <div class="col-card-step">일반 법인세 (2억↓)</div>
+            <div class="col-card-num">10% (+지방 1%)</div>
+            <p>2026.1.1 개시 사업연도부터 +1%p 인상</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">소규모 임대법인</div>
+            <div class="col-card-num">단일 20%</div>
+            <p>200억 이하 전 구간(지방소득세 포함 22%)</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">2026 건보·연금</div>
+            <div class="col-card-num">7.19% · 9.5%</div>
+            <p>장기요양 0.9448% · 월상한 고시 반영</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">상가 취득세 범위</div>
+            <div class="col-card-num">2.7% ~ 9.4%</div>
+            <p>비과밀 감면 2.7% / 임대 4.6% / 과밀 9.4%</p>
+          </div>
+        </div>
+
+        <div class="col-tool-banner">
+          <p><strong>우리 사업장의 영업이익·급여·부동산으로 손익분기를 직접 계산해 보세요.</strong> 2026 세율·4대보험·취득세와 5년 누적 현금흐름이 1원 단위로 즉시 계산됩니다.</p>
+          <a class="col-tool-btn" href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인전환 손익분기 계산기 →</a>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-3cases">
+        <h2>2. 실전 검산 3가지: 일반 제조 vs 과밀 임대 vs 무부동산 IT</h2>
+        <p>같은 영업이익 3억 원이라도 <strong>업종(일반 vs 부동산임대)</strong>과 <strong>소재지(비과밀 vs 과밀억제권역)</strong>, <strong>이전 부동산 유무</strong>에 따라 초기 비용과 회수 연수(Payback)는 극단적으로 갈립니다. 2026년 현행 세법과 4대보험 요율로 정밀 검산한 3가지 대표 시나리오입니다.</p>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>검산 항목</th>
+                <th class="num">① 일반 제조·서비스<small>순익 3억·비과밀·상가 10억</small></th>
+                <th class="num">② 부동산임대 과밀 1인<small>순익 3억·과밀·상가 15억</small></th>
+                <th class="num">③ IT·컨설팅 무부동산<small>순익 5억·SW·상가 없음</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>대표 연 급여 / 연 배당</td>
+                <td class="num">1억 / 2,000만</td>
+                <td class="num">8,000만 / 2,000만</td>
+                <td class="num">1.5억 / 2,000만</td>
+              </tr>
+              <tr>
+                <td><strong>개인 유지 연간 총부담</strong><small>종소세+지방세+국민연금+지역건보·장요</small></td>
+                <td class="num">121,614,255원</td>
+                <td class="num">121,798,628원</td>
+                <td class="num">217,890,897원</td>
+              </tr>
+              <tr>
+                <td><strong>법인 전환 연간 총부담</strong><small>법인세+근로·배당세+직장 4대보험 양쪽</small></td>
+                <td class="num">53,465,328원</td>
+                <td class="num">74,515,502원</td>
+                <td class="num">106,615,823원</td>
+              </tr>
+              <tr>
+                <td><strong>연간 순절감액</strong></td>
+                <td class="num"><strong>68,148,927원</strong></td>
+                <td class="num"><strong>47,283,126원</strong></td>
+                <td class="num"><strong>111,275,074원</strong></td>
+              </tr>
+              <tr>
+                <td>부동산 취득세 (적용세율)</td>
+                <td class="num">27,000,000원<small>(감면 2.7%)</small></td>
+                <td class="num">141,000,000원<small>(과밀 중과 9.4%)</small></td>
+                <td class="num">0원<small>(이전 부동산 없음)</small></td>
+              </tr>
+              <tr>
+                <td><strong>초기 전환비용 합계</strong><small>취득세 + 등록면허세 + 설립·감정비</small></td>
+                <td class="num">43,440,000원</td>
+                <td class="num">168,200,000원</td>
+                <td class="num">5,480,000원</td>
+              </tr>
+              <tr>
+                <td><strong>손익분기 연수 (Payback)</strong></td>
+                <td class="num"><span class="col-badge col-badge-green">0.64년</span></td>
+                <td class="num"><span class="col-badge col-badge-warm">3.56년</span></td>
+                <td class="num"><span class="col-badge col-badge-green">0.05년</span></td>
+              </tr>
+              <tr>
+                <td><strong>5년 누적 순절감액</strong></td>
+                <td class="num"><strong>+297,304,635원</strong></td>
+                <td class="num"><strong>+68,215,630원</strong></td>
+                <td class="num"><strong>+550,895,370원</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 위 3개 시나리오는 <a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인전환 손익분기 계산기</a>에서 2026년 세법 기준으로 본인 수치를 입력해 직접 비교할 수 있습니다. 지역가입자 재산건보료는 세대 재산과표(1억 공제 후) 기준 간편 추정치를 포함합니다.</p>
+
+        <p>표를 보면 핵심이 분명해집니다. 이전할 부동산이 없는 IT·컨설팅(③)이나 비과밀 일반 제조·서비스업(①)은 1년 미만(0.05~0.64년)에 초기 비용을 회수하고 5년간 3억~5.5억 원의 현금 유출을 줄일 수 있습니다. 반대로 <strong>과밀억제권역 1인 부동산임대업(②)</strong>은 취득세만 1억 4,100만 원이 즉시 나가고 소규모 임대법인 20% 세율과 차량 한도 축소(500/400만)까지 겹쳐 회수 기간이 3.56년으로 길어지며, 법인 유보금 인출세금과 향후 매각 시 장기보유특별공제 0%까지 감안하면 성급한 전환이 오히려 손해일 수 있습니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-compare">
+        <h2>3. 업종·부동산 유형별 이월과세·취득세·세율 비교표</h2>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>항목</th>
+                <th>일반 중소기업 (비임대)</th>
+                <th>부동산임대업 (상가·토지)</th>
+                <th>주택임대업 (주택)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>양도세 이월과세</strong><small>조특법 §32①</small></td>
+                <td><span class="col-badge col-badge-green">가능</span> (순자산↑ 출자·5년 사후관리)</td>
+                <td><span class="col-badge col-badge-brass">가능</span> (면제 아님 · 5년 사후관리)</td>
+                <td><span class="col-badge col-badge-warm">원천 불가</span> (주택·분양권 제외)</td>
+              </tr>
+              <tr>
+                <td><strong>취득세 50% 감면</strong><small>지특법 §57조의2④ (~2027.12.31)</small></td>
+                <td><span class="col-badge col-badge-green">가능 (실효 2.7%)</span><small>감면분 농특세 0.4% 포함</small></td>
+                <td><span class="col-badge col-badge-warm">제외</span> (임대·공급업 불가)</td>
+                <td><span class="col-badge col-badge-warm">제외</span></td>
+              </tr>
+              <tr>
+                <td><strong>과밀억제권역 신설 취득세</strong><small>지방세법 §13② · §13조의2</small></td>
+                <td>SW 등 중과제외 업종 일반 / 그 외 <strong>9.4% 중과</strong></td>
+                <td>중과 제외 없음 → <strong>9.4% 중과</strong><small>비과밀 시 4.6%</small></td>
+                <td>법인 주택 취득세 <strong>12% (실효 13.4%)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>법인세율 (2026~)</strong><small>법인세법 §55①</small></td>
+                <td>2억↓ <strong>10%</strong> / 2억~200억 20%</td>
+                <td>소규모 3요건 충족 시 <strong>200억↓ 단일 20%</strong></td>
+                <td>소규모 3요건 충족 시 <strong>단일 20%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>성실신고 · 법인차 한도</strong><small>법인세법 §60조의2 · §27조의2</small></td>
+                <td>성실개인 전환 3년 / 차량 1,500만·감가 800만</td>
+                <td>소규모 임대 <strong>매년</strong> / 차량 <strong>500만·감가 400만</strong></td>
+                <td>소규모 임대 매년 / 차량 500만·400만</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-traps">
+        <h2>4. 법인전환 전 반드시 피해야 할 4대 세무 함정</h2>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 ① 소규모 부동산임대법인 3요건과 8천만↑ 연두색 번호판 미부착</p>
+          <p>지배주주 50% 초과 + 임대·이자·배당 50% 이상 + 비친족 상시근로자 5명 미만(친족·단시간·1년 미만 계약자 제외!)을 모두 충족하면 법인세 10% 구간이 사라질 뿐 아니라 업무용승용차 한도가 500만/400만 원으로 줄어듭니다. 또한 업종을 불문하고 취득가액 8,000만 원 초과 법인차에 <strong>연두색 전용 번호판</strong>을 부착하지 않으면 차량 관련비용 전액이 손금불산입됩니다(법인령 §50조의2④).</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 ② 5년 이내 가족에게 주식 50%↑ 증여 또는 감면 부동산 임대 전환</p>
+          <p>조특법 §32⑤·시행령 §29⑦에 따라 설립등기일부터 5년 이내에 전환 취득 주식의 50% 이상을 처분하면 이월받았던 양도세 전액이 추징되며, <strong>자녀·배우자에게 무상 증여하는 것도 처분에 포함</strong>됩니다. 또한 일반업종으로 취득세 50% 감면을 받은 뒤 5년 내에 해당 건물을 타인에게 임대하면 지특법 §57조의2④ 단서("처분(임대를 포함한다)")에 걸려 감면 취득세가 추징됩니다.</p>
+        </div>
+
+        <div class="col-tip">
+          <p class="col-tip-title">함정 ③ 법인 유보금 인출세금과 부동산 매각 시 장기보유특별공제 0%</p>
+          <p>법인세 납부 후 법인 통장에 남은 유보잉여금을 대표 개인이 생활비로 꺼내 쓰려면 급여(4대보험+근로소득세)나 배당(2천만 원 초과 시 금융소득종합과세+보수외 건강보험료)으로 한 번 더 과세됩니다. 게다가 개인이 상가를 15년 보유하면 최대 30% 장기보유특별공제를 받지만, <strong>법인이 부동산을 팔 때는 장기보유특별공제가 0%</strong>입니다.</p>
+        </div>
+
+        <div class="col-tip">
+          <p class="col-tip-title">함정 ④ 포괄사업양수도의 '순자산가액 출자·3개월 기한'과 휴면법인 인수 중과</p>
+          <p>포괄사업양수도(조특령 §29②)는 개인 발기인이 순자산가액 이상을 현금 출자해 법인을 세우고 3개월 내에 승계해야 하므로 부동산 순자산이 크면 현물출자(법원 인가·감정평가)를 검토해야 합니다. 과밀억제권역 중과를 피하려고 휴면법인을 인수하더라도 지방세법 §13②1호에 따라 신설 법인과 동일하게 중과됩니다.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>5. 전환 의사결정·사후관리 사전 체크리스트</h2>
+        <ul class="col-checklist">
+          <li><strong>최근 3개년 종합소득세 신고서·재무제표로 연간 영업이익 추세 확인</strong> — 일시적 호황이 아닌 지속 순이익 1.5억~2억 원 이상 구간인지 점검</li>
+          <li><strong>사업장 소재지의 과밀억제권역 여부 및 중과 제외 업종 해당 확인</strong> — 취득세 2.7% vs 4.6% vs 9.4% 판가름</li>
+          <li><strong>이전 대상 부동산 등기부·공시가격·담보대출로 순자산가액 산출</strong> — 현물출자 vs 포괄사업양수도 방식 선택</li>
+          <li><strong>대표자 급여·배당(2,000만 원 이하 분리과세) 최적 배합 시뮬레이션</strong> — <a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인전환 손익분기 계산기</a>로 5년 누적 순절감 검증</li>
+          <li><strong>향후 5년 내 부동산 매각·임대 전환·자녀 주식 증여 계획 점검</strong> — 사후관리 추징 리스크 사전 차단</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 2026년에 개인 부동산임대업을 법인으로 전환하면 과세표준 2억 원 이하에 법인세율 10%를 적용받나요?</h3>
+            <p>지배주주 등 지분 50% 초과, 임대·이자·배당 매출 50% 이상(또는 임대 주업), 비친족 상시근로자 5명 미만 3가지 요건을 모두 충족하는 소규모 부동산임대법인은 2억 이하 10% 구간이 배제되어 200억 원 이하 전체에 단일 20%(지방소득세 포함 22%)가 적용됩니다(법인세법 제55조 제1항 제2호, 시행령 제42조 제2항).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 상가 건물을 현물출자해 법인으로 전환하면 취득세 50% 감면을 받을 수 있나요?</h3>
+            <p>일반 제조·도소매·서비스업 등 비과밀 지역 사업용 상가는 2027년 12월 31일까지 취득세 50% 감면(감면분 농특세 포함 실효 2.7%)이 가능합니다. 그러나 부동산 임대 및 공급업은 지방세특례제한법 제57조의2 제4항에서 감면 대상에서 원천 제외되며, 수도권 과밀억제권역 신설 법인은 오히려 약 9.4% 중과가 적용됩니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 주택 임대사업자도 조특법 제32조 법인전환 양도소득세 이월과세를 받을 수 있나요?</h3>
+            <p>불가합니다. 조세특례제한법 제32조 제1항 단서는 주택 및 주택을 취득할 수 있는 권리(분양권·입주권)를 법인전환 양도세 이월과세 대상에서 명시적으로 제외합니다. 게다가 법인이 주택을 취득하면 지방세법 제13조의2에 따라 취득세 12%(실효 12.4~13.4%) 중과까지 동시에 부과됩니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 법인전환 후 5년 이내에 자녀에게 전환 취득 주식의 절반 이상을 증여하면 어떻게 되나요?</h3>
+            <p>조특법 시행령 제29조 제7항에 따라 무상 증여도 주식 '처분'에 포함됩니다. 설립등기일부터 5년 이내에 전환으로 취득한 주식의 50% 이상을 처분(증여 포함, 가업승계 증여특례·사망 등 예외 제외)하면 이월받았던 양도소득세 전액을 사유 발생 월 말일부터 2개월 이내에 납부해야 합니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 및 고시 (2026년 12월 19일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「법인세법」 제27조의2, 제55조 제1항(부칙 제21217호), 제60조의2 · 시행령 제42조, 제50조의2 <span>시행 2026-01-01 / 2026-12-03</span></li>
+          <li>「조세특례제한법」 제32조 · 시행령 제29조 (법인전환 양도세 이월과세 및 5년 사후관리) <span>현행 2026-12-03</span></li>
+          <li>「지방세특례제한법」 제57조의2 제4항 · 「지방세법」 제13조 제2항, 제13조의2 <span>시행 2026-06-02 / 2026-07-01</span></li>
+          <li>「국민건강보험법 시행령」 제44조 · 「노인장기요양보험법 시행령」 제4조 · 「국민연금법」 부칙 제4조 <span>2026 확정 요율</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">개인사업자 법인전환 손익분기 시뮬레이터 (무료 · 1원 단위 계산)</a></li>
+            <li><a href="/columns/unlisted-stock-valuation-treasury/">비상장주식 평가(2026.2.27 개정)·이익소각·가지급금 정리 핵심 함정 총정리</a></li>
+            <li><a href="/columns/burdened-gift-vs-direct-gift/">전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교</a></li>
+            <li><a href="/columns/multi-home-acquisition-tax-2026/">2026~2027 다주택·법인·오피스텔 취득세 중과·제외·생애최초 감면 한눈에 보기</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>우리 사업장 법인전환, 정말 유리한지 정밀 손익분기 검토가 필요하신가요?</h2>
+        <p>재무해결사는 최근 3년 재무제표와 보유 부동산 등기·감정 추정치를 바탕으로 현물출자 vs 포괄양수도, 대표자 급여·배당 조합, 5년 사후관리까지 한 번에 설계해 드립니다. 먼저 계산기로 대략적인 숫자를 확인하신 뒤 상담 메모를 첨부해 문의해 주세요.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%EC%84%B8%EB%AC%B4%20%EC%83%81%EB%8B%B4">법인전환 세무 상담 신청 →</a>
+          <div class="col-cta-links">
+            <a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인전환 손익분기 계산기</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 고지:</strong> 이 글은 2026년 12월 19일 현행 세법과 4대보험 고시를 기준으로 작성한 일반 실무 안내이며, 개별 사업장의 겸업 매출 구조, 순자산가액, 지역건보 재산등급 및 향후 승계 계획에 따라 실제 세부담이 달라질 수 있습니다. 실행 전 반드시 공인회계사의 개별 검토를 거치시기 바랍니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>

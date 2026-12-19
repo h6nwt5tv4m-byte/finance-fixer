@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>비상장주식 평가(2026.2.27 개정)·이익소각·가지급금 정리 핵심 함정 총정리 | 재무해결사</title>
+  <meta name="description" content="2026년 2월 27일 개정 상증령 §54④ 단서(부동산·주식 80%↑ 법인 MAX(가중평균, 순자산가치))의 주가 충격부터 자기주식 이익소각(의제배당) vs 처분양도(2025두33647) vs 배우자증여 실질과세 추징, 상법 §341 위반 가지급금(2026두30419)까지 실전 수치로 정리했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/unlisted-stock-valuation-treasury/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="비상장주식 평가(2026.2.27 개정)·이익소각·가지급금 정리 핵심 함정 총정리">
+  <meta property="og:description" content="부동산 82% 법인 구법 50,000원 → 2026 현행 72,668원(+45.3%) 실전 비교, 자기주식 3안 세금표, 대법원 2025두33647·2026두30419 리스크를 정리합니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/unlisted-stock-valuation-treasury/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-19">
+  <meta property="article:modified_time" content="2026-12-19">
+  <meta property="article:section" content="가치평가·승계">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="비상장주식 평가(2026.2.27 개정)·이익소각·가지급금 정리 핵심 함정 총정리">
+  <meta name="twitter:description" content="2026.2.27 상증령 §54④ 단서 개정 영향, 이익소각 의제배당 vs 처분양도 vs 배우자증여 실질과세 경고, 가지급금 대법원 판례를 정리했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.2rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.6pt/1.68 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "비상장주식 평가(2026.2.27 개정)·이익소각·가지급금 정리 핵심 함정 총정리",
+    "description": "2026.2.27 개정 상증령 §54④ 단서(부동산·주식 80%↑ MAX(가중평균, 순자산가치))와 자기주식 이익소각 vs 양도 vs 배우자증여 3안 세금 비교, 상법 §341 가지급금 대법원 판례를 정리했습니다.",
+    "inLanguage": "ko-KR",
+    "datePublished": "2026-12-19",
+    "dateModified": "2026-12-19",
+    "articleSection": "가치평가·승계",
+    "keywords": ["비상장주식 평가 2026 개정", "상증령 제54조 제4항 단서", "자기주식 이익소각 의제배당", "배우자 증여 이익소각 실질과세", "대법원 2025두33647", "대법원 2026두30419 가지급금"],
+    "image": "https://finance-fixer.net/og-image.jpg",
+    "mainEntityOfPage": { "@type": "WebPage", "@id": "https://finance-fixer.net/columns/unlisted-stock-valuation-treasury/" },
+    "author": { "@type": "Organization", "@id": "https://finance-fixer.net/contact/#office", "name": "재무해결사", "url": "https://finance-fixer.net/" },
+    "publisher": {
+      "@type": "Organization", "@id": "https://finance-fixer.net/contact/#office", "name": "재무해결사", "url": "https://finance-fixer.net/",
+      "logo": { "@type": "ImageObject", "url": "https://finance-fixer.net/favicon.png" }
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "부동산 비율이 80%를 넘는 법인의 비상장주식은 2026년에도 무조건 순자산가치로만 평가하나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "아닙니다. 2026년 2월 27일 개정된 상증세법 시행령 제54조 제4항 단서에 따라 부동산 80% 이상 또는 타법인 주식 80% 이상 법인은 '가중평균 평가액이 순자산가치보다 낮은 경우에만' 순자산가치로 평가합니다. 즉 MAX(가중평균, 순자산가치) 구조로 바뀌어, 수익력이 높은 법인은 구법보다 평가액이 크게 오를 수 있습니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "배우자에게 비상장주식을 6억 원 증여한 직후 법인이 매입해 이익소각하면 정말 세금이 0원인가요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "형식상으로는 취득가액이 6억 원으로 올라가 의제배당 차익이 0원처럼 보이지만, 국세청 세무조사 최빈 적출 유형입니다. 증여 직후 단기간 내 소각하거나 대금이 원주주·법인으로 환류된 정황이 있으면 국세기본법 제14조 실질과세 원칙에 따라 원주주에게 직접 의제배당(종합소득세 최고세율)과 가산세(일반 10%, 부정 40%)가 추징될 위험이 매우 높습니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "법인이 대표이사의 주식을 자기주식으로 매입해 소각하지 않고 보유하면 양도소득세가 되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "대법원 2025두33647(2025.10.30) 판결처럼 처분을 전제로 일시 보유하는 자기주식 매매는 자산 손익거래(양도소득)로 볼 여지가 있습니다. 그러나 실제 제3자 매각·임직원 보상 등 처분 실체 없이 장기 보유하거나 사실상 대주주 자금 지원·소각 예정이라면 의제배당으로 재과세되거나, 상법 제341조 절차·한도 위반 시 거래 무효로 업무무관 가지급금 처리됩니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "대표이사 가지급금 이자를 제때 안 갚거나 대표가 퇴임하면 세무상 어떻게 되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "대법원 2026두30419(2026.8.12) 판결이 재확인했듯, 객관적이고 정당한 회수불능 사유 없이 이자 발생 사업연도 종료일로부터 1년 내에 인정이자(4.6%)를 회수하지 않거나 특수관계 소멸일(퇴임·지분 매각)까지 가지급금과 이자를 미회수하면 사외유출로 보아 법인 익금산입 및 대표이사 상여처분(종합소득세 추가 과세)이 이뤄집니다."
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "재무해결사", "item": "https://finance-fixer.net/" },
+      { "@type": "ListItem", "position": 2, "name": "인사이트 칼럼", "item": "https://finance-fixer.net/columns/unlisted-stock-valuation-treasury/" }
+    ]
+  }
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/unlisted-stock-valuation-treasury/ · 2026년 12월 19일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>비상장주식 평가·이익소각·가지급금</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">가치평가 · 기업승계 실무</span>
+        <h1>비상장주식 평가(2026.2.27 개정)·이익소각·가지급금 정리 핵심 함정 총정리</h1>
+        <p class="col-deck">비상장법인 대표이사 상담에서 가장 큰 세금 사고가 나는 지점은 '옛 산식으로 계산한 주가'와 '무세금 이익소각·가지급금 정리 영업'입니다. 2026년 2월 27일 개정된 상증령 제54조 제4항 단서의 주가 상승 충격부터 자기주식 3안 세금 비교, 최신 대법원 판례(2025두33647 · 2026두30419)까지 숫자로 정리했습니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-19">2026년 12월 19일</time> 현행 법령·판례 기준</span>
+          <span>근거: 상증령 §54(2026.2.27 개정) · 소득세법 §17②1 · 대법원 2025두33647 · 2026두30419</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p><strong>비상장주식 보충적 평가</strong>는 일반 <strong>순손익 3 : 순자산 2</strong>(부동산 50%↑ <strong>2 : 3</strong>, 하한 순자산 80%)가 원칙이지만, <strong>2026년 2월 27일 개정 상증령 §54④ 단서</strong>로 부동산·타법인주식 80% 이상 법인은 무조건 순자산 100%가 아니라 <strong>MAX(가중평균, 순자산가치)</strong>로 바뀌었습니다. 또한 자기주식 취득은 <strong>소각 목적(의제배당)</strong>과 <strong>처분 목적(양도소득)</strong>으로 세부담이 크게 갈리며, 상법 §341 위반이나 배우자 증여 직후 단기 소각은 <strong>업무무관 가지급금·실질과세 배당 추징</strong>의 직격탄이 됩니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-2026-val">2026.2.27 개정 비상장주식 평가: 부동산 80%↑ 법인의 주가 충격</a></li>
+          <li><a href="#sec-treasury">자기주식 이익소각 vs 처분양도 vs 배우자증여 3안 실전 검산</a></li>
+          <li><a href="#sec-traps">대표이사·주주가 가장 많이 걸리는 4대 세무 함정</a></li>
+          <li><a href="#sec-inherit">상속세 배우자분할·연부연납(2026 연 3.1%)과의 연계 설계</a></li>
+          <li><a href="#sec-checklist">주식 평가·자기주식·가지급금 정리 전 사전 체크리스트</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-2026-val">
+        <h2>1. 2026.2.27 개정 비상장주식 평가: 부동산 80%↑ 법인의 주가 충격</h2>
+        <p>비상장주식은 평가기준일 전후 시가(불특정 다수인 간 자유로운 매매사례가액 — 대법원 2024두54348)가 우선하지만, 시가가 없으면 상증세법 시행령 제54조의 <strong>보충적 평가방법</strong>을 적용합니다. 2026년 2월 27일 개정에서 실무자가 반드시 챙겨야 할 변화는 <strong>부동산 80% 이상·타법인주식 80% 이상 법인의 평가 산식 변경</strong>입니다.</p>
+
+        <div class="col-grid-4">
+          <div class="col-card">
+            <div class="col-card-step">일반 법인</div>
+            <div class="col-card-num">손익 3 : 자산 2</div>
+            <p>순자산가치 80% 하한 적용(§54①)</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">부동산 50%↑</div>
+            <div class="col-card-num">손익 2 : 자산 3</div>
+            <p>부동산과다보유법인 가중치 전환</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">2026.2.27 개정 80%↑</div>
+            <div class="col-card-num">MAX(가중, 순자산)</div>
+            <p>수익력 높으면 순자산가치 대신 가중평균!</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">중소·중견 최대주주</div>
+            <div class="col-card-num">20% 할증 배제</div>
+            <p>상증법 §63③ 중소·중견기업 영구 배제</p>
+          </div>
+        </div>
+
+        <div class="col-tool-banner">
+          <p><strong>우리 법인 최근 3년 손익과 순자산으로 2026 개정 주가를 바로 산출해 보세요.</strong> 구법 대비 주당 상승액과 자기주식 3안 세금이 즉시 계산됩니다.</p>
+          <a class="col-tool-btn" href="/tax-check/?tab=unlisted-stock&amp;utm_source=column">비상장주식 평가·이익소각 계산기 →</a>
+        </div>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>법인 유형 (발행 10만주 기준)</th>
+                <th class="num">1주당 순손익가치</th>
+                <th class="num">1주당 순자산가치</th>
+                <th class="num">구법 (2026.2.26 이전)</th>
+                <th class="num">2026 현행 주당가</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>① 일반 중소제조 (부동산 25%)</strong><small>3년 순손익 6·5·4억 / 순자산 40억</small></td>
+                <td class="num">53,330원</td>
+                <td class="num">40,000원</td>
+                <td class="num">47,998원</td>
+                <td class="num"><strong>47,998원</strong><small>(변동 없음)</small></td>
+              </tr>
+              <tr>
+                <td><strong>② 부동산 82% 보유 법인</strong><small>3년 순손익 12·10·8억 / 순자산 50억</small></td>
+                <td class="num">106,670원</td>
+                <td class="num">50,000원</td>
+                <td class="num">50,000원<small>(순자산 100% 고정)</small></td>
+                <td class="num"><strong>72,668원</strong><small><span class="col-badge col-badge-warm">+22,668원 (+45.3%)</span></small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 과거에는 부동산이 총자산의 80% 이상이면 수익이 아무리 높아도 순자산가치(50,000원)로 고정됐으나, 2026.2.27 개정 상증령 §54④ 단서 이후에는 가중평균(72,668원)이 순자산가치보다 크므로 더 높은 72,668원이 적용됩니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-treasury">
+        <h2>2. 자기주식 이익소각 vs 처분양도 vs 배우자증여 3안 실전 검산</h2>
+        <p>위 두 법인의 대주주(취득가 5,000원/주, 타 종합소득 과세표준 1억 원)가 보유 주식 <strong>1만 주</strong>를 법인에 넘겨 현금을 인출하거나 가지급금을 상계할 때, 거래 실질에 따라 세금이 어떻게 달라지는지 1원 단위로 비교했습니다.</p>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>거래 1만 주 세금 비교 (지방세·거래세 포함)</th>
+                <th class="num">① 소각목적 (의제배당)</th>
+                <th class="num">② 처분목적 (양도소득)</th>
+                <th class="num">③ 배우자증여(6억) 후 소각</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>일반 중소제조 (거래가 4.80억)</strong><small>47,998원 × 10,000주</small></td>
+                <td class="num"><strong>151,484,036원</strong><small>종합과세(Gross-up 10%)</small></td>
+                <td class="num"><strong>102,736,930원</strong><small>대주주 20~25%+거래세 0.35%</small></td>
+                <td class="num">형식 <strong>0원</strong><small><span class="col-badge col-badge-warm">실질과세 추징 1.65억+ 경고</span></small></td>
+              </tr>
+              <tr>
+                <td><strong>부동산 82% 법인 (거래가 7.27억)</strong><small>72,668원 × 10,000주 (2026 개정가)</small></td>
+                <td class="num"><strong>249,719,976원</strong><small>종합과세 + 보수외 건보 주의</small></td>
+                <td class="num"><strong>171,442,880원</strong><small>양도세+지방세+거래세 0.35%</small></td>
+                <td class="num">형식 <strong>14,875,920원</strong><small><span class="col-badge col-badge-warm">실질과세 추징 2.72억+ 경고</span></small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 위 검산 수치는 <a href="/tax-check/?tab=unlisted-stock&amp;utm_source=column">비상장주식 평가·이익소각 계산기</a>에서 2026.2.27 개정 기준으로 직접 검산할 수 있습니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-traps">
+        <h2>3. 대표이사·주주가 가장 많이 걸리는 4대 세무 함정</h2>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 ① "배우자 6억 증여 후 이익소각 = 무세금 현금 인출" 실질과세 적출</p>
+          <p>컨설팅·보험 영업 현장에서 가장 빈번히 권유되지만 국세청 세무조사에서도 최빈으로 추징되는 구조입니다. 배우자에게 증여한 직후 단기간 내에 법인이 매입 소각하고, 그 대금이 원주주(남편·대표)의 가지급금 상환이나 대출 상환으로 회귀한 정황이 포착되면 <strong>국세기본법 §14 실질과세</strong>로 원주주에게 직접 의제배당(종합소득세 최고세율 + 가산세 일반 10%·부정 40%)이 부과됩니다. 또한 2025년부터 배우자·직계존비속 증여 후 <strong>1년 내 주식 양도</strong>에는 이월과세(소득세법 §97조의2)도 적용됩니다.</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 ② 상법 §341 절차 위반 자기주식 취득 → 거래 무효 및 '업무무관 가지급금'</p>
+          <p>법인이 배당가능이익 한도를 넘겨 자기주식을 사들이거나, 주주총회 결의·전 주주 균등 취득 통지 절차(상법 §341)를 빠뜨리면 <strong>자기주식 취득 자체가 무효</strong>가 됩니다. 이 경우 법인이 주주에게 지급한 매매대금 전액이 <strong>업무무관 가지급금</strong>으로 재분류되어 인정이자(연 4.6%) 익금산입·지급이자 손금불산입이 발생하며, <strong>대법원 2026두30419(2026.8.12)</strong>가 재확인했듯 1년 내 미회수 이자나 특수관계 소멸 시 미회수 원리금은 대표이사 상여로 처분됩니다.</p>
+        </div>
+
+        <div class="col-tip">
+          <p class="col-tip-title">함정 ③ 처분 전제 자기주식(양도소득)의 실체 부재 (대법원 2025두33647)</p>
+          <p>대법원 2025두33647(2025.10.30)처럼 처분을 전제로 일시 보유하는 자기주식 매매는 양도소득(대주주 20~25%)으로 처리되지만, 정작 매입 후 수년간 처분 노력 없이 보유하다 소각하거나 대표이사 가지급금 정리 수단으로만 쓰면 과세관청이 소각 목적 취득(의제배당) 또는 자금 대여(가지급금)로 부인할 수 있습니다. 취득 목적과 사후 처분 계획이 이사회 의사록과 실제 거래로 입증되어야 합니다.</p>
+        </div>
+
+        <div class="col-tip">
+          <p class="col-tip-title">함정 ④ 특수관계 저가양수도 비대칭(5% vs 30%) 및 영업권 가산 누락</p>
+          <p>비상장주식을 가족 등 특수관계인에게 보충적 평가액보다 낮게 팔면, 양도인은 시가의 <strong>5% 또는 3억 원</strong>만 차이 나도 부당행위계산부인이 적용되고 양수인은 <strong>30% 또는 3억 원</strong> 초과 시 증여세가 과세됩니다. 또한 순자산가액 산정 시 보유 부동산 시가 평가와 <strong>영업권 평가액(상증령 §59)</strong> 가산 여부를 빠뜨리면 평가액이 과소 산정되어 사후 추징의 원인이 됩니다.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-inherit">
+        <h2>4. 상속세 배우자분할·연부연납(2026 연 3.1%)과의 연계 설계</h2>
+        <p>비상장주식의 평가액은 생전 이익소각뿐 아니라 향후 <strong>상속세 과세가액</strong>을 직결로 움직입니다. 예를 들어 비상장주식과 부동산을 합친 상속재산 35억 원(채무 2억, 사전증여 5억, 동거주택 10억·담보 1억, 순금융 6억, 배우자+자녀 2명)의 경우, 배우자 분할 전략에 따라 1차 상속세와 10년 연부연납(2026 확정 국세환급가산금 <strong>연 3.1%</strong>) 부담은 아래와 같이 크게 달라집니다.</p>
+        <ul>
+          <li><strong>배우자 최소공제(5억)</strong>: 1차 상속세 <strong>576,568,000원</strong> (10년 연부연납 가산금 89,368,040원)</li>
+          <li><strong>실제 분할안(12억)</strong>: 1차 상속세 <strong>304,968,000원</strong> (10년 연부연납 가산금 47,270,039원)</li>
+          <li><strong>법정상속분 최대(16.29억)</strong>: 1차 상속세 <strong>143,393,714원</strong> (단, 2차 상속 세부담 함께 비교 필수!)</li>
+        </ul>
+        <p>특히 자녀가 없거나 전원이 상속을 포기해 <strong>배우자 단독상속</strong>이 되면 상증세법 §21②에 따라 <strong>일괄공제 5억 원이 배제(기초공제 2억 원만 적용)</strong>되므로, <a href="/tax-check/?tab=unlisted-stock&amp;utm_source=column">상속세 배우자분할·연부연납 계산기</a>로 1차·2차 합산 세부담과 연부연납 현금흐름을 미리 시뮬레이션해 두는 것이 중요합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>5. 주식 평가·자기주식·가지급금 정리 전 사전 체크리스트</h2>
+        <ul class="col-checklist">
+          <li><strong>최근 3개년 법인세 세무조정계산서·가결산 재무상태표 확보</strong> — 각사업연도 순손익액 및 상증령 §55 순자산가액(부동산 시가·영업권 포함) 정밀 산정</li>
+          <li><strong>부동산·타법인주식 보유비율 50%·80% 경계 확인</strong> — 2026.2.27 개정 상증령 §54④ 단서 해당 여부와 구법 대비 주가 변동 점검</li>
+          <li><strong>평가기준일 전후 매매사례가액 존재 여부 조회</strong> — 소수 비정상 거래 제외 시가 인정 요건(대법원 2024두54348) 확인</li>
+          <li><strong>상법 §341 배당가능이익 한도 및 주총·균등통지 절차 점검</strong> — 절차 하자 시 거래 무효 및 업무무관 가지급금 전환 방지</li>
+          <li><strong>가지급금 원장·인정이자 1년 회수 이력 점검</strong> — 특수관계 소멸(퇴임·지분 매각) 전 회수 계획 수립</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 부동산 비율이 80%를 넘는 법인의 비상장주식은 2026년에도 무조건 순자산가치로만 평가하나요?</h3>
+            <p>아닙니다. 2026년 2월 27일 개정된 상증세법 시행령 제54조 제4항 단서에 따라 부동산 80% 이상 또는 타법인 주식 80% 이상 법인은 '가중평균 평가액이 순자산가치보다 낮은 경우에만' 순자산가치로 평가합니다. 즉 MAX(가중평균, 순자산가치) 구조로 바뀌어, 수익력이 높은 법인은 구법보다 평가액이 크게 오를 수 있습니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 배우자에게 비상장주식을 6억 원 증여한 직후 법인이 매입해 이익소각하면 정말 세금이 0원인가요?</h3>
+            <p>형식상으로는 취득가액이 6억 원으로 올라가 의제배당 차익이 0원처럼 보이지만, 국세청 세무조사 최빈 적출 유형입니다. 증여 직후 단기간 내 소각하거나 대금이 원주주·법인으로 환류된 정황이 있으면 국세기본법 제14조 실질과세 원칙에 따라 원주주에게 직접 의제배당(종합소득세 최고세율)과 가산세(일반 10%, 부정 40%)가 추징될 위험이 매우 높습니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 법인이 대표이사의 주식을 자기주식으로 매입해 소각하지 않고 보유하면 양도소득세가 되나요?</h3>
+            <p>대법원 2025두33647(2025.10.30) 판결처럼 처분을 전제로 일시 보유하는 자기주식 매매는 자산 손익거래(양도소득)로 볼 여지가 있습니다. 그러나 실제 제3자 매각·임직원 보상 등 처분 실체 없이 장기 보유하거나 사실상 대주주 자금 지원·소각 예정이라면 의제배당으로 재과세되거나, 상법 제341조 절차·한도 위반 시 거래 무효로 업무무관 가지급금 처리됩니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 대표이사 가지급금 이자를 제때 안 갚거나 대표가 퇴임하면 세무상 어떻게 되나요?</h3>
+            <p>대법원 2026두30419(2026.8.12) 판결이 재확인했듯, 객관적이고 정당한 회수불능 사유 없이 이자 발생 사업연도 종료일로부터 1년 내에 인정이자(4.6%)를 회수하지 않거나 특수관계 소멸일(퇴임·지분 매각)까지 가지급금과 이자를 미회수하면 사외유출로 보아 법인 익금산입 및 대표이사 상여처분(종합소득세 추가 과세)이 이뤄집니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 및 판례 (2026년 12월 19일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「상속세 및 증여세법」 제60조, 제63조 · 시행령 제54조(2026-02-27 개정 · 2026-10-01 시행) <span>현행</span></li>
+          <li>「소득세법」 제17조 제2항·제3항, 제97조의2, 제104조 · 「증권거래세법」 제8조 <span>시행 2026-07-01</span></li>
+          <li>「국세기본법」 제14조 · 시행규칙 제19조의3 (연부연납 가산금 연 3.1%) <span>시행 2026-03-20</span></li>
+          <li>대법원 2025.10.30 선고 2025두33647 · 대법원 2026.5.8 선고 2024두54348 · 대법원 2026.8.12 선고 2026두30419 <span>확정</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/tax-check/?tab=unlisted-stock&amp;utm_source=column">비상장주식 평가(2026.2.27 개정) · 자기주식 3안 시뮬레이터</a></li>
+            <li><a href="/tax-check/?tab=unlisted-stock&amp;utm_source=column">상속세 배우자분할 3안 · 10년/20년 연부연납(3.1%) 시뮬레이터</a></li>
+            <li><a href="/columns/corporate-conversion-breakeven/">개인사업자 법인전환 손익분기: 2026 법인세율·건보료·취득세 감면과 임대법인 함정</a></li>
+            <li><a href="/columns/burdened-gift-vs-direct-gift/">전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 양도·증여·취득세 3세목 비교</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>비상장주식 평가서 작성이나 자기주식·가지급금 정리를 앞두고 계신가요?</h2>
+        <p>재무해결사는 2026년 개정 상증세법과 최신 대법원 판례를 반영해 비상장주식 가치평가 보고서 작성, 적법한 자기주식·배당·퇴직금 정리 구조, 가업승계·상속분할 시뮬레이션을 수행합니다. 먼저 계산기로 주당 평가액과 세액을 가늠해 보신 뒤 편하게 상담을 신청해 주세요.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%EC%84%B8%EB%AC%B4%20%EC%83%81%EB%8B%B4">비상장주식·승계 상담 신청 →</a>
+          <div class="col-cta-links">
+            <a href="/tax-check/?tab=unlisted-stock&amp;utm_source=column">비상장주식 평가 계산기</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 고지:</strong> 이 글은 2026년 12월 19일 현행 법령과 대법원 판례를 바탕으로 작성한 일반 실무 안내입니다. 비상장주식 평가 시 평가기준일 전후 매매사례가액, 보유 부동산 시가·감정가, 영업권(상증령 §59), 자기주식 보유 현황 등에 따라 평가액과 과세 결과가 크게 달라질 수 있으므로 실행 전 공인회계사의 정밀 검토가 필요합니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>
