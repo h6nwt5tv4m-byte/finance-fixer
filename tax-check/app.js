@@ -1152,7 +1152,7 @@ function renderBurdenedGiftResult(r) {
     `시가 ${formatKrw(r.input.marketPrice)} · 인수채무 ${formatKrw(r.input.debt)} (채무비율 ${formatPct(r.derived.debtRatio, 1)}) 기준 3세목 합산 결과입니다. ` +
     (s.optimalId === "sale"
       ? "세부담만으로는 일반양도가 최저이나, 수증자의 매수대금 전액 자금출처 입증 및 저가양도 부당행위 검토가 필수입니다."
-      : "채무 승계 입증 및 국세청 연 2회 채무 자력 상환 사후관리 요건을 함께 점검하세요.");
+      : "채무 승계 입증과 수증자 자력 상환 요건을 함께 점검하세요.");
 
   renderKpis([
     {
