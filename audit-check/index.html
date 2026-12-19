@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>회계감사·정산검증 의무 통합 자가진단기 | 재무해결사 · 유월공인회계사감사반</title>
+  <meta name="description" content="비상장 법인 외부감사, 국고·지방보조금 정산검증, 공익·사회복지·사립학교법인, 지방 출자·출연기관, 집합건물 관리단, 공동주택(아파트) 외부회계감사 의무·기한·제재를 2026년 현행 법령 기준으로 바로 진단합니다.">
+  <meta name="theme-color" content="#1c3b2e">
+  <link rel="canonical" href="https://finance-fixer.net/audit-check/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="우리 기관·법인 회계감사·정산검증 의무 통합 자가진단기">
+  <meta property="og:description" content="6개 분야(비상장 외감·보조금 정산·공익법인·출자출연기관·집합건물·아파트) 법정 감사·검증 의무와 마감 기한을 즉시 판정합니다.">
+  <meta property="og:url" content="https://finance-fixer.net/audit-check/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="./tool.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <script async src="/ga.js"></script>
+</head>
+<body class="ff-public">
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+  <header class="ff-bar">
+    <div class="ff-bar-inner">
+      <div class="ff-brand">
+        <a class="ff-wordmark" href="https://finance-fixer.net/">재무해결사</a>
+        <span class="ff-subbrand">유월공인회계사감사반(제550호)</span>
+      </div>
+      <nav class="ff-nav" aria-label="주요 메뉴">
+        <a href="/about/">회사소개</a>
+        <a href="/services/">하는 일</a>
+        <a href="/people/">사람들</a>
+        <a href="/contact/">문의</a>
+        <a href="https://board.finance-fixer.net/resources">자료실</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main-content">
+    <div class="print-header" aria-hidden="true">
+      <div>
+        <h1>회계감사·정산검증 의무 자가진단 결과서</h1>
+      </div>
+      <div class="print-meta">
+        <div>재무해결사 · 유월공인회계사감사반(제550호)</div>
+        <div id="print-date">기준일 2026-12-18</div>
+      </div>
+    </div>
+
+    <header class="page-head">
+      <div class="head-kicker">
+        <span class="head-rule" aria-hidden="true"></span>
+        <span>6개 분야 법정 회계감사 · 정산검증 통합 자가진단</span>
+      </div>
+      <h1>우리 기관·법인, 올해 회계감사·정산검증 의무 대상인가요?</h1>
+      <p class="page-lede">
+        해당 분야를 선택하고 직전·당기 핵심 수치를 입력하면 현행 법령 기준에 따라 의무 확정·조건부 의무·임박 사전점검 여부를 즉시 판정합니다. 입력값은 서버에 저장하지 않고 브라우저 안에서만 계산합니다.
+      </p>
+      <div class="head-meta">
+        <span>법령 기준일: 2026-12-18</span>
+        <span>감사·검증 수행: 유월공인회계사감사반(제550호)</span>
+        <span>A4 인쇄·PDF 저장 및 결과 요약 복사 지원</span>
+      </div>
+    </header>
+
+    <section class="track-nav" aria-label="진단 분야 선택">
+      <span class="section-label">1단계 · 진단할 기관·법인 유형을 선택하세요</span>
+      <div class="track-grid" id="track-tablist" role="tablist" aria-label="6개 진단 분야"></div>
+    </section>
+
+    <section class="panel form-panel" id="workspace-panel" role="tabpanel" aria-labelledby="active-track-heading">
+      <div class="panel-head">
+        <h2 id="active-track-heading">비상장 주식회사·유한회사 외부감사</h2>
+        <p class="panel-sub" id="active-track-sub"></p>
+        <div class="deeplink-banner" id="deeplink-banner" hidden></div>
+      </div>
+
+      <div class="preset-bar">
+        <div class="preset-title">대표 사례 1클릭 채우기 (누르면 예시 수치가 입력되고 바로 판정됩니다)</div>
+        <div class="preset-list" id="preset-list"></div>
+      </div>
+
+      <form class="diag-form" id="diag-form" novalidate>
+        <div id="form-fields"></div>
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="btn-evaluate">의무 판정하기</button>
+          <button type="button" class="btn-secondary" id="btn-reset">입력 초기화</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="result-section" id="result-section" aria-live="polite" hidden>
+      <div class="verdict-top">
+        <span class="verdict-badge" id="res-badge"></span>
+        <span class="verdict-date" id="res-meta"></span>
+      </div>
+      <h2 class="verdict-headline" id="res-headline"></h2>
+      <p class="verdict-summary" id="res-summary"></p>
+
+      <div class="result-actions">
+        <button type="button" class="btn-secondary" id="btn-copy">진단 결과 요약 복사</button>
+        <button type="button" class="btn-secondary" id="btn-print">인쇄 · PDF 저장</button>
+        <a class="btn-brass" id="btn-contact" href="https://finance-fixer.net/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0&amp;track=oegam&amp;utm_source=selfcheck">재무해결사 상담 연결</a>
+        <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="result-block">
+        <h3>기준별 충족 여부 대조</h3>
+        <div class="table-wrap">
+          <table class="criteria-table">
+            <thead>
+              <tr>
+                <th scope="col">법정 기준 항목</th>
+                <th scope="col">입력 현황</th>
+                <th scope="col">법정 기준값</th>
+                <th scope="col">판정</th>
+              </tr>
+            </thead>
+            <tbody id="res-criteria"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>적용 법령 · 마감 기한 · 미이행 제재</h3>
+        <div class="info-grid">
+          <article class="info-card">
+            <h4>적용 법령 조문</h4>
+            <ul id="res-statutes"></ul>
+          </article>
+          <article class="info-card">
+            <h4>주요 마감 기한</h4>
+            <ul id="res-deadlines"></ul>
+          </article>
+          <article class="info-card">
+            <h4>미이행 제재·리스크</h4>
+            <ul id="res-sanctions"></ul>
+          </article>
+        </div>
+        <div class="notes-box" id="res-notes-box" hidden>
+          <h4>실무 유의사항 및 특례 확인</h4>
+          <ul id="res-notes"></ul>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>다음 실행 체크리스트</h3>
+        <ol class="checklist" id="res-checklist"></ol>
+      </div>
+    </section>
+
+    <aside class="disclaimer-box" aria-label="법령 기준 및 독립성 고지">
+      <p>
+        <strong>기준일 및 참고용 고지 (기준일 2026-12-18):</strong>
+        본 자가진단기는 국가법령정보센터 현행 법령의 대표 수치 기준을 반영한 참고용 도구이며, 법률·회계 자문을 대체하지 않습니다. 최종 법정 의무 여부는 정관, 확정 재무제표, 결산일 인사명부, 교부결정통지서, 지자체 조례 및 주무관청 지침 원문을 반드시 확인하시기 바랍니다.
+      </p>
+      <p>
+        <strong>수행 주체 및 독립성 고지:</strong>
+        법정 회계감사 및 보조금 정산검증 업무는 <strong>유월공인회계사감사반(제550호)</strong>이 독립된 감사인으로 수행합니다. 외부감사법 제6조제6항 및 공인회계사법 제21조제2항에 따라 감사업무 고객에게는 기장 대행, 재무제표 작성·회계처리 자문, 재무정보체제(IT·ERP) 구축·운영 용역을 일절 제공하지 않습니다.
+      </p>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
