@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>민간위탁 사업비 결산서 검사·회계감사 의무와 지자체 조례 기준 정리 | 재무해결사</title>
+  <meta name="description" content="지방자치법 제117조에 따른 민간위탁 사무의 결산서 검사·회계감사 의무는 지자체 조례마다 금액 문턱, 수행 자격, 선임 주체, 제출 기한이 다릅니다. 서울시·경기도 현행 조례와 대법원 2022추5125 판결, 수탁기관 사전 점검표를 정리했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="민간위탁 사업비 결산서 검사 의무와 지자체 조례 기준 — 회계감사 vs 검사, 선임·기한 체크리스트">
+  <meta property="og:description" content="민간위탁 사업비 결산서 검사·회계감사 의무를 지자체 조례 5대 기준(금액·자격·선임방식·기한·갈음)과 서울시·경기도 현행 규정, 수탁기관 준비 서류로 정리했습니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-19">
+  <meta property="article:modified_time" content="2026-12-19">
+  <meta property="article:section" content="회계감사">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="민간위탁 사업비 결산서 검사 의무와 지자체 조례 기준 — 회계감사 vs 검사, 선임·기한 체크리스트">
+  <meta name="twitter:description" content="민간위탁 사업비 결산서 검사·회계감사 의무를 지자체 조례 5대 기준(금액·자격·선임방식·기한·갈음)과 서울시·경기도 현행 규정, 수탁기관 준비 서류로 정리했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb;
+      --ff-paper-deep: #ebe5d8;
+      --ff-ink: #1a1a17;
+      --ff-green: #203b30;
+      --ff-soft: #4a4940;
+      --ff-faint: #68645a;
+      --ff-line: #d8d2c4;
+      --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3;
+      --col-brass-ink: #7d5f24;
+      --col-warm: #8e3b2c;
+      --col-warm-bg: #f6ece8;
+      --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--ff-paper);
+      color: var(--ff-ink);
+      font: 300 1rem/1.85 var(--ff-sans);
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    .ff-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem;
+      padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem);
+      background: var(--ff-paper); border-bottom: 1px solid #c8cbbf;
+    }
+    .ff-wordmark {
+      color: var(--ff-green); text-decoration: none;
+      font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em;
+    }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer {
+      width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem;
+      border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem;
+    }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker {
+      display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em;
+      color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem;
+    }
+    body.ff-public main.col-main .col-article h1 {
+      font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif);
+      letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem;
+    }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta {
+      display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-tldr {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green);
+      padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem;
+    }
+    .col-tldr-label {
+      font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green);
+      text-transform: uppercase; margin: 0 0 .5rem;
+    }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+
+    .col-toc {
+      background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px;
+      padding: 1.1rem 1.35rem; margin: 0 0 2.5rem;
+    }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 {
+      font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green);
+      margin: 0 0 1.1rem; letter-spacing: -.015em;
+    }
+    body.ff-public main.col-main .col-article h2::before {
+      content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem;
+    }
+    .col-article h3 {
+      font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink);
+      margin: 1.75rem 0 .65rem;
+    }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+
+    .col-table-wrap {
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet);
+    }
+    .col-table {
+      width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-table th, .col-table td {
+      padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line);
+    }
+    .col-table thead th {
+      background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem;
+      border-bottom: 1.5px solid var(--ff-brass); white-space: nowrap;
+    }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+
+    .col-badge {
+      display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem;
+      border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45;
+    }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+
+    .col-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-card {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.2rem;
+    }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .3rem; }
+    .col-card-num { font: 700 1.35rem/1.3 var(--ff-serif); color: var(--ff-green); margin-bottom: .4rem; font-variant-numeric: tabular-nums; }
+    .col-card h3 { margin: 0 0 .45rem; font-size: 1rem; color: var(--ff-green); }
+    .col-card p { margin: 0; font-size: .9rem; line-height: 1.65; }
+
+    .col-warn {
+      background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm);
+      padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0;
+    }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+
+    .col-checklist {
+      list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem;
+      border-top: 1px solid var(--ff-line);
+    }
+    .col-checklist li {
+      position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0;
+      border-bottom: 1px solid var(--ff-line); color: var(--ff-soft);
+    }
+    .col-checklist li::before {
+      content: "✓"; position: absolute; left: .2rem; top: .82rem;
+      color: var(--ff-green); font-weight: 600; font-size: .95rem;
+    }
+
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item {
+      background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem;
+    }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+
+    .col-refs {
+      list-style: none; padding: 0 !important; margin: .75rem 0 0;
+      border-top: 1px solid var(--ff-line); font-size: .9rem;
+    }
+    .col-refs li {
+      padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft);
+    }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+
+    .col-related {
+      margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep);
+      border: 1px solid var(--ff-line); border-radius: 2px;
+    }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+
+    .col-cta {
+      margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px;
+    }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn {
+      display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important;
+      font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important;
+      border: 1px solid var(--ff-paper);
+    }
+        .col-cta-btn-sec {
+      display: inline-block; padding: .6rem 1.2rem; background: transparent; color: #f5f2eb !important;
+      font-weight: 500; font-size: .9375rem; border-radius: 2px; text-decoration: none !important;
+      border: 1px solid rgba(245, 242, 235, .62);
+    }
+    .col-cta-btn-sec:hover { background: rgba(245, 242, 235, .12); border-color: var(--ff-brass); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; text-decoration-color: rgba(245, 242, 235, .5); }
+
+    .col-disclaimer {
+      margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line);
+      font-size: .8125rem; line-height: 1.72; color: var(--ff-faint);
+    }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+
+    @media (max-width: 680px) {
+      .col-grid-3, .col-grid-2 { grid-template-columns: 1fr; }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+    }
+
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      body.ff-public {
+        display: block; background: #fff; color: #1a1a17;
+        font: 300 9.6pt/1.68 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast {
+        display: flex; justify-content: space-between; align-items: baseline;
+        border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4;
+        padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a;
+      }
+      .col-print-mast strong { font-family: var(--ff-serif); font-size: 11pt; color: #203b30; font-weight: 700; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      body.ff-public main.col-main .col-article h1 { font-size: 18.5pt; line-height: 1.32; font-weight: 700; color: #1a1a17; }
+      body.ff-public main.col-main .col-article h2 { font-size: 13pt; font-weight: 700; margin-bottom: 8pt; padding-top: 8pt; break-inside: avoid; break-after: avoid; page-break-inside: avoid; page-break-after: avoid; }
+      body.ff-public main.col-main .col-article h2::before { margin-bottom: 6pt; }
+      .col-article h3 { font-size: 10.5pt; break-inside: avoid; break-after: avoid; }
+      .col-section { margin-top: 16pt; }
+      .col-tldr, .col-warn, .col-card, .col-faq-item, .col-cta, .col-checklist li, .col-refs li, .col-related, tr { break-inside: avoid; page-break-inside: avoid; }
+      .col-table-wrap { overflow: visible; border: 0; background: transparent; }
+      .col-table { font-size: 8.5pt; border: .75pt solid #d8d2c4; background: #faf8f3; }
+      .col-table th, .col-table td { padding: 5pt 6pt; }
+      .col-grid-3 { grid-template-columns: repeat(3, 1fr); gap: 8pt; }
+      .col-grid-2 { grid-template-columns: repeat(2, 1fr); gap: 8pt; }
+      .col-article a { text-decoration: none; color: #203b30; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "민간위탁 사업비 결산서 검사 의무와 지자체 조례 기준 — 회계감사 vs 검사, 선임·기한 체크리스트",
+  "description": "지방자치법 제117조에 따른 민간위탁 사무의 결산서 검사·회계감사 의무는 지자체 조례마다 금액 문턱, 수행 자격, 선임 주체, 제출 기한이 다릅니다. 서울시·경기도 현행 조례와 대법원 2022추5125 판결, 수탁기관 사전 점검표를 정리했습니다.",
+  "inLanguage": "ko-KR",
+  "datePublished": "2026-12-19",
+  "dateModified": "2026-12-19",
+  "articleSection": "회계감사",
+  "keywords": [
+    "민간위탁 결산서 검사",
+    "민간위탁 회계감사",
+    "민간위탁 조례",
+    "지방자치법 제117조",
+    "수탁기관 결산서 제출기한",
+    "대법원 2022추5125"
+  ],
+  "image": "https://finance-fixer.net/og-image.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/"
+  },
+  "author": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://finance-fixer.net/favicon.png"
+    }
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "우리 시설은 연간 민간위탁 사업비가 8억 원인데, 무조건 외부 회계감사를 받아야 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "관할 지자체의 민간위탁 조례와 위탁협약서를 확인해야 합니다. 경기도처럼 시행규칙에서 연간 사업비 10억 원 이상으로 정한 지자체는 대상이 아니지만, 5억 원 이상이나 금액 제한 없이 전 수탁사무를 대상으로 규정한 지자체도 많습니다. 또한 민간위탁 조례 대상이 아니더라도 개별 국고보조금이 1억 원 이상이면 보조금법상 정산보고서 검증 의무가 별도로 발생합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "민간위탁 결산서 감사·검사 비용은 위탁사업비 예산에서 집행할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "대부분의 지자체 정산지침은 조례나 협약에 따라 수탁기관이 부담하도록 정한 외부 회계감사·결산서 검사 수수료를 위탁사업비 내 '회계감사비(수수료)' 예산 항목으로 편성·집행하도록 허용합니다. 다만 지자체가 직접 예산으로 통합 발주·지정하는 경우에는 수탁기관이 중복 계상하지 않도록 위탁협약서와 예산 편성 지침을 사전 확인해야 합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "보조금법 제27조의2에 따라 외부회계감사를 받는데, 지자체 민간위탁 회계감사도 따로 받아야 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "관할 지자체 조례·시행규칙의 갈음(대체) 조항 유무에 따라 다릅니다. 예를 들어 경기도 민간위탁 조례 시행규칙 제5조 단서는 다른 법령에 따라 회계전문가의 회계감사를 받고 그 결과에 해당 위탁사무 감사의견이 포함된 경우 대체를 인정합니다. 갈음 규정이 있고 제출 기한(통상 3월 말) 안에 감사보고서를 제출할 수 있다면, 소관부서와 협의해 중복 감사를 줄일 수 있습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "민간위탁 회계감사 결과는 향후 재계약이나 성과평가에 영향을 미치나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 서울특별시 행정사무의 민간위탁에 관한 조례 제12조 제2항 등 다수 지자체 조례는 기존 수탁기관과의 재계약 적정 여부를 판단할 때 지도·점검 시정요구 결과, 종합성과평가 결과와 함께 회계감사를 포함한 각종 감사 결과를 반드시 반영하도록 규정하고 있습니다. 결산 단계에서 증빙·구분회계·승인 절차를 적시에 점검하는 것이 재계약 리스크 관리의 핵심입니다."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "재무해결사",
+      "item": "https://finance-fixer.net/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "인사이트 칼럼",
+      "item": "https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/"
+    }
+  ]
+}
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/mingan-wuitak-settlement-audit/ · 2026년 12월 19일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>민간위탁 결산서 검사·회계감사</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">공공·정산 실무 · 민간위탁</span>
+        <h1>민간위탁 사업비 결산서 검사 의무와 지자체 조례 기준 — 회계감사 vs 검사, 선임·기한 체크리스트</h1>
+        <p class="col-deck">복지관·가족센터·문화·환경 시설 등 지자체 사무를 수탁 운영하는 기관은 매년 사업비 결산서 검사 또는 외부 회계감사를 제출해야 합니다. 전국 통일 법률이 아니라 지자체별 조례가 기준을 정하므로, 서울·경기 등 현행 조례 구조와 실무 쟁점을 정확히 짚어드립니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-19">2026년 12월 19일</time> 현행 법령 기준</span>
+          <span>근거: 지방자치법 §117 · 서울시 민간위탁조례 §15(2026.10.1) · 경기도 민간위탁조례 §21(2025.1.1)</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p><strong>「지방자치법」 제117조 제3항</strong>에 근거한 민간위탁 사무의 결산 검증 의무는 전국 단일 법률이 아니라 <strong>각 지방자치단체의 민간위탁 조례·시행규칙</strong>이 정합니다. 지자체마다 <strong>① 금액 문턱(전 사업 / 5억 원 / 10억 원 등) ② 수행 형태 및 자격(외부 회계감사 vs 사업비 결산서 검사) ③ 선임 주체(지자체 지정 vs 수탁기관 직접 선임) ④ 제출 기한(보통 종료 후 2~3개월) ⑤ 타 법령 감사 갈음 여부</strong>가 다르므로, 매년 위탁협약서와 관할 지자체 현행 조례 원문을 먼저 확인해야 합니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-legal">민간위탁 결산 검증의 법적 근거와 &#x27;조례별 편차&#x27; 구조</a></li>
+          <li><a href="#sec-compare">대표 지자체 현행 조례 비교 (서울특별시 · 경기도 · 기초지자체 유형)</a></li>
+          <li><a href="#sec-case">대법원 2022추5125 판결 이후 &#x27;회계감사&#x27;와 &#x27;결산서 검사&#x27;의 구분</a></li>
+          <li><a href="#sec-pitfalls">수탁기관이 결산 현장에서 자주 놓치는 3대 함정</a></li>
+          <li><a href="#sec-docs">결산서 검사·감사 전 수탁기관이 준비할 서류 4종</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-legal">
+        <h2>1. 민간위탁 결산 검증의 법적 근거와 '조례별 편차' 구조</h2>
+        <p>지방자치단체가 복지시설, 청소년·가족센터, 문화·체육시설, 환경기초시설, 공공주차장 등의 운영을 민간 법인·단체에 맡기는 근거는 <strong>「지방자치법」 제117조 제3항</strong>입니다. 그런데 「보조금 관리에 관한 법률」(국고 1억 원 검증·10억 원 감사)이나 「지방자치단체 보조금 관리에 관한 법률」(지방 3억 원 검증·10억 원 감사)과 달리, <strong>민간위탁 사업비의 결산서 검사 또는 외부 회계감사 기준을 전국 공통으로 정하는 단일 법률은 아직 없습니다.</strong></p>
+        <p>그 결과 같은 사회복지법인이 인접한 두 시·군에서 동일한 유형의 복지관을 수탁 운영하더라도, 관할 지자체 조례에 따라 감사 대상 금액 기준, 제출 마감일, 감사인 선임 주체, 다른 법령 감사로의 대체(갈음) 가능 여부가 전혀 다르게 적용됩니다.</p>
+
+        <div class="col-grid-3">
+          <div class="col-card">
+            <div class="col-card-step">CHECK 01 · 대상 금액</div>
+            <div class="col-card-num">전 사업 / 5억 / 10억</div>
+            <h3>조례·시행규칙별 상이</h3>
+            <p>연간 위탁사업비 10억 원 이상으로 정한 지자체가 가장 많으나, 5억 원 이상 또는 금액 제한 없이 전 수탁사무 대상으로 규정한 곳도 있습니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">CHECK 02 · 선임 주체</div>
+            <div class="col-card-num">지자체 지정 vs 직접선임</div>
+            <h3>발주·선임 방식 확인</h3>
+            <p>지자체가 일괄 용역 발주해 감사인을 지정하는 방식, 수탁기관이 직접 적격 감사인을 선임·계약하는 방식, 지방회계사회 추천 방식 등으로 나뉩니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">CHECK 03 · 제출 기한</div>
+            <div class="col-card-num">종료 후 2~3개월</div>
+            <h3>12월 결산 기준 2~3월 말</h3>
+            <p>대다수 지자체는 사업연도 종료 후 3개월 이내(3월 31일) 제출을 요구하지만, 일부 시·군은 2개월 이내(2월 말) 마감으로 정해 선임 착수가 빨라야 합니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-compare">
+        <h2>2. 대표 지자체 현행 조례 비교 (서울특별시 · 경기도 · 기초지자체 유형)</h2>
+        <p>2026년 12월 19일 기준 현행 자치법규 원문을 기준으로 광역·기초 지자체 민간위탁 조례의 핵심 차이를 정리했습니다.</p>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>구분</th>
+                <th>현행 근거 조문</th>
+                <th>검증 형태 · 수행 자격</th>
+                <th>금액 기준 · 제출 기한</th>
+                <th>선임 방식 · 갈음 여부</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>서울특별시</strong><small>시행 2026-10-01</small></td>
+                <td>서울특별시 행정사무의 민간위탁에 관한 조례 §15⑦⑧<small>2025.3.27 개정 반영</small></td>
+                <td>외부의 감사인에 의한 <strong>회계감사</strong><br>(회계법인 또는 공인회계사)</td>
+                <td>매 사업연도 사업별 결산서 작성<br>종료 후 <strong>3개월 이내</strong> 제출</td>
+                <td>시장이 사전에 독립된 외부 감사인 지정 (통합·사전지정 구조). 재계약 시 감사 결과 반영(§12②)</td>
+              </tr>
+              <tr>
+                <td><strong>경기도</strong><small>시행 2025-01-01</small></td>
+                <td>경기도 사무의 민간위탁 조례 §21①~③ · 시행규칙 §5</td>
+                <td>도지사가 지정한 회계전문가의 <strong>회계감사</strong></td>
+                <td>연간 사업비 <strong>10억 원 이상</strong> 위탁사무<br>정산보고서 완료 후 <strong>3개월 이내</strong></td>
+                <td>타 법령·조례에 따라 회계감사를 받고 해당 위탁사무 감사의견 포함 시 <strong>대체(갈음) 가능</strong>(규칙 §5 단서)</td>
+              </tr>
+              <tr>
+                <td><strong>기초지자체 (시·군·구)</strong><small>지자체별 개별 개정</small></td>
+                <td>각 시·군·구 민간위탁 조례·시행규칙 및 위탁협약서</td>
+                <td><span class="col-badge col-badge-green">유형 A</span> 회계법인·공인회계사(감사반 포함) 회계감사<br><span class="col-badge col-badge-brass">유형 B</span> 사업비 결산서 검사(조례에 따라 세무사 포함)</td>
+                <td>전 사업 / 3억·5억·10억 원 이상 등 다양<br>종료 후 <strong>2개월 또는 3개월 이내</strong></td>
+                <td>수탁기관 직접 선임형 / 소관부서 지정형 / 지자체 일괄발주형 혼재. 갈음 조항 유무 반드시 개별 확인</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 위 표는 2026년 12월 19일 법제처 국가법령정보센터 자치법규 원문 기준이며, 개별 수탁사무는 해당 지자체의 최신 개정 조례 및 위탁협약서 조항을 최우선으로 확인해야 합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-case">
+        <h2>3. 대법원 2022추5125 판결 이후 '회계감사'와 '결산서 검사'의 구분</h2>
+        <p>민간위탁 실무에서 가장 자주 문의가 들어오는 쟁점은 <strong>"조례에 '회계감사'라고 되어 있는지, '사업비 결산서 검사'라고 되어 있는지"</strong>의 차이입니다.</p>
+        <p><strong>대법원 2024.10.25 선고 2022추5125 판결</strong>은 지자체 조례가 '회계감사' 대신 간이한 <strong>'사업비 결산서 검사'</strong>를 도입하면서 검사인에 공인회계사·회계법인 외에 세무사·세무법인을 포함시킨 사안에서, 해당 조례의 '사업비 결산서 검사'는 「공인회계사법」상 고유직무인 '회계에 관한 감사·증명'과 구별되므로 공인회계사법에 위반되지 않는다고 판시했습니다. 판결은 동시에 지자체가 사무의 규모와 성격에 따라 엄격한 <strong>회계감사</strong>를 받게 할지, 간이한 <strong>결산서 검사</strong>를 받게 할지 선택할 수 있다는 취지를 밝혔습니다.</p>
+        <p>이후 <strong>서울특별시는 2025년 3월 27일 조례를 다시 개정</strong>해 제15조 제7·8항을 '회계법인 또는 공인회계사 자격을 갖춘 독립된 외부의 감사인에 의한 회계감사'로 정비했고, 전국 기초지자체들은 각 지역 의회 판단에 따라 <strong>① 회계감사(회계법인·공인회계사·감사반 전용)</strong>를 유지하는 곳과 <strong>② 사업비 결산서 검사(공인회계사·세무사 병행)</strong>를 택한 곳으로 양분되어 있습니다.</p>
+        <p>따라서 수탁기관 실무자는 계약 전 다음 두 가지를 확인해야 합니다. 첫째, <strong>관할 지자체 조례가 '회계감사'(외감법 감사인 요건 포함)를 요구하는지 '결산서 검사'를 요구하는지</strong> 확인해야 합니다. 둘째, 해당 위탁시설이 <strong>국고보조금 1억 원 이상 정산검증(보조금법 §27)이나 10억 원 이상 특정사업자 회계감사(보조금법 §27의2)를 동시에 적용받는 경우</strong>에는 보조금법상 적격 감사인(회계법인 또는 공인회계사 감사반)의 검증·감사보고서가 필수이므로, 두 의무를 통합 검토해 중복 비용과 제출 기한 충돌을 방지하는 것이 유리합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-pitfalls">
+        <h2>4. 수탁기관이 결산 현장에서 자주 놓치는 3대 함정</h2>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 1. 국고보조금 감사(4월 말)와 민간위탁 감사(3월 말)의 기한 충돌</p>
+          <p>복지관·사회복지시설처럼 지자체 민간위탁 운영비와 국고보조금을 함께 집행하는 기관은 <strong>보조금법 §27의2(종료 후 4개월 이내 = 4월 30일)</strong>와 <strong>지자체 민간위탁 조례(종료 후 3개월 이내 = 3월 31일)</strong>를 동시에 적용받곤 합니다. 관할 조례에 갈음 규정이 있고 감사보고서에 위탁사무 의견이 포함된다면 일정을 <strong>3월 말로 앞당겨 보고서 1부로 겸용 처리할 수 있는지</strong> 소관부서와 사전 협의하는 것이 핵심입니다.</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 2. 위탁사업 회계와 법인 고유사업 회계의 혼용</p>
+          <p>다수 시설을 운영하는 수탁법인이 위탁사업비 전용 계좌와 법인 본부 계좌를 명확히 분리하지 않거나, 법인 전입금·이용자 사용료·후원금의 회계 구분 및 배부 기준을 증빙 없이 처리하면 결산검사에서 지적 사항이 됩니다. 경기도 조례 §17③④처럼 <strong>자금집행계획·예산 항목 간 변경은 사전 승인이 원칙</strong>이며, 무단 전용 집행분은 반납 대상이 될 수 있습니다.</p>
+        </div>
+
+        <div class="col-warn">
+          <p class="col-warn-title">함정 3. 집행잔액·발생이자 및 이월금 산정 누락</p>
+          <p>민간위탁 사업비는 원칙적으로 연도 말 집행잔액과 예금 이자를 지자체에 반납해야 합니다. 퇴직급여충당금·미지급 인건비·선급비용의 발생주의 반영 방식과 지자체 정산지침(현금주의 기준) 사이의 차이를 대사표로 설명하지 못하면 반납액 산정에서 분쟁이 생기기 쉽습니다.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-docs">
+        <h2>5. 결산서 검사·감사 전 수탁기관이 준비할 서류 4종</h2>
+        <p>감사인 선임·상담을 진행하기 전 아래 4가지 기초 서류를 미리 정리해 두면, 관할 조례 기준 판정과 중복 감사 방지 설계를 빠르게 마칠 수 있습니다.</p>
+        <ul class="col-checklist">
+          <li><strong>민간위탁 협약서 및 관할 지자체 최신 조례·정산지침</strong> — 위탁기간, 연간 사업비 규모, 결산서 제출 기한, 외부감사·결산서 검사 조항 및 갈음 규정 확인</li>
+          <li><strong>당해 연도 예산서(최종 추경 포함) 및 변경승인 공문</strong> — 당초 예산 대비 항목 변경 승인 이력, 인건비·운영비·사업비 비목별 한도 대조</li>
+          <li><strong>사업별 결산서, 총계정원장 및 전용 통장 거래내역(이자 내역 포함)</strong> — 위탁사업비·자부담·사용료·후원금 구분 회계 여부 및 연도 말 잔액증명서 확인</li>
+          <li><strong>타 법령 보조금 교부결정통지서 목록</strong> — 국고 1억 원↑ 정산검증 또는 10억 원↑ 특정사업자 회계감사 중복 해당 여부 및 일정 통합 가능성 검토</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 우리 시설은 연간 민간위탁 사업비가 8억 원인데, 무조건 외부 회계감사를 받아야 하나요?</h3>
+            <p>관할 지자체의 민간위탁 조례와 위탁협약서를 확인해야 합니다. 경기도처럼 시행규칙에서 연간 사업비 10억 원 이상으로 정한 지자체는 대상이 아니지만, 5억 원 이상이나 금액 제한 없이 전 수탁사무를 대상으로 규정한 지자체도 많습니다. 또한 민간위탁 조례 대상이 아니더라도 개별 국고보조금이 1억 원 이상이면 보조금법상 정산보고서 검증 의무가 별도로 발생합니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 민간위탁 결산서 감사·검사 비용은 위탁사업비 예산에서 집행할 수 있나요?</h3>
+            <p>대부분의 지자체 정산지침은 조례나 협약에 따라 수탁기관이 부담하도록 정한 외부 회계감사·결산서 검사 수수료를 위탁사업비 내 &#x27;회계감사비(수수료)&#x27; 예산 항목으로 편성·집행하도록 허용합니다. 다만 지자체가 직접 예산으로 통합 발주·지정하는 경우에는 수탁기관이 중복 계상하지 않도록 위탁협약서와 예산 편성 지침을 사전 확인해야 합니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 보조금법 제27조의2에 따라 외부회계감사를 받는데, 지자체 민간위탁 회계감사도 따로 받아야 하나요?</h3>
+            <p>관할 지자체 조례·시행규칙의 갈음(대체) 조항 유무에 따라 다릅니다. 예를 들어 경기도 민간위탁 조례 시행규칙 제5조 단서는 다른 법령에 따라 회계전문가의 회계감사를 받고 그 결과에 해당 위탁사무 감사의견이 포함된 경우 대체를 인정합니다. 갈음 규정이 있고 제출 기한(통상 3월 말) 안에 감사보고서를 제출할 수 있다면, 소관부서와 협의해 중복 감사를 줄일 수 있습니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 민간위탁 회계감사 결과는 향후 재계약이나 성과평가에 영향을 미치나요?</h3>
+            <p>네. 서울특별시 행정사무의 민간위탁에 관한 조례 제12조 제2항 등 다수 지자체 조례는 기존 수탁기관과의 재계약 적정 여부를 판단할 때 지도·점검 시정요구 결과, 종합성과평가 결과와 함께 회계감사를 포함한 각종 감사 결과를 반드시 반영하도록 규정하고 있습니다. 결산 단계에서 증빙·구분회계·승인 절차를 적시에 점검하는 것이 재계약 리스크 관리의 핵심입니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 (2026년 12월 19일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「지방자치법」 제117조 제3항 <span>시행 2026-10-15 현행 · 민간위탁 근거</span></li>
+          <li>「서울특별시 행정사무의 민간위탁에 관한 조례」 제12조, 제15조 제7·8항 <span>시행 2026-10-01 현행 (2025-03-27 개정)</span></li>
+          <li>「경기도 사무의 민간위탁 조례」 제17조, 제21조 및 시행규칙 제5조 <span>시행 2025-01-01 현행</span></li>
+          <li>대법원 2024.10.25 선고 2022추5125 판결 <span>조례안재의결무효확인 · 결산서 검사와 회계감사 구분</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 읽으면 도움이 되는 글</p>
+          <ul>
+            <li><a href="/columns/national-subsidy-verification-thresholds/">국고·지방보조금 1억 정산검증·10억 회계감사 기준과 불인정 빈발 항목 정리</a></li>
+            <li><a href="/columns/grant-settlement/">보조금 정산 검증 현장 기록 — 실무에서 반복되는 쟁점들</a></li>
+            <li><a href="/columns/jiphap-building-audit/">지식산업센터·오피스텔·상가 집합건물 법정 회계감사 기준·기한·과태료 정리</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>우리 수탁시설의 조례 기준·결산감사 일정이 헷갈리시나요?</h2>
+        <p>관할 지자체와 연간 위탁사업비, 국고·지방보조금 병행 여부를 알려주시면 조례상 의무 여부와 일정 통합 방안, 필요 서류를 공인회계사가 검토해 안내드립니다.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0">결산감사·검증 상담 신청하기 →</a>
+          <a class="col-cta-btn-sec" href="/audit-check/?track=local_entity&amp;utm_source=column">지방공공·출자출연 의무 자가진단기</a>
+          <div class="col-cta-links">
+            <a href="/audit-check/?track=subsidy&amp;utm_source=column">보조금 정산검증 자가진단기</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+            <span>·</span>
+            <a href="/contact/">문의 페이지</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 및 독립성 고지:</strong> 이 글은 2026년 12월 19일 현행 법령 및 대표 지자체 자치법규 원문을 기준으로 작성한 일반 안내 자료이며, 관할 지자체의 개별 조례 개정·시행규칙·위탁협약서 내용에 따라 적용 결과가 달라질 수 있습니다. 법정 회계감사 및 정산검증은 유월공인회계사감사반(제550호) 등 적격 감사인이 공인회계사법 제21조의 독립성을 유지하여 수행해야 하며, 본 게시물은 개별 법률·회계 자문을 대체하지 않습니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>
