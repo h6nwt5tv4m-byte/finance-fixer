@@ -546,6 +546,22 @@ select:focus-visible {
   font-size: 0.9rem;
 }
 
+/* 유형만으로 확정되는 별도 안내 (오류 판정과 분리) */
+.form-type-notices {
+  padding: 0.75rem 1rem;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--brass);
+  border-radius: 2px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.form-type-notices p + p {
+  margin-top: 0.35rem;
+}
+
 /* 버튼 */
 .form-actions {
   display: flex;
@@ -639,6 +655,11 @@ select:focus-visible {
   border-top-color: var(--green);
 }
 
+/* 입력 부족 — 판정 불가: 의무 있음/없음 어느 쪽 색도 쓰지 않는다 */
+.result-section[data-verdict="insufficient"] {
+  border-top-color: var(--ink-faint);
+}
+
 .verdict-top {
   display: flex;
   flex-wrap: wrap;
@@ -678,6 +699,11 @@ select:focus-visible {
   color: var(--green);
 }
 
+.verdict-badge.tone-insufficient {
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+}
+
 .verdict-date {
   font-size: 0.8125rem;
   color: var(--ink-faint);
@@ -699,6 +725,106 @@ select:focus-visible {
   margin-top: 0.65rem;
   color: var(--ink-soft);
   font-size: 0.95rem;
+}
+
+.verdict-missing {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--paper-deep);
+  border-left: 3px solid var(--ink-faint);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* 의무·확인 항목 목록 */
+.duties-list {
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.duty-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.7rem 0.85rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.duty-item .duty-title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.duty-item .duty-cite {
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+.duty-item .duty-req {
+  font-size: 0.82rem;
+  color: var(--warm);
+}
+
+.status-tag.st-item-confirmed {
+  background: var(--warm-soft);
+  border-color: var(--warm);
+  color: var(--warm);
+}
+
+.status-tag.st-item-conditional,
+.status-tag.st-item-approaching {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+  color: var(--brass-dark);
+}
+
+.status-tag.st-item-undetermined {
+  background: var(--paper-deep);
+  border-color: var(--border-strong);
+  border-style: dashed;
+  color: var(--ink-soft);
+}
+
+.status-tag.st-item-not_applicable,
+.status-tag.st-item-excluded {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* 이 진단이 확정하지 않은 것 (제한 블록) */
+.limits-block ul {
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 1.05rem;
+  background: var(--brass-soft);
+  border: 1px solid var(--brass);
+  border-left: 3px solid var(--brass-dark);
+  border-radius: 2px;
+  font-size: 0.86rem;
+  line-height: 1.58;
+  color: var(--ink);
+}
+
+.limits-block li {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-left: 0.85rem;
+}
+
+.limits-block li::before {
+  content: "·";
+  position: absolute;
+  left: 0;
+  color: var(--brass-dark);
+  font-weight: 700;
 }
 
 /* 결과 액션 툴바 */
@@ -799,6 +925,10 @@ select:focus-visible {
   color: var(--brass-dark);
 }
 
+.status-tag.st-missing {
+  border-style: dashed;
+}
+
 .status-tag.st-unmet,
 .status-tag.st-excluded {
   background: var(--green-soft);
@@ -806,14 +936,23 @@ select:focus-visible {
   color: var(--green);
 }
 
-/* 법령·기한·제재 3열 정보 카드 */
+/* 법령·기한·제재 정보 카드 */
 .info-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.9rem;
 }
 
+.info-grid.info-grid-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.statutes-card {
+  margin-top: 0.9rem;
+}
+
 .info-card {
+  min-width: 0;
   padding: 1rem;
   background: var(--paper);
   border: 1px solid var(--border);
@@ -841,6 +980,8 @@ select:focus-visible {
 
 .info-card li {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding-left: 0.85rem;
 }
 
@@ -878,6 +1019,11 @@ select:focus-visible {
   color: var(--ink-soft);
 }
 
+.notes-box li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* 실행 체크리스트 */
 .checklist {
   list-style: none;
@@ -891,6 +1037,8 @@ select:focus-visible {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr);
   gap: 0.6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.7rem 0.85rem;
   background: #ffffff;
   border: 1px solid var(--border);
@@ -953,7 +1101,8 @@ select:focus-visible {
 
 /* 반응형: 태블릿 (768px) */
 @media (max-width: 860px) {
-  .info-grid {
+  .info-grid,
+  .info-grid.info-grid-two {
     grid-template-columns: 1fr;
   }
 }
@@ -1076,7 +1225,7 @@ select:focus-visible {
     padding: 0;
   }
 
-  .print-header {
+  .print-header:not([hidden]) {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
@@ -1098,7 +1247,7 @@ select:focus-visible {
     text-align: right;
   }
 
-  .result-section {
+  .result-section:not([hidden]) {
     display: block !important;
     margin-top: 0;
     padding: 8pt 10pt;
@@ -1167,6 +1316,10 @@ select:focus-visible {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6pt;
     break-inside: avoid;
+  }
+
+  .info-grid.info-grid-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .info-card {

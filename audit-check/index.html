@@ -39,13 +39,13 @@
   </header>
 
   <main class="wrap" id="main-content">
-    <div class="print-header" aria-hidden="true">
+    <div class="print-header" id="print-header" aria-hidden="true" hidden>
       <div>
         <h1>회계감사·정산검증 의무 자가진단 결과서</h1>
       </div>
       <div class="print-meta">
         <div>재무해결사 · 유월공인회계사감사반(제550호)</div>
-        <div id="print-date">기준일 2026-12-18</div>
+        <div id="print-date"></div>
       </div>
     </div>
 
@@ -56,7 +56,7 @@
       </div>
       <h1>우리 기관·법인, 올해 회계감사·정산검증 의무 대상인가요?</h1>
       <p class="page-lede">
-        해당 분야를 선택하고 직전·당기 핵심 수치를 입력하면 현행 법령 기준에 따라 의무 확정·조건부 의무·임박 사전점검 여부를 즉시 판정합니다. 입력값은 서버에 저장하지 않고 브라우저 안에서만 계산합니다.
+        해당 분야를 선택하고 직전·당기 핵심 수치를 입력하면 현행 법령 기준에 따라 의무 확정·조건부 의무·임박 사전점검 여부를 즉시 판정합니다. 판정에 필요한 칸이 비어 있으면 "입력 부족 — 판정 불가"로 표시하니, 해당 금액이 없으면 0을 입력하세요. 입력값은 서버에 저장하지 않고 브라우저 안에서만 계산합니다.
       </p>
       <div class="head-meta">
         <span>법령 기준일: 2026-12-18</span>
@@ -85,6 +85,7 @@
       <form class="diag-form" id="diag-form" novalidate>
         <div id="form-fields"></div>
         <div class="form-error" id="form-error" role="alert" hidden></div>
+        <div class="form-type-notices" id="form-type-notices" role="status" hidden></div>
         <div class="form-actions">
           <button type="submit" class="btn-primary" id="btn-evaluate">의무 판정하기</button>
           <button type="button" class="btn-secondary" id="btn-reset">입력 초기화</button>
@@ -93,12 +94,15 @@
     </section>
 
     <section class="result-section" id="result-section" aria-live="polite" hidden>
-      <div class="verdict-top">
-        <span class="verdict-badge" id="res-badge"></span>
-        <span class="verdict-date" id="res-meta"></span>
+      <div class="verdict-block" data-block="verdict">
+        <div class="verdict-top">
+          <span class="verdict-badge" id="res-badge"></span>
+          <span class="verdict-date" id="res-meta"></span>
+        </div>
+        <h2 class="verdict-headline" id="res-headline"></h2>
+        <p class="verdict-summary" id="res-summary"></p>
+        <div class="verdict-missing" id="res-missing" hidden></div>
       </div>
-      <h2 class="verdict-headline" id="res-headline"></h2>
-      <p class="verdict-summary" id="res-summary"></p>
 
       <div class="result-actions">
         <button type="button" class="btn-secondary" id="btn-copy">진단 결과 요약 복사</button>
@@ -107,7 +111,12 @@
         <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
       </div>
 
-      <div class="result-block">
+      <div class="result-block" id="res-duties-block" data-block="duties">
+        <h3>의무·확인 항목</h3>
+        <ul class="duties-list" id="res-duties"></ul>
+      </div>
+
+      <div class="result-block" data-block="criteria">
         <h3>기준별 충족 여부 대조</h3>
         <div class="table-wrap">
           <table class="criteria-table">
@@ -124,43 +133,45 @@
         </div>
       </div>
 
-      <div class="result-block">
-        <h3>적용 법령 · 마감 기한 · 미이행 제재</h3>
-        <div class="info-grid">
-          <article class="info-card">
-            <h4>적용 법령 조문</h4>
-            <ul id="res-statutes"></ul>
-          </article>
-          <article class="info-card">
+      <div class="result-block limits-block" id="res-limits-block" data-block="limits" hidden>
+        <h3>이 진단이 확정하지 않은 것</h3>
+        <ul id="res-limits"></ul>
+      </div>
+
+      <div class="result-block" id="res-schedule-block">
+        <h3>주요 마감 기한 · 미이행 제재</h3>
+        <div class="info-grid info-grid-two">
+          <article class="info-card" id="res-deadlines-card" data-block="deadlines">
             <h4>주요 마감 기한</h4>
             <ul id="res-deadlines"></ul>
           </article>
-          <article class="info-card">
+          <article class="info-card" id="res-sanctions-card" data-block="sanctions">
             <h4>미이행 제재·리스크</h4>
             <ul id="res-sanctions"></ul>
           </article>
         </div>
+      </div>
+
+      <div class="result-block" id="res-checklist-block" data-block="checklist">
+        <h3>다음 실행 체크리스트</h3>
+        <ol class="checklist" id="res-checklist"></ol>
+      </div>
+
+      <div class="result-block" id="res-notes-block" data-block="notes">
+        <h3>참고 · 적용 법령</h3>
         <div class="notes-box" id="res-notes-box" hidden>
           <h4>실무 유의사항 및 특례 확인</h4>
           <ul id="res-notes"></ul>
         </div>
-      </div>
-
-      <div class="result-block">
-        <h3>다음 실행 체크리스트</h3>
-        <ol class="checklist" id="res-checklist"></ol>
+        <article class="info-card statutes-card" id="res-statutes-card">
+          <h4>적용 법령 조문</h4>
+          <ul id="res-statutes"></ul>
+        </article>
       </div>
     </section>
 
-    <aside class="disclaimer-box" aria-label="법령 기준 및 독립성 고지">
-      <p>
-        <strong>기준일 및 참고용 고지 (기준일 2026-12-18):</strong>
-        본 자가진단기는 국가법령정보센터 현행 법령의 대표 수치 기준을 반영한 참고용 도구이며, 법률·회계 자문을 대체하지 않습니다. 최종 법정 의무 여부는 정관, 확정 재무제표, 결산일 인사명부, 교부결정통지서, 지자체 조례 및 주무관청 지침 원문을 반드시 확인하시기 바랍니다.
-      </p>
-      <p>
-        <strong>수행 주체 및 독립성 고지:</strong>
-        법정 회계감사 및 보조금 정산검증 업무는 <strong>유월공인회계사감사반(제550호)</strong>이 독립된 감사인으로 수행합니다. 외부감사법 제6조제6항 및 공인회계사법 제21조제2항에 따라 감사업무 고객에게는 기장 대행, 재무제표 작성·회계처리 자문, 재무정보체제(IT·ERP) 구축·운영 용역을 일절 제공하지 않습니다.
-      </p>
+    <aside class="disclaimer-box" data-block="disclaimer" aria-label="법령 기준 및 독립성 고지">
+      <p id="res-disclaimer" data-line>기준일 2026-12-18. 본 자가진단은 현행 법령의 대표 수치 기준을 반영한 참고용 도구이며, 최종 법정 의무 판정은 정관·재무제표·교부결정통지서·지자체 조례 등 원문 확인이 필요합니다. 법정 회계감사·정산검증은 유월공인회계사감사반(제550호)이 수행하며, 감사업무 고객에게는 외부감사법 제6조제6항 및 공인회계사법 제21조제2항에 따라 기장·재무제표 작성·회계자문·재무정보체제 구축을 제공하지 않습니다. 다만 외부감사법 제9조제1항에 따라 회계법인만 감사할 수 있는 회사(주권상장법인·대형비상장주식회사·금융회사)와 같은 법 제11조에 따라 감사인(회계법인)을 지정받은 회사의 외부감사는 감사반이 수행할 수 없습니다.</p>
     </aside>
   </main>
 

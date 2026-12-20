@@ -13,6 +13,7 @@ export const VERDICT = Object.freeze({
   CONDITIONAL: "conditional",
   APPROACHING: "approaching",
   NOT_REQUIRED: "not_required",
+  INSUFFICIENT: "insufficient",
   INVALID: "invalid",
 });
 
@@ -37,6 +38,11 @@ export const VERDICT_META = Object.freeze({
     shortLabel: "해당 없음",
     tone: "not_required",
   },
+  [VERDICT.INSUFFICIENT]: {
+    label: "입력 부족 — 판정 불가",
+    shortLabel: "판정 불가",
+    tone: "insufficient",
+  },
   [VERDICT.INVALID]: {
     label: "입력 확인 필요",
     shortLabel: "입력 오류",
@@ -46,7 +52,8 @@ export const VERDICT_META = Object.freeze({
 
 export const DISCLAIMER_TEXT =
   `기준일 ${AS_OF_DATE}. 본 자가진단은 현행 법령의 대표 수치 기준을 반영한 참고용 도구이며, 최종 법정 의무 판정은 정관·재무제표·교부결정통지서·지자체 조례 등 원문 확인이 필요합니다. ` +
-  `법정 회계감사·정산검증은 유월공인회계사감사반(제550호)이 수행하며, 감사업무 고객에게는 외부감사법 제6조제6항 및 공인회계사법 제21조제2항에 따라 기장·재무제표 작성·회계자문·재무정보체제 구축을 제공하지 않습니다.`;
+  `법정 회계감사·정산검증은 유월공인회계사감사반(제550호)이 수행하며, 감사업무 고객에게는 외부감사법 제6조제6항 및 공인회계사법 제21조제2항에 따라 기장·재무제표 작성·회계자문·재무정보체제 구축을 제공하지 않습니다. ` +
+  `다만 외부감사법 제9조제1항에 따라 회계법인만 감사할 수 있는 회사(주권상장법인·대형비상장주식회사·금융회사)와 같은 법 제11조에 따라 감사인(회계법인)을 지정받은 회사의 외부감사는 감사반이 수행할 수 없습니다.`;
 
 export const TRACKS = Object.freeze([
   {
@@ -192,7 +199,7 @@ export const TRACKS = Object.freeze([
         values: {
           entityType: "welfare",
           prevAssetsBook: 35,
-          prevAssetsEval: "",
+          prevAssetsEval: 35,
           prevRevenue: 15,
           prevContribution: 3,
           currAssets: 36,
@@ -208,7 +215,7 @@ export const TRACKS = Object.freeze([
         values: {
           entityType: "school_univ",
           prevAssetsBook: 420,
-          prevAssetsEval: "",
+          prevAssetsEval: 420,
           prevRevenue: 180,
           prevContribution: 8,
           currAssets: 420,
@@ -234,7 +241,7 @@ export const TRACKS = Object.freeze([
         values: {
           orgType: "contributed",
           assetsBook: 45,
-          assetsEval: "",
+          assetsEval: 45,
           annualRevenue: 28,
           assets: "",
           liabilities: "",
@@ -249,7 +256,7 @@ export const TRACKS = Object.freeze([
         values: {
           orgType: "contributed",
           assetsBook: 30,
-          assetsEval: "",
+          assetsEval: 30,
           annualRevenue: 9.2,
           assets: "",
           liabilities: "",
@@ -451,14 +458,30 @@ export function parseNonNegativeNumber(
   return { ok: false, error: `${label} 형식이 올바르지 않습니다.` };
 }
 
+// 표시용 반올림이 기준값과 모순되지 않게 한다(예: 0.999억을 "1억 원"으로 적고 "1억 원 이상 미충족"이라고 하면 안 된다).
+// 정해진 자릿수로 반올림해도 값이 같으면 종전 표시 그대로, 달라지면 반올림하지 않고 입력한 자릿수 그대로 적는다.
+function fmtNumberNoRounding(v, digits) {
+  const n = Number(v);
+  const factor = 10 ** digits;
+  if (Math.round(n * factor) / factor === n) {
+    return n.toLocaleString("ko-KR", { maximumFractionDigits: digits });
+  }
+  const plain = String(n);
+  if (!/^\d+\.\d+$/.test(plain)) {
+    return n.toLocaleString("ko-KR", { maximumFractionDigits: 20 });
+  }
+  const [intPart, fracPart] = plain.split(".");
+  return `${Number(intPart).toLocaleString("ko-KR")}.${fracPart}`;
+}
+
 function fmtEok(v) {
   if (v === null || v === undefined) return "미입력";
-  return `${Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 2 })}억 원`;
+  return `${fmtNumberNoRounding(v, 2)}억 원`;
 }
 
 function fmtMan(v) {
   if (v === null || v === undefined) return "미입력";
-  return `${Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 0 })}만 원`;
+  return `${fmtNumberNoRounding(v, 0)}만 원`;
 }
 
 function fmtCount(v, unit) {
@@ -470,9 +493,63 @@ function isApproaching(val, threshold, ratio = 0.85) {
   return val !== null && val !== undefined && val >= threshold * ratio && val < threshold;
 }
 
-function invalidResult(trackId, errors) {
+/*
+ * 빈칸(미입력) 처리 — 빈칸을 0으로 보지 않는다.
+ * 각 수치를 "가능한 범위(lo~hi)"로 두고 기준값과 비교해 3값(true/false/null)으로 판정한다.
+ *  - true : 입력된 값만으로 기준 이상이 확정
+ *  - false: 입력된 값만으로 기준 미만이 확정
+ *  - null : 빈칸 때문에 확정할 수 없음(→ "입력 부족 — 판정 불가")
+ * 0을 직접 입력하면 lo=hi=0 으로 확정값이 된다.
+ */
+function rangeOf(value, lo = 0, hi = Infinity) {
+  return value === null || value === undefined
+    ? { lo, hi, known: false }
+    : { lo: value, hi: value, known: true };
+}
+
+function triGte(range, threshold) {
+  if (range.lo >= threshold) return true;
+  if (range.hi < threshold) return false;
+  return null;
+}
+
+function triOr(...xs) {
+  if (xs.some((x) => x === true)) return true;
+  if (xs.every((x) => x === false)) return false;
+  return null;
+}
+
+function triRow(tri, value, threshold, labels = {}) {
+  if (tri === true) return { status: "met", statusLabel: labels.met || "충족" };
+  if (tri === null) return { status: "missing", statusLabel: "미입력" };
+  return isApproaching(value, threshold)
+    ? { status: "approaching", statusLabel: "임박" }
+    : { status: "unmet", statusLabel: labels.unmet || "미충족" };
+}
+
+const INSUFFICIENT_HEADLINE = "입력이 부족해 의무 여부를 판정할 수 없습니다.";
+
+function insufficientSummary(missingFields, known = "") {
+  return (
+    `다음 칸을 입력하면 판정할 수 있습니다: ${missingFields.join(" · ")}. ` +
+    "빈칸은 0으로 보지 않으므로, 해당 금액·인원이 없으면 0을 입력해 주세요." +
+    (known ? ` ${known}` : "")
+  );
+}
+
+function partialInputNote(missingFields) {
+  return `미입력 칸(${missingFields.join(" · ")})은 판정에 반영하지 않았습니다. 이 칸을 입력하면 추가 의무 여부까지 확인할 수 있습니다(빈칸은 0으로 보지 않습니다).`;
+}
+
+function invalidResult(trackId, errors, typeNotices = []) {
   const track = TRACK_MAP[trackId] || TRACKS[0];
   return {
+    items: [],
+    badgeText: VERDICT_META[VERDICT.INVALID].label,
+    limits: [],
+    // 수치가 없어 판정은 못 하지만 법인 유형만으로 확정되는 안내(판정과 별도 줄로 보여준다)
+    typeNotices,
+    sentenceMeta: { deadlines: [], sanctions: [], checklist: [] },
     trackId: track.id,
     trackTitle: track.title,
     verdict: VERDICT.INVALID,
@@ -480,6 +557,7 @@ function invalidResult(trackId, errors) {
     headline: "입력값을 확인해 주세요.",
     summary: errors.join(" "),
     errors,
+    missingFields: [],
     criteria: [],
     statutes: [track.lawShort],
     deadlines: [],
@@ -489,6 +567,235 @@ function invalidResult(trackId, errors) {
     contactUrl: buildContactUrl(track.id),
     asOfDate: AS_OF_DATE,
   };
+}
+
+/*
+ * ───────── 결과 조립 공통부 (설계 메모 v2, 2026-12-20) ─────────
+ * 분야별 판정기는 verdict·기준표·missingFields 를 종전대로 내고, 여기에 더해
+ *  - items: 의무(duty)·속성(attribute)·독립 안내(info) — 개별 요건 계산 결과를 조합한 최종 결과
+ *  - 적용 조건이 달린 기한·제재·체크리스트 문장
+ * 을 낸다. finalize() 가 조건에 맞는 문장만 남기고 배지 글자를 만든다.
+ * buildResultBlocks() 가 화면·복사·인쇄가 그대로 출력할 블록(판정→의무→기준표→제한→기한→제재→체크리스트→참고→공통 고지)을 만든다.
+ */
+
+// 법정 기준값 — 입력 힌트(FIELD_HINTS)와 결과 문장이 같은 값을 쓴다(단일 출처).
+export const RULES = Object.freeze({
+  oegam: Object.freeze({
+    soloAssets: 500,
+    soloRevenue: 500,
+    multiAssets: 120,
+    multiLiabilities: 70,
+    multiRevenue: 100,
+    multiEmployees: 100,
+    llcMembers: 50,
+    largeUnlisted: 5000, // 대형비상장주식회사(외감령 §4) — 주식회사만(외감법 §2 5호)
+    largeUnlistedGroup: 1000, // 공시대상기업집단 소속·사업보고서 제출대상
+    icfGeneral: 5000, // 내부회계관리제도(외감령 §9①3호) — 유한회사 제외(같은 항 1호)
+    icfSpecial: 1000, // 공시대상기업집단·사업보고서 제출대상·금융회사
+  }),
+  subsidy: Object.freeze({ nationalVerify: 1, localVerify: 3, specificAudit: 10, procurementOverMan: 2000 }),
+  nonprofit: Object.freeze({ auditAssets: 100, auditSum: 50, auditContribution: 20, taxAssets: 5, taxSum: 3, periodicAssets: 1000 }),
+  localEntity: Object.freeze({ contributedAssets: 100, contributedRevenue: 10 }),
+  jiphap: Object.freeze({ annualUnits: 150, requestUnits: 50, amount: 3, amountUnaudited: 1 }),
+  apt: Object.freeze({ households: 300, householdsWithFacility: 150 }),
+});
+
+const kr = (n) => Number(n).toLocaleString("ko-KR");
+
+// 입력 칸 설명 — 화면(app.js)은 이 문구를 가져다 쓴다. 기준값은 RULES 에서 온다.
+export const FIELD_HINTS = Object.freeze({
+  oegam: Object.freeze({
+    assets: `재무상태표 총자산 (단독 ${RULES.oegam.soloAssets}억 / 복수 ${RULES.oegam.multiAssets}억)`,
+    liabilities: `복수 기준 ${RULES.oegam.multiLiabilities}억 원 이상`,
+    revenue: `12개월 미만 시 연환산 (단독 ${RULES.oegam.soloRevenue}억 / 복수 ${RULES.oegam.multiRevenue}억)`,
+    employees: `일용·3개월 미만·파견 근로자 제외 (기준 ${RULES.oegam.multiEmployees}명)`,
+    members: `정관 기재 사원 수 (기준 ${RULES.oegam.llcMembers}명, 유한회사 5축 중 3축)`,
+    convertedWithin5yr: "등기일로부터 5년간 주식회사 기준(4축 중 2개)을 그대로 적용합니다(외감령 §5② 단서). 회사 형태는 유한회사 그대로이므로 대형비상장주식회사·내부회계관리제도는 적용되지 않습니다.",
+    isFinancial: "공시대상기업집단 소속·사업보고서 제출대상이면서 금융회사이기도 하면 체크하세요. 금융회사의 감사인은 규모와 무관하게 회계법인만 가능합니다(외감법 §9①3호).",
+  }),
+  subsidy: Object.freeze({
+    nationalProjectAmount: `간접보조금 포함 (사업별 ${RULES.subsidy.nationalVerify}억 원 이상 → 정산보고서 검증 의무). 국고보조금이 없으면 0 입력`,
+    nationalOrgTotal: `기관 합산 ${RULES.subsidy.specificAudit}억 원 이상 → 특정사업자 회계감사 의무 (이 사업뿐이면 사업별 금액과 같은 금액, 없으면 0 입력)`,
+    localProjectAmount: `사업별 ${RULES.subsidy.localVerify}억 원 이상 → 지방보조금 정산보고서 검증 의무. 지방보조금이 없으면 0 입력`,
+    localOrgTotal: `기관 합산 ${RULES.subsidy.specificAudit}억 원 이상 → 특정지방보조사업자 회계감사 의무 (이 사업뿐이면 사업별 금액과 같은 금액, 없으면 0 입력)`,
+    singleContractAmount: `추정가격 ${kr(RULES.subsidy.procurementOverMan)}만 원 초과 여부만 확인합니다. 국고보조사업 계약이면 조달청·지자체 위탁 또는 나라장터 계약 절차가 적용될 수 있습니다(통합관리지침 §21 — 재원·적용 대상·예외 인정은 교부기관에 확인).`,
+    nationalVerificationCoverage: "지방보조금 검증이 제외되는 것은 지방보조사업 내용이 포함된 국고보조사업의 정산보고서 검증을 '이미 받은 경우'입니다(지방보조금법 §17② 단서). 아직 받기 전이면 '포함 예정'을 고르세요.",
+    otherLawAudited: "타법 감사보고서에 보조사업 감사의견을 포함해 제출하면 특정사업자 감사보고서를 갈음할 수 있습니다(§27조의2②).",
+    priorSpecificAuditSubmitted: "직전 회계연도 감사보고서를 제출한 경우 당해 연도 작성·제출 생략 가능(§27조의2① 단서).",
+  }),
+  nonprofit: Object.freeze({
+    prevAssetsBook: `외부감사 기준: 총자산 ${RULES.nonprofit.auditAssets}억 원 이상 (상증령 §43③1호)`,
+    prevAssetsEval: "보유 토지·건물을 장부가액과 상증법 평가액(기준시가·시가) 중 큰 금액으로 바꿔 계산한 총자산. 부동산이 없으면 장부상 총자산과 같은 금액 입력",
+    prevRevenue: `공익사업·수익사업 수입금액 (수입+출연 ${RULES.nonprofit.auditSum}억↑ 시 외부감사). 없으면 0 입력`,
+    prevContribution: `출연재산 단독 ${RULES.nonprofit.auditContribution}억 원 이상 시 외부감사 의무. 없으면 0 입력`,
+    currAssets: `당기 총자산 ${RULES.nonprofit.taxAssets}억↑ 또는 수입+출연 ${RULES.nonprofit.taxSum}억↑ 시 외부전문가 세무확인(2명↑). 부동산은 장부가액과 상증법 평가액 중 큰 금액으로 반영(직전 연도 수치로 대신 계산하지 않습니다)`,
+    currRevenuePlusContrib: `표준서식 결산공시 및 외부전문가 세무확인 문턱(${RULES.nonprofit.taxSum}억 원) 확인. 없으면 0 입력(직전 연도 수치로 대신 계산하지 않습니다)`,
+    unspecifiedDonors: "외부전문가 세무확인 의무가 제외됩니다(상증령 §43②2호).",
+    baiAudited: "감사원 회계검사를 받는 연도분은 외부전문가 세무확인이 제외됩니다(상증령 §43②3호).",
+    stock5pctStatus: "상증법 제48조제11항 각 호의 요건을 모두 갖춰 내국법인 주식 5% 초과 출연·취득·보유분이 증여세 과세에서 제외된 법인을 말합니다(국가·지자체 출연 법인 등 제외 사유 있음). 해당하면 규모 미만·업종(종교·초중고) 외부감사 및 공시 특례가 배제됩니다(상증령 §43③④·§43조의5①②). 5% 초과 주식을 출연받았다는 사실만으로는 정해지지 않으니, 확실하지 않으면 '모름'을 고르세요.",
+  }),
+  local_entity: Object.freeze({
+    assetsBook: `출연기관 기준: 총자산 ${RULES.localEntity.contributedAssets}억 원 이상 (지방출자출연령 §14조의2)`,
+    assetsEval: "보유 부동산을 장부가액과 상증세법 평가액 중 큰 금액으로 바꿔 계산한 총자산. 부동산이 없으면 장부상 총자산가액과 같은 금액 입력",
+    annualRevenue: `운영성과표 사업수익·손익계산서 영업수익 (기준 ${RULES.localEntity.contributedRevenue}억 원 이상)`,
+    assets: `외감법 시행령 §5① 준용 (단독 ${RULES.oegam.soloAssets}억 / 복수 ${RULES.oegam.multiAssets}억)`,
+    liabilities: `복수 기준 ${RULES.oegam.multiLiabilities}억 원 이상`,
+    revenue: `단독 ${RULES.oegam.soloRevenue}억 / 복수 ${RULES.oegam.multiRevenue}억 원 이상`,
+    employees: `복수 기준 ${RULES.oegam.multiEmployees}명 이상`,
+    estimatedFee: "2,000만 원 이하 → 1인 견적 수의계약 가능(지방계약령 §30①2호)",
+    isFinancial: "공시대상기업집단 소속·사업보고서 제출대상이면서 금융회사이기도 하면 체크하세요. 금융회사의 감사인은 규모와 무관하게 회계법인만 가능합니다(외감법 §9①3호).",
+  }),
+  jiphap: Object.freeze({
+    units: `${RULES.jiphap.annualUnits}개 이상 매년 감사 / ${RULES.jiphap.requestUnits}~${RULES.jiphap.annualUnits - 1}개 구분소유자 1/5 요구 시 감사`,
+    managementFee: `사용료 포함 ${RULES.jiphap.amount}억 원 이상(${RULES.jiphap.requestUnits}~${RULES.jiphap.annualUnits - 1}호 3년 미수감 시 ${RULES.jiphap.amountUnaudited}억↑). 수선적립금과 각각 비교. 없으면 0 입력`,
+    repairReserve: `잔액 ${RULES.jiphap.amount}억 원 이상(${RULES.jiphap.requestUnits}~${RULES.jiphap.annualUnits - 1}호 3년 미수감 시 ${RULES.jiphap.amountUnaudited}억↑). 관리비와 각각 비교. 없으면 0 입력`,
+    hasManagementCommittee: `관리위원회가 있으면 ① 전유부분 ${RULES.jiphap.annualUnits}개 이상 매년 감사 대상의 감사인 선임과 ② 소관청·한국공인회계사회에 감사인 추천을 의뢰할 때(요구에 따른 감사 포함) 관리위원회 결의를 거쳐야 합니다(시행령 §6조의3①②).`,
+    waiverResolved: "구분소유자 2/3 이상 및 의결권 2/3 이상 이중 결의 시 해당 연도에 한해 면제(법 §26조의2① 단서).",
+    unAudited3Years: `${RULES.jiphap.requestUnits}~${RULES.jiphap.annualUnits - 1}호에서 3년 이상 미수감 시 금액 기준이 ${RULES.jiphap.amount}억 원에서 ${RULES.jiphap.amountUnaudited}억 원으로 낮아집니다(시행령 §6조의2②2호).`,
+    ownerRequestOneFifth: `${RULES.jiphap.requestUnits}~${RULES.jiphap.annualUnits - 1}호 요건 충족 건물에서 1/5 이상 연서 요구 시 회계감사를 받아야 합니다(법 §26조의2③).`,
+  }),
+  apt: Object.freeze({
+    households: `${RULES.apt.households}세대 이상, 또는 ${RULES.apt.householdsWithFacility}세대 이상(승강기·중앙/지역난방·주상복합)은 의무관리대상`,
+    hasElevator: "150세대 이상으로서 승강기가 설치된 공동주택은 의무관리대상입니다(법 §2①2호나목).",
+    hasCentralHeating: "150세대 이상 중앙·지역난방 단지는 의무관리대상입니다(법 §2①2호다목).",
+    isMixedUse: "주택이 150세대 이상인 주상복합은 의무관리대상입니다(법 §2①2호라목).",
+    convertedMandatory: "150세대 미만 등도 입주자등 동의로 의무관리대상 전환 시 매년 회계감사 의무 적용(법 §2①2호마목).",
+    waiverConsent: "동의서에 미수감 사유를 명확히 기재하고 관리규약에 따라 보관해야 합니다(법 §26①·⑦·⑧).",
+    recommendRequestOneTenth: "회계감사를 받는 연도에는 입주자대표회의가 지자체장 또는 한국공인회계사회에 추천을 의뢰해 그중에서 감사인을 선정해야 합니다(법 §26④ — 같은 조 제1항에 따른 회계감사의 감사인 선정 절차).",
+  }),
+});
+
+export const ITEM_STATUS = Object.freeze({
+  CONFIRMED: "confirmed",
+  CONDITIONAL: "conditional",
+  UNDETERMINED: "undetermined",
+  APPROACHING: "approaching",
+  NOT_APPLICABLE: "not_applicable",
+  EXCLUDED: "excluded",
+});
+const IS = ITEM_STATUS;
+const ITEM_STATUS_LABEL = Object.freeze({
+  confirmed: "확정",
+  conditional: "조건부",
+  undetermined: "입력 부족",
+  approaching: "임박",
+  not_applicable: "미해당",
+  excluded: "제외",
+});
+const RANK_ORDER = { main: 0, sub: 1, base: 2, proc: 3 };
+const KIND_ORDER = { duty: 0, attribute: 1, info: 2 };
+const isOn = (s) => s === IS.CONFIRMED || s === IS.CONDITIONAL;
+const isMaybe = (s) => s === IS.UNDETERMINED || s === IS.APPROACHING;
+
+// 3값(true/false/null) → 상태
+const triStatus = (tri, onTrue = IS.CONFIRMED, onFalse = IS.NOT_APPLICABLE) =>
+  tri === true ? onTrue : tri === null ? IS.UNDETERMINED : onFalse;
+
+function mkItem(kind, rank, id, short, title, status, detail, cite = "", extra = {}) {
+  return {
+    id,
+    kind,
+    rank,
+    short,
+    title,
+    status,
+    statusLabel:
+      extra.statusLabel || (kind !== "duty" && status === IS.UNDETERMINED ? "미확정" : ITEM_STATUS_LABEL[status]),
+    detail,
+    cite,
+    requiredInputs: extra.requiredInputs || [],
+    value: extra.value ?? null,
+    badgeSuffix: extra.badgeSuffix || "",
+  };
+}
+const duty = (rank, ...rest) => mkItem("duty", rank, ...rest);
+const attr = (...rest) => mkItem("attribute", "proc", ...rest);
+const info = (...rest) => mkItem("info", "proc", ...rest);
+// 적용 조건이 달린 문장: W("문장", "의무 id", …) — 그 의무 중 하나가 확정·조건부일 때만 출력한다.
+const W = (text, ...when) => [text, when];
+
+/*
+ * 감사인 자격 공통 계산 — 외감 분야와 출자기관이 같이 쓴다.
+ * legalForm(법적 회사 형태)은 필수 인자다. 규모 판정에 쓰는 기준(조직변경 5년 이내 유한회사 = 주식회사 기준)과 다르다.
+ *  - 대형비상장주식회사: 주식회사만(외감법 §2 5호) → 유한회사는 조직변경 5년 이내여도 해당 없음
+ *  - 내부회계관리제도: 유한회사 제외(외감령 §9①1호)
+ *  - 금융회사: 회사 형태와 무관하게 회계법인만(외감법 §9①3호)·3개 사업연도 동일 감사인(§10③)
+ * 반환값은 3값(true/false/null=자산총액 미입력으로 미확정).
+ */
+function auditorFacts({ legalForm, isFinancial, isGroup, assets }) {
+  if (legalForm !== "stock" && legalForm !== "llc") throw new Error("auditorFacts: legalForm 필수");
+  const largeThreshold = isGroup ? RULES.oegam.largeUnlistedGroup : RULES.oegam.largeUnlisted;
+  const icfThreshold = isGroup || isFinancial ? RULES.oegam.icfSpecial : RULES.oegam.icfGeneral;
+  const largeTri = legalForm === "stock" ? triGte(rangeOf(assets), largeThreshold) : false;
+  const icfTri = legalForm === "stock" ? triGte(rangeOf(assets), icfThreshold) : false;
+  const firmOnlyTri = isFinancial ? true : largeTri;
+  return { largeThreshold, icfThreshold, largeTri, icfTri, firmOnlyTri };
+}
+
+const FIN_SCOPE_TEXT =
+  "금융회사: 이 결과는 외부감사법의 수치 기준만 본 것입니다. 개별 금융업법·감독규정에 따른 감사 및 결산서류 제출 여부는 이 진단 범위 밖이므로 소관 감독기관 기준으로 별도 확인하세요.";
+
+/*
+ * 결과 마무리 — 조건에 맞는 문장만 남기고 배지 글자를 만든다.
+ *  - 조건(when)의 의무가 확정·조건부 → 그대로 출력
+ *  - 미확정·임박 → 기한·제재는 "「의무」 대상이 되는 경우: …" 로 참고에 옮긴다(체크리스트는 버린다)
+ *  - 미해당·제외 → 버린다
+ */
+function finalize(base, { items = [], deadlines = [], sanctions = [], checklist = [], notes = [], limits = [] }) {
+  const sorted = items
+    .map((it, i) => [it, i])
+    .sort(
+      ([a, ai], [b, bi]) =>
+        KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
+        (a.kind === "duty" ? RANK_ORDER[a.rank] - RANK_ORDER[b.rank] : 0) ||
+        ai - bi
+    )
+    .map(([it]) => it);
+  const byId = Object.fromEntries(sorted.map((it) => [it.id, it]));
+  const outNotes = [...notes];
+  const sentenceMeta = {};
+  const pick = (name, list) => {
+    const texts = [];
+    const whens = [];
+    for (const entry of list) {
+      const [text, when] = Array.isArray(entry) ? entry : [entry, []];
+      const related = when.map((id) => byId[id]).filter(Boolean);
+      if (!when.length || related.some((it) => isOn(it.status))) {
+        texts.push(text);
+        whens.push(when);
+      } else if (name !== "checklist") {
+        const maybe = related.filter((it) => isMaybe(it.status));
+        if (maybe.length) outNotes.push(`「${maybe.map((it) => it.title).join(" · ")}」 대상이 되는 경우: ${text}`);
+      }
+    }
+    sentenceMeta[name] = whens;
+    return texts;
+  };
+  const out = {
+    ...base,
+    deadlines: pick("deadlines", deadlines),
+    sanctions: pick("sanctions", sanctions),
+    checklist: pick("checklist", checklist),
+  };
+  // 배지: 의무를 상태별로 묶어 "대상 상태" 로 잇는다. 대상 없는 상태 단독 배지는 만들지 않는다.
+  const duties = sorted.filter((it) => it.kind === "duty" && it.rank !== "proc");
+  const anyMainOn = duties.some((it) => it.rank !== "base" && isOn(it.status));
+  const groups = [];
+  for (const it of duties) {
+    if (it.rank === "base" && anyMainOn) continue;
+    const label = ITEM_STATUS_LABEL[it.status];
+    const g = groups.find((x) => x.label === label);
+    if (g) g.names.push(it.short);
+    else groups.push({ label, names: [it.short] });
+  }
+  const suffixes = [...new Set(sorted.map((it) => it.badgeSuffix).filter(Boolean))];
+  out.badgeText = [...groups.map((g) => `${g.names.join("·")} ${g.label}`), ...suffixes].join(" · ");
+  out.items = sorted;
+  out.notes = outNotes;
+  out.limits = limits;
+  out.typeNotices = base.typeNotices || [];
+  out.sentenceMeta = sentenceMeta;
+  return out;
 }
 
 /**
@@ -504,9 +811,13 @@ export function evaluateOegam(input = {}) {
     return invalidResult("oegam", ["제외 사유 선택값이 올바르지 않습니다."]);
   }
   const specialStatus = input.specialStatus ?? "general";
-  if (!["general", "large_group_or_report"].includes(specialStatus)) {
+  if (!["general", "large_group_or_report", "financial"].includes(specialStatus)) {
     return invalidResult("oegam", ["특수 지위 선택값이 올바르지 않습니다."]);
   }
+  // 금융회사(금융산업구조개선법 §2 1호 금융기관·농협은행·수협은행): 규모와 무관하게 감사인은 회계법인만(외감법 §9①3호)
+  // '공시대상기업집단·사업보고서 제출대상'이면서 금융회사인 경우는 isFinancial 체크로 함께 받는다.
+  const isFinancial = specialStatus === "financial" || input.isFinancial === true;
+  const isGroup = specialStatus === "large_group_or_report";
 
   const convertedWithin5yr = Boolean(input.convertedWithin5yr);
   const priorAudited = Boolean(input.priorAudited);
@@ -709,13 +1020,38 @@ export function evaluateOegam(input = {}) {
   const multiNear = multiRows.filter((r) => r.status === "approaching");
   const multiMissing = multiRows.filter((r) => r.status === "missing");
 
-  const largeThreshold = specialStatus === "large_group_or_report" ? 1000 : 5000;
-  const isLargeUnlisted =
-    companyType === "stock" && assets !== null && assets >= largeThreshold;
-  const isIcfRequired =
-    companyType === "stock" &&
-    (specialStatus === "large_group_or_report" || (assets !== null && assets >= 5000));
+  // 대형비상장주식회사(외감령 §4): 일반 5천억 · 공시대상기업집단/사업보고서 제출대상 1천억.
+  // 내부회계관리제도(외감법 §8① 단서 · 외감령 §9①3호): 비상장은 1천억 미만 제외, 5천억 미만도 제외하되
+  // 공시대상기업집단·사업보고서 제출대상·금융회사는 5천억 미만 제외에서 빠진다(→ 1천억부터 적용).
+  // 법적 회사 형태(companyType)를 넘긴다 — 규모 판정용 effectiveType(조직변경 5년 이내 = 주식회사 기준)과 다르다.
+  const facts = auditorFacts({ legalForm: companyType, isFinancial, isGroup, assets });
+  const largeThreshold = facts.largeThreshold;
+  const largeUnlistedTri = facts.largeTri;
+  const isLargeUnlisted = largeUnlistedTri === true;
+  const icfTri = facts.icfTri;
   const isGroup8 = assets !== null && assets >= 1000;
+
+  // 빈칸 때문에 판정이 갈리는지: 단독 기준(자산·매출 500억)은 해당 칸이 비면 확정 불가,
+  // 복수 기준은 (충족 + 미입력) 이 필요 개수에 닿으면 확정 불가.
+  const isRequired = standaloneMet.length > 0 || multiMet.length >= needCount;
+  const standaloneUnknown = assets === null || revenue === null;
+  const multiUndetermined =
+    multiMet.length < needCount && multiMet.length + multiMissing.length >= needCount;
+  const missingFields = [];
+  if (exemptReason === "none") {
+    if (!isRequired && (standaloneUnknown || multiUndetermined)) {
+      if (assets === null) missingFields.push("자산총액");
+      if (revenue === null) missingFields.push("매출액");
+      if (multiUndetermined) {
+        if (liabilities === null) missingFields.push("부채총액");
+        if (employees === null) missingFields.push("종업원 수");
+        if (effectiveType === "llc" && members === null) missingFields.push("사원 수");
+      }
+    } else if (isRequired && companyType === "stock" && assets === null) {
+      // 감사 대상은 확정됐지만 회계법인 한정 여부(대형비상장)·내부회계 적용 여부는 자산총액이 있어야 확인된다.
+      missingFields.push("자산총액");
+    }
+  }
 
   let verdict = VERDICT.NOT_REQUIRED;
   let headline = "";
@@ -728,7 +1064,7 @@ export function evaluateOegam(input = {}) {
       exemptReason === "newly_established"
         ? "당해 사업연도에 최초로 상법 제172조 설립등기를 한 회사는 외부감사 대상에서 제외됩니다(시행령 §5③1호)."
         : "지방공기업(비상장)·투자회사·유동화전문회사·해산/청산/1년 이상 휴업·당해 합병소멸 예정 회사는 감사인 선임기간 종료일 기준 해당 시 외부감사에서 제외됩니다(시행령 §5③2호).";
-  } else if (standaloneMet.length > 0 || multiMet.length >= needCount) {
+  } else if (isRequired) {
     verdict = VERDICT.REQUIRED;
     headline = priorAudited
       ? "계속 외부감사 의무 대상입니다."
@@ -742,12 +1078,16 @@ export function evaluateOegam(input = {}) {
       (convertedRuleApplied
         ? " 2019-11-01 이후 주식회사에서 유한회사로 조직변경 후 5년 이내이므로 주식회사 기준(4축 중 2개)을 적용했습니다(시행령 §5② 단서)."
         : "");
-  } else if (multiMissing.length > 0 && multiMet.length + multiMissing.length >= needCount) {
-    verdict = VERDICT.CONDITIONAL;
-    headline = "미입력 항목 확인 후 외부감사 대상 여부가 확정됩니다.";
-    summary = `현재 복수 기준 ${multiMet.length}개 충족 상태이며, 미입력 항목(${multiMissing
-      .map((r) => r.name.split(" ")[0])
-      .join("·")})에 따라 ${needCount}개 이상 충족 여부가 달라질 수 있습니다.`;
+  } else if (standaloneUnknown || multiUndetermined) {
+    verdict = VERDICT.INSUFFICIENT;
+    headline = INSUFFICIENT_HEADLINE;
+    summary = insufficientSummary(
+      missingFields,
+      `현재 입력만으로는 복수 기준 ${multiRows.length}개 중 ${multiMet.length}개 충족(기준 ${needCount}개 이상)입니다.` +
+        (standaloneUnknown
+          ? " 자산총액 또는 매출액이 500억 원 이상이면 다른 항목과 무관하게 외부감사 대상이 됩니다(외감령 §5①1·2호)."
+          : "")
+    );
   } else if (
     standaloneNear.length > 0 ||
     (multiNear.length > 0 && multiMet.length + multiNear.length >= needCount)
@@ -760,7 +1100,9 @@ export function evaluateOegam(input = {}) {
         : `충족 ${multiMet.length}개 + 임박 ${multiNear.length}개로, 결산 확정 시 ${needCount}개 이상을 넘어 외부감사에 진입할 가능성이 높습니다.`;
   } else {
     verdict = VERDICT.NOT_REQUIRED;
-    headline = "현행 수치 기준 외부감사 의무 대상이 아닙니다.";
+    headline = isFinancial
+      ? "외부감사법 수치 기준으로는 외부감사 의무 대상이 아닙니다(개별 금융업법은 별도 확인)."
+      : "현행 수치 기준 외부감사 의무 대상이 아닙니다.";
     summary =
       `단독 기준(자산·매출 500억 원)에 미달하고, ${multiRows.length}개 복수 지표 중 ${multiMet.length}개만 충족합니다(기준 ${needCount}개 이상).` +
       (convertedRuleApplied
@@ -777,50 +1119,90 @@ export function evaluateOegam(input = {}) {
   ];
 
   const sanctions = [
-    "기한 내 미선임: 증권선물위원회 감사인 지정(최대 3년, 외감법 §11①2호) 및 정당한 이유 없는 미선임 시 3년 이하 징역 또는 3천만 원 이하 벌금(외감법 §42 4호)",
+    "기한 내 미선임: 증권선물위원회가 회계법인을 감사인으로 지정(3개 사업연도 범위, 외감법 §11①2호) 및 정당한 이유 없는 미선임 시 3년 이하 징역 또는 3천만 원 이하 벌금(외감법 §42 4호)",
     "감사인에게 재무제표 작성·회계처리 자문 요구: 증선위 감사인 지정(§11①5호) 및 3년 이하 징역 또는 3천만 원 이하 벌금(§42 2호)",
     "내부회계관리제도 미구축(적용 대상 회사): 3천만 원 이하 과태료(외감법 §47②)",
   ];
 
+  const auditConfirmed = verdict === VERDICT.REQUIRED;
   const notes = [];
-  if (isLargeUnlisted) {
+  if (missingFields.length && verdict === VERDICT.REQUIRED) {
     notes.push(
-      `대형비상장주식회사 해당(자산 ${largeThreshold.toLocaleString("ko-KR")}억 원↑): 연속 3개 사업연도 동일 감사인 의무 및 감사인선임위원회 승인(감사위원회 미설치 시)이 적용됩니다(외감법 §10③④ · 시행령 §4).`
+      isFinancial
+        ? "자산총액 미입력: 외부감사 대상과 감사인 회계법인 한정(금융회사)은 확정됐지만, 내부회계관리제도 적용 여부(자산총액 1,000억 원 이상)는 자산총액을 입력해야 확인됩니다."
+        : "자산총액 미입력: 외부감사 대상은 확정됐지만, 대형비상장주식회사(감사인 회계법인 한정) 해당 여부와 내부회계관리제도 적용 여부는 자산총액을 입력해야 확인됩니다."
     );
-  } else {
+  }
+  if (isFinancial) {
+    // 3개 사업연도 동일 감사인·감사인선임위원회 문장은 외부감사 대상이 확정일 때만 확정형으로 쓴다.
     notes.push(
-      `대형비상장주식회사·3년 동일감사인·감사인선임위원회 의무는 일반 비상장 자산 5,000억 원 이상(공시대상기업집단·사업보고서 제출법인 1,000억 원 이상)부터 적용됩니다(외감령 §4).`
+      auditConfirmed
+        ? "금융회사 해당: 감사인은 회계법인만 선임할 수 있습니다(외감법 §9①3호 — 금융산업의 구조개선에 관한 법률 §2 1호 금융기관·농협은행·수협은행). 연속 3개 사업연도 동일 감사인 선임 의무와 감사인선임위원회 승인(감사위원회 미설치 시)도 적용됩니다(외감법 §10③④)."
+        : "금융회사: 외부감사법상 외부감사 대상이 되는 경우 감사인은 회계법인만 선임할 수 있습니다(외감법 §9①3호 — 금융산업의 구조개선에 관한 법률 §2 1호 금융기관·농협은행·수협은행). 그 경우 연속 3개 사업연도 동일 감사인 선임과 감사인선임위원회 승인 규정(외감법 §10③④)도 함께 확인하세요."
+    );
+  }
+  if (isLargeUnlisted && auditConfirmed) {
+    notes.push(
+      `대형비상장주식회사 해당(자산 ${largeThreshold.toLocaleString("ko-KR")}억 원↑): 감사인은 회계법인만 선임할 수 있고(외감법 §9①2호), 연속 3개 사업연도 동일 감사인 의무 및 감사인선임위원회 승인(감사위원회 미설치 시)이 적용됩니다(외감법 §10③④ · 시행령 §4).`
+    );
+  } else if (!isFinancial) {
+    notes.push(
+      `대형비상장주식회사(감사인 회계법인 한정, 외감법 §9①2호)·3년 동일감사인·감사인선임위원회 의무는 일반 비상장 자산 5,000억 원 이상(공시대상기업집단·사업보고서 제출법인 1,000억 원 이상)부터 적용됩니다(외감령 §4).`
     );
   }
 
-  if (isIcfRequired) {
+  // 내부회계관리제도: 비상장회사는 직전 사업연도 말 자산 1천억 미만이면 제외(외감법 §8① 단서),
+  // 5천억 미만도 공시대상기업집단 소속·사업보고서 제출대상·금융회사가 아니면 제외(외감령 §9①3호).
+  if (companyType === "llc") {
+    notes.push("유한회사는 내부회계관리제도 적용이 면제됩니다(외감령 §9①1호).");
+  } else if (icfTri === true && exemptReason === "none") {
     notes.push(
-      "내부회계관리제도 적용 대상입니다(외감법 §8 · 시행령 §9①3호). 내부회계관리규정 제정, 운영실태 보고 및 감사인 검토 절차를 준비하세요."
+      "내부회계관리제도 적용 대상입니다(외감법 §8① · 시행령 §9①3호). 내부회계관리규정 제정, 운영실태 보고 및 감사인 검토 절차를 준비하세요."
+    );
+  } else if (isFinancial) {
+    notes.push(
+      "내부회계관리제도: 비상장 금융회사는 직전 사업연도 말 자산총액 1,000억 원 이상부터 적용되고(외감령 §9①3호 라목 — 5,000억 원 미만 제외 대상에서 금융회사는 빠짐), 1,000억 원 미만이면 적용 대상에서 제외됩니다(외감법 §8① 단서)."
+    );
+  } else if (specialStatus === "large_group_or_report") {
+    notes.push(
+      "내부회계관리제도: 공시대상기업집단 소속·사업보고서 제출대상 비상장회사는 직전 사업연도 말 자산총액 1,000억 원 이상부터 적용되고, 1,000억 원 미만이면 적용 대상에서 제외됩니다(외감법 §8① 단서 · 외감령 §9①3호)."
     );
   } else {
     notes.push(
-      companyType === "llc"
-        ? "유한회사는 내부회계관리제도 적용이 면제됩니다(외감령 §9①1호)."
-        : "일반 비상장주식회사(자산 5,000억 원 미만)는 내부회계관리제도 적용이 면제됩니다(외감령 §9①3호)."
+      "내부회계관리제도: 비상장주식회사는 직전 사업연도 말 자산총액 1,000억 원 미만이면 적용 대상에서 제외되고(외감법 §8① 단서), 1,000억 원 이상 5,000억 원 미만이어도 공시대상기업집단 소속·사업보고서 제출대상·금융회사가 아니면 제외됩니다(외감령 §9①3호)."
     );
   }
 
-  if (isGroup8) {
+  if (isGroup8 && auditConfirmed) {
     notes.push(
       "자산총액 1,000억 원 이상 구간은 한국공인회계사회 표준감사시간 적용 그룹 상향(그룹9 → 그룹8) 경계입니다(현저 미달 시 증선위 직권지정 사유, 외감법 §11①10호)."
     );
   }
 
+  // 감사인 자격 안내: 금융회사(외감법 §9①3호)·대형비상장주식회사(§9①2호)는 회계법인만, 감사인 지정 회사는 지정 회계법인(§11①).
+  const auditorChoice = isFinancial
+    ? "회계법인(금융회사의 감사인은 회계법인만 가능, 외감법 §9①3호)"
+    : isLargeUnlisted
+    ? "회계법인(대형비상장주식회사의 감사인은 회계법인만 가능, 외감법 §9①2호)"
+    : largeUnlistedTri === null
+      ? `외부감사인(회계법인 또는 감사반 — 단, 직전 자산총액 ${largeThreshold.toLocaleString("ko-KR")}억 원 이상 대형비상장주식회사이면 회계법인만 가능(외감법 §9①2호), 금융회사도 회계법인만 가능(외감법 §9①3호 — 해당하면 '회사 지위'에서 금융회사 선택))`
+      : "외부감사인(회계법인 또는 감사반 — 단, 증권선물위원회의 감사인 지정을 받은 회사는 지정된 회계법인(외감법 §11①), 금융회사는 회계법인만 가능(외감법 §9①3호 — 해당하면 '회사 지위'에서 금융회사 선택))";
   const checklist =
     verdict === VERDICT.REQUIRED
       ? [
           priorAudited
-            ? "2월 14일(개시일+45일) 전 감사인 선임 계약 및 감사보수·시간·인력 문서화(외감법 §10⑤)를 완료하세요."
-            : "4월 30일(개시일+4개월) 전 외부감사인(회계법인 또는 감사반)을 선임하고 금융감독원 외부감사계약보고시스템에 보고하세요.",
+            ? `2월 14일(개시일+45일) 전 감사인 선임 계약 및 감사보수·시간·인력 문서화(외감법 §10⑤)를 완료하세요. 선임 대상: ${auditorChoice}.`
+            : `4월 30일(개시일+4개월) 전 감사인을 선임하고 금융감독원 외부감사계약보고시스템에 보고하세요. 선임 대상: ${auditorChoice}.`,
           "초도감사라면 직전 연도 말 자체 재고자산 실사 집계표·사진·수불부를 확보해 기초재고 범위제한(한정의견)을 예방하세요.",
           "기존 기장·세무조정은 현 세무대리인과 유지하고, 감사인에게는 회계처리 자문·분개 대행을 요청하지 마세요(독립성 유지).",
           "결산일 기준 임직원 명부(일용·3개월 미만·파견 근로자 제외)와 확정 재무제표로 4축 수치를 최종 대조하세요.",
         ]
+      : verdict === VERDICT.INSUFFICIENT
+        ? [
+            `미입력 칸(${missingFields.join(" · ")})을 직전 사업연도 확정 재무제표·결산일 인사명부 기준으로 입력한 뒤 다시 판정하세요.`,
+            "자산총액 또는 매출액이 500억 원 이상이면 다른 항목과 무관하게 외부감사 대상입니다(외감령 §5①1·2호).",
+            "사업연도가 12개월 미만이면 매출액을 12개월로 연환산(1개월 미만은 1개월)해 입력하세요.",
+          ]
       : verdict === VERDICT.APPROACHING
         ? [
             "당기 가결산 기준으로 4축(유한회사 5축) 수치를 매 분기 점검해 차기 외부감사 진입 여부를 조기에 확정하세요.",
@@ -834,7 +1216,106 @@ export function evaluateOegam(input = {}) {
             "자산 120억 미만이라도 부채 70억↑ + 매출 100억↑ 등 다른 2개 조합으로 대상이 될 수 있으니 전 축을 함께 확인하세요.",
           ];
 
-  return {
+  // ── 의무·속성·독립 안내 ─────────────────────────────────
+  const auditStatus =
+    exemptReason !== "none"
+      ? IS.EXCLUDED
+      : verdict === VERDICT.REQUIRED
+        ? IS.CONFIRMED
+        : verdict === VERDICT.INSUFFICIENT
+          ? IS.UNDETERMINED
+          : verdict === VERDICT.APPROACHING
+            ? IS.APPROACHING
+            : IS.NOT_APPLICABLE;
+  const items = [
+    duty(
+      "main",
+      "ext_audit",
+      isFinancial ? "외부감사(외감법)" : "외부감사",
+      "외부감사(주식회사 등의 외부감사에 관한 법률)",
+      auditStatus,
+      headline,
+      "외감법 §4 · 외감령 §5",
+      { requiredInputs: auditStatus === IS.UNDETERMINED ? missingFields : [] }
+    ),
+  ];
+  const limits = [];
+  if (auditConfirmed) {
+    const needAssets = ["자산총액"];
+    const firm = facts.firmOnlyTri;
+    items.push(
+      attr(
+        "auditor",
+        "감사인 자격",
+        "감사인 자격(회계법인 한정 여부)",
+        triStatus(firm),
+        isFinancial
+          ? "금융회사의 감사인은 회사 형태·규모와 무관하게 회계법인만 가능합니다."
+          : firm === true
+            ? `직전 자산총액 ${kr(largeThreshold)}억 원 이상 대형비상장주식회사의 감사인은 회계법인만 가능합니다.`
+            : firm === null
+              ? `직전 자산총액이 ${kr(largeThreshold)}억 원 이상이면 대형비상장주식회사로서 회계법인만 가능합니다. 자산총액을 입력해야 확정됩니다.`
+              : companyType === "llc"
+                ? "유한회사는 대형비상장주식회사(주식회사만 해당, 외감법 §2 5호)가 아니므로 회계법인 또는 감사반을 선임할 수 있습니다(감사인 지정을 받은 회사는 지정 회계법인)."
+                : `직전 자산총액이 ${kr(largeThreshold)}억 원 미만이므로 회계법인 또는 감사반을 선임할 수 있습니다(감사인 지정을 받은 회사는 지정 회계법인).`,
+        isFinancial ? "외감법 §9①3호" : "외감법 §9①2호 · 외감령 §4",
+        {
+          statusLabel: firm === true ? "회계법인만" : firm === null ? "미확정" : "회계법인·감사반",
+          requiredInputs: firm === null ? needAssets : [],
+          badgeSuffix: firm === null ? "감사인 자격 입력 필요" : "",
+        }
+      ),
+      attr(
+        "three_year",
+        "3개 사업연도 동일 감사인",
+        "연속 3개 사업연도 동일 감사인 선임·감사인선임위원회 승인",
+        triStatus(firm),
+        firm === true
+          ? `${isFinancial ? "금융회사" : "대형비상장주식회사"}는 연속 3개 사업연도 동일 감사인 선임 의무와 감사인선임위원회 승인(감사위원회 미설치 시)이 적용됩니다.`
+          : firm === null
+            ? "대형비상장주식회사에 해당하면 적용됩니다. 자산총액을 입력해야 확정됩니다."
+            : "주권상장법인·대형비상장주식회사·금융회사에만 적용되는 규정으로, 입력 기준으로는 해당하지 않습니다.",
+        "외감법 §10③④",
+        { statusLabel: firm === true ? "적용" : firm === null ? "미확정" : "미적용", requiredInputs: firm === null ? needAssets : [] }
+      ),
+      attr(
+        "icf",
+        "내부회계",
+        "내부회계관리제도",
+        triStatus(icfTri),
+        companyType === "llc"
+          ? "유한회사는 내부회계관리제도 적용 대상에서 제외됩니다(조직변경 5년 이내여도 같습니다)."
+          : icfTri === true
+            ? `직전 자산총액 ${kr(facts.icfThreshold)}억 원 이상으로 내부회계관리제도 적용 대상입니다.`
+            : icfTri === null
+              ? `직전 자산총액이 ${kr(facts.icfThreshold)}억 원 이상이면 적용됩니다. 자산총액을 입력해야 확정됩니다.`
+              : `직전 자산총액이 ${kr(facts.icfThreshold)}억 원 미만이어서 적용 대상에서 제외됩니다.`,
+        companyType === "llc" ? "외감령 §9①1호" : "외감법 §8① · 외감령 §9①3호",
+        {
+          statusLabel: icfTri === true ? "적용" : icfTri === null ? "미확정" : "미적용",
+          requiredInputs: icfTri === null ? needAssets : [],
+          badgeSuffix: icfTri === null ? "내부회계 입력 필요" : "",
+        }
+      )
+    );
+  } else if (isFinancial) {
+    // 금융회사가 외감법 수치 기준 미달·제외·미확정인 경우: 결론의 범위를 외감법으로 한정한다.
+    items.push(
+      info(
+        "fin_scope",
+        "개별 금융업법",
+        "개별 금융업법·감독규정에 따른 감사·결산서류 제출",
+        IS.UNDETERMINED,
+        "이 진단 범위 밖입니다. 소관 감독기관 기준으로 별도 확인하세요.",
+        "",
+        { statusLabel: "별도 확인", badgeSuffix: "개별 금융업법 별도 확인" }
+      )
+    );
+    limits.push(FIN_SCOPE_TEXT);
+  }
+
+  return finalize(
+    {
     trackId: "oegam",
     trackTitle: TRACK_MAP.oegam.title,
     verdict,
@@ -842,19 +1323,26 @@ export function evaluateOegam(input = {}) {
     headline,
     summary,
     errors: [],
+    missingFields,
     criteria,
     statutes: [
-      "주식회사 등의 외부감사에 관한 법률 제4조·제6조제6항·제8조·제10조·제11조·제42조·제47조 (시행 2025-04-01)",
+      "주식회사 등의 외부감사에 관한 법률 제4조·제6조제6항·제8조·제9조·제10조·제11조·제42조·제47조 (시행 2025-04-01)",
       "주식회사 등의 외부감사에 관한 법률 시행령 제4조·제5조·제8조·제9조 (시행 2026-05-26)",
       "공인회계사법 제21조제2항 (감사인 직무제한·독립성)",
     ],
-    deadlines,
-    sanctions,
-    notes,
-    checklist,
     contactUrl: buildContactUrl("oegam"),
     asOfDate: AS_OF_DATE,
-  };
+    },
+    {
+      items,
+      // 선임기한·제재는 외부감사 대상일 때, 내부회계 과태료는 내부회계관리제도 적용 대상일 때만 해당한다.
+      deadlines: deadlines.map((t) => W(t, "ext_audit")),
+      sanctions: sanctions.map((t, i) => W(t, i === 2 ? "icf" : "ext_audit")),
+      checklist: checklist.map((t) => (auditConfirmed ? W(t, "ext_audit") : t)),
+      notes,
+      limits,
+    }
+  );
 }
 
 /**
@@ -887,7 +1375,15 @@ export function evaluateSubsidy(input = {}) {
     .map((x) => x.error);
   if (errors.length) return invalidResult("subsidy", errors);
 
-  const includedInNationalVerification = Boolean(input.includedInNationalVerification);
+  // 지방보조사업이 국고보조사업 정산보고서 검증 범위에 들어가는지: none(해당 없음) · planned(포함 예정 — 아직 검증 전) · done(이미 검증 받음)
+  // 지방보조금법 §17② 단서는 "이미 정산보고서의 적정성에 대하여 검증을 받은 경우"만 제외한다. 종전 체크(true)는 done 과 같다.
+  const coverage =
+    input.nationalVerificationCoverage ?? (input.includedInNationalVerification ? "done" : "none");
+  if (!["none", "planned", "done"].includes(coverage)) {
+    return invalidResult("subsidy", ["국고 정산보고서 검증 포함 여부 선택값이 올바르지 않습니다."]);
+  }
+  const includedInNationalVerification = coverage === "done";
+  const plannedCoverage = coverage === "planned";
   const otherLawAudited = Boolean(input.otherLawAudited);
   const priorSpecificAuditSubmitted = Boolean(input.priorSpecificAuditSubmitted);
 
@@ -920,14 +1416,20 @@ export function evaluateSubsidy(input = {}) {
     ]);
   }
 
-  const natProj = pNatProj.value ?? 0;
-  const natOrg = pNatOrg.value ?? natProj;
-  const locProj = pLocProj.value ?? 0;
-  const locOrg = pLocOrg.value ?? locProj;
+  // 빈칸은 0으로 보지 않는다. 기관 합산 ≥ 사업별 금액이라는 관계만 범위로 반영한다.
+  const natProj = pNatProj.value;
+  const natOrg = pNatOrg.value;
+  const locProj = pLocProj.value;
+  const locOrg = pLocOrg.value;
+  const natProjRange = rangeOf(natProj, 0, natOrg ?? Infinity);
+  const natOrgRange = rangeOf(natOrg, natProj ?? 0);
+  const locProjRange = rangeOf(locProj, 0, locOrg ?? Infinity);
+  const locOrgRange = rangeOf(locOrg, locProj ?? 0);
   const contractMan = pContract.value;
 
   if (recipientType === "local_gov") {
-    return {
+    return finalize(
+      {
       trackId: "subsidy",
       trackTitle: TRACK_MAP.subsidy.title,
       verdict: VERDICT.NOT_REQUIRED,
@@ -936,6 +1438,7 @@ export function evaluateSubsidy(input = {}) {
       summary:
         "보조사업자 또는 간접보조사업자가 지방자치단체인 경우 정산보고서 외부 검증(보조금법 §27②·지방보조금법 §17②)과 특정사업자 회계감사(보조금법 §27조의2①·지방보조금법 §18①)에서 제외됩니다.",
       errors: [],
+      missingFields: [],
       criteria: [
         {
           name: "수행기관 유형 (지방자치단체 제외 특례)",
@@ -951,126 +1454,137 @@ export function evaluateSubsidy(input = {}) {
         "보조금 관리에 관한 법률 시행령 제12조 (시행 2026-12-03)",
         "지방자치단체 보조금 관리에 관한 법률 제17조·제18조 (시행 2026-10-20)",
       ],
-      deadlines: [
-        "지방자치단체 국고보조사업 실적보고서 제출: 사유 발생일부터 3개월 이내(보조금령 §12① 괄호)",
-      ],
-      sanctions: [
-        "기한 초과 제출 시 차기 최초 교부 보조금 삭감(3개월↑ 10% · 6개월↑ 20% · 12개월↑ 50% 이내, 보조금령 §12③)",
-      ],
-      notes: [
-        "지자체가 민간 간접보조사업자에게 재교부한 사업은 하위 간접보조사업자 기준으로 검증·감사 의무가 별도 적용됩니다.",
-      ],
-      checklist: [
-        "e나라도움·보탬e 실적보고서 및 재원별 정산보고서를 3개월 기한 내 제출하세요.",
-        "민간 간접보조사업자(국고 1억↑·지방 3억↑)의 정산검증보고서 첨부 여부를 감독하세요.",
-        "예산절감액·집행잔액·발생이자 처리 기준(보조금법 §31)을 확인하세요.",
-      ],
       contactUrl: buildContactUrl("subsidy"),
       asOfDate: AS_OF_DATE,
-    };
+      },
+      {
+        items: [
+          duty("main", "verify", "정산검증", "정산보고서 검증", IS.EXCLUDED, "지방자치단체인 보조사업자·간접보조사업자는 정산보고서 외부 검증에서 제외됩니다.", "보조금법 §27② · 지방보조금법 §17②"),
+          duty("main", "specific_audit", "특정사업자 감사", "특정사업자 회계감사", IS.EXCLUDED, "지방자치단체는 특정사업자 회계감사에서 제외됩니다.", "보조금법 §27조의2① · 지방보조금법 §18①"),
+          duty("base", "report", "실적보고", "실적보고서·정산보고서 제출", IS.CONFIRMED, "외부 검증 제외와 별개로 실적보고서는 제출해야 합니다(사유 발생일부터 3개월 이내).", "보조금법 §27① · 영 §12①"),
+        ],
+        deadlines: [
+          W("지방자치단체 국고보조사업 실적보고서 제출: 사유 발생일부터 3개월 이내(보조금령 §12① 괄호)", "report"),
+        ],
+        sanctions: [
+          W("기한 초과 제출 시 차기 최초 교부 보조금 삭감(3개월↑ 10% · 6개월↑ 20% · 12개월↑ 50% 이내, 보조금령 §12③)", "report"),
+        ],
+        notes: [
+          "지자체가 민간 간접보조사업자에게 재교부한 사업은 하위 간접보조사업자 기준으로 검증·감사 의무가 별도 적용됩니다.",
+        ],
+        checklist: [
+          W("e나라도움·보탬e 실적보고서 및 재원별 정산보고서를 3개월 기한 내 제출하세요.", "report"),
+          `재교부받은 민간 간접보조사업자(국고 ${RULES.subsidy.nationalVerify}억↑·지방 ${RULES.subsidy.localVerify}억↑)가 정산보고서 검증을 받았는지 감독하세요.`,
+          "예산절감액·집행잔액·발생이자 처리 기준(보조금법 §31)을 확인하세요.",
+        ],
+      }
+    );
   }
 
-  const natVerify = natProj >= 1;
-  const natAuditRaw = natOrg >= 10;
-  const locVerifyRaw = locProj >= 3;
-  const locVerify = locVerifyRaw && !includedInNationalVerification;
-  const locAuditRaw = locOrg >= 10;
+  // 3값 판정(true/false/null=빈칸 때문에 확정 불가)
+  const natVerify = triGte(natProjRange, RULES.subsidy.nationalVerify);
+  const natAuditRaw = triGte(natOrgRange, RULES.subsidy.specificAudit);
+  const locVerifyRaw = triGte(locProjRange, RULES.subsidy.localVerify);
+  const locAuditRaw = triGte(locOrgRange, RULES.subsidy.specificAudit);
+  // 지방보조금법 §17② 단서: 국고 정산보고서가 보조금법 §27② 후단에 따라 "실제로 검증 대상"일 때만 중복 제외.
+  // 국고가 검증 대상이 아니면(1억 미만) 지방보조금 기준대로 판정한다.
+  // 국고가 검증 대상인지 확인되지 않으면(사업별 국고 금액 미입력) 정산보고서 검증이 필요하다는 것까지만 확정하고,
+  // 지방보조금 쪽 검증을 따로 받아야 하는지는 미확정으로 둔다(국고가 1억 이상이면 중복 제외, 미만이면 별도 검증).
+  const dupExcluded = includedInNationalVerification && locVerifyRaw === true && natVerify === true;
+  const dupClaimNotApplied =
+    includedInNationalVerification && locVerifyRaw === true && natVerify === false;
+  const dupUndetermined =
+    includedInNationalVerification && locVerifyRaw === true && natVerify === null;
+  const locVerify = dupExcluded ? false : locVerifyRaw;
+  // '포함 예정': 국고 검증을 아직 받지 않았으므로 중복 제외를 확정하지 않는다(국고 검증을 먼저 받으면 제외).
+  const plannedCond = plannedCoverage && locVerifyRaw === true && natVerify === true;
+  const plannedUndetermined = plannedCoverage && locVerifyRaw === true && natVerify === null;
+  const plannedNotApplied = plannedCoverage && locVerifyRaw === true && natVerify === false;
 
-  const auditRaw = natAuditRaw || locAuditRaw;
-  const auditActive = auditRaw && !priorSpecificAuditSubmitted && !otherLawAudited;
-  const auditConditional = auditRaw && (priorSpecificAuditSubmitted || otherLawAudited);
+  const specialCase = priorSpecificAuditSubmitted || otherLawAudited;
+  const auditRawKnown = natAuditRaw === true || locAuditRaw === true;
+  const auditActive = auditRawKnown && !specialCase;
+  const auditConditional = auditRawKnown && specialCase;
+
+  const auditRow = (tri, value) =>
+    tri === true
+      ? specialCase
+        ? { status: "conditional", statusLabel: priorSpecificAuditSubmitted ? "생략가능" : "타법갈음" }
+        : { status: "met", statusLabel: "충족" }
+      : triRow(tri, value, 10);
+  const boundNote = (value, tri, lowText, highText) =>
+    value !== null ? fmtEok(value) : tri === true ? `미입력 (${lowText})` : tri === false ? `미입력 (${highText})` : "미입력";
 
   const criteria = [
     {
       name: "사업별 국고보조금 정산보고서 검증",
-      input: fmtEok(natProj),
+      input: boundNote(natProj, natVerify, "", `기관 합산 ${fmtEok(natOrg)} 이하`),
       threshold: "1억 원 이상",
-      status: natVerify ? "met" : isApproaching(natProj, 1) ? "approaching" : "unmet",
-      statusLabel: natVerify ? "충족" : isApproaching(natProj, 1) ? "임박" : "미충족",
+      ...triRow(natVerify, natProj, 1),
       cite: "보조금법 §27② · 영 §12조의2②",
     },
     {
       name: "기관 합산 국고보조금 회계감사 (특정사업자)",
-      input: fmtEok(natOrg),
+      input: boundNote(natOrg, natAuditRaw, `사업별 ${fmtEok(natProj)} 이상`, ""),
       threshold: "10억 원 이상",
-      status: natAuditRaw
-        ? priorSpecificAuditSubmitted || otherLawAudited
-          ? "conditional"
-          : "met"
-        : isApproaching(natOrg, 10)
-          ? "approaching"
-          : "unmet",
-      statusLabel: natAuditRaw
-        ? priorSpecificAuditSubmitted
-          ? "생략가능"
-          : otherLawAudited
-            ? "타법갈음"
-            : "충족"
-        : isApproaching(natOrg, 10)
-          ? "임박"
-          : "미충족",
+      ...auditRow(natAuditRaw, natOrg),
       cite: "보조금법 §27조의2 · 영 §12조의3",
     },
     {
       name: "사업별 지방보조금 정산보고서 검증",
-      input: fmtEok(locProj),
+      input: boundNote(locProj, locVerifyRaw, "", `기관 합산 ${fmtEok(locOrg)} 이하`),
       threshold: "3억 원 이상",
-      status: locVerify
-        ? "met"
-        : locVerifyRaw && includedInNationalVerification
-          ? "excluded"
-          : isApproaching(locProj, 3)
-            ? "approaching"
-            : "unmet",
-      statusLabel: locVerify
-        ? "충족"
-        : locVerifyRaw && includedInNationalVerification
-          ? "중복제외"
-          : isApproaching(locProj, 3)
-            ? "임박"
-            : "미충족",
+      ...(dupExcluded
+        ? { status: "excluded", statusLabel: "중복제외" }
+        : dupUndetermined || plannedUndetermined
+          ? { status: "conditional", statusLabel: "별도검증 미확정" }
+          : plannedCond
+            ? { status: "conditional", statusLabel: "국고 검증 받으면 제외" }
+            : triRow(locVerifyRaw, locProj, 3)),
       cite: "지방보조금법 §17② · 영 §10",
     },
     {
       name: "기관 합산 지방보조금 회계감사 (특정지방보조사업자)",
-      input: fmtEok(locOrg),
+      input: boundNote(locOrg, locAuditRaw, `사업별 ${fmtEok(locProj)} 이상`, ""),
       threshold: "10억 원 이상",
-      status: locAuditRaw
-        ? priorSpecificAuditSubmitted || otherLawAudited
-          ? "conditional"
-          : "met"
-        : isApproaching(locOrg, 10)
-          ? "approaching"
-          : "unmet",
-      statusLabel: locAuditRaw
-        ? priorSpecificAuditSubmitted
-          ? "생략가능"
-          : otherLawAudited
-            ? "타법갈음"
-            : "충족"
-        : isApproaching(locOrg, 10)
-          ? "임박"
-          : "미충족",
+      ...auditRow(locAuditRaw, locOrg),
       cite: "지방보조금법 §18 · 영 §11",
     },
   ];
 
+  const procurementOver = contractMan !== null && contractMan > RULES.subsidy.procurementOverMan;
   if (contractMan !== null) {
     criteria.push({
       name: "단일 물품·용역 계약 나라장터·조달 위탁",
       input: fmtMan(contractMan),
       threshold: "추정가격 2,000만 원 초과",
-      status: contractMan > 2000 ? "met" : isApproaching(contractMan, 2000) ? "approaching" : "unmet",
-      statusLabel: contractMan > 2000 ? "의무" : isApproaching(contractMan, 2000) ? "임박" : "자체계약",
+      // 금액만으로는 의무를 확정할 수 없다(계약의 재원·적용 대상·중앙관서장 예외 인정이 입력에 없다, 통합관리지침 §21②).
+      status: procurementOver ? "conditional" : isApproaching(contractMan, RULES.subsidy.procurementOverMan) ? "approaching" : "unmet",
+      statusLabel: procurementOver ? "기준 초과 · 절차 확인" : isApproaching(contractMan, RULES.subsidy.procurementOverMan) ? "임박" : "자체계약",
       cite: "국고보조금 통합관리지침 §21③1호",
     });
   }
 
   const activeDuties = [];
-  if (natVerify) activeDuties.push("국고보조금 정산보고서 검증");
-  if (locVerify) activeDuties.push("지방보조금 정산보고서 검증");
-  if (natAuditRaw && auditActive) activeDuties.push("국고 특정사업자 회계감사");
-  if (locAuditRaw && auditActive) activeDuties.push("지방 특정지방보조사업자 회계감사");
+  if (natVerify === true) activeDuties.push("국고보조금 정산보고서 검증");
+  if (locVerify === true) {
+    activeDuties.push(
+      dupUndetermined || plannedUndetermined
+        ? "보조금 정산보고서 검증(지방보조금 쪽 별도 검증 여부는 미확정)"
+        : plannedCond
+          ? "지방보조금 정산보고서 검증(국고 검증을 먼저 받으면 제외)"
+          : "지방보조금 정산보고서 검증"
+    );
+  }
+  if (natAuditRaw === true && auditActive) activeDuties.push("국고 특정사업자 회계감사");
+  if (locAuditRaw === true && auditActive) activeDuties.push("지방 특정지방보조사업자 회계감사");
+
+  // 빈칸 때문에 확정하지 못한 판정과, 그 판정에 필요한 칸
+  const missingFields = [];
+  if (natVerify === null) missingFields.push("단위 사업별 국고보조금 총액");
+  if (natAuditRaw === null) missingFields.push("기관 합산 국고보조금 총액");
+  if (locVerifyRaw === null) missingFields.push("단위 사업별 지방보조금 총액");
+  if (locAuditRaw === null) missingFields.push("기관 합산 지방보조금 총액");
 
   let verdict = VERDICT.NOT_REQUIRED;
   let headline = "";
@@ -1084,21 +1598,40 @@ export function evaluateSubsidy(input = {}) {
 
   if (activeDuties.length > 0) {
     verdict = VERDICT.REQUIRED;
-    headline = `${activeDuties.join(" · ")} 의무 대상입니다.`;
+    headline = auditConditional
+      ? `${activeDuties.join(" · ")} 의무 대상 · 특정사업자 회계감사 특례(타법 갈음·직전 제출 생략) 확인이 필요합니다.`
+      : `${activeDuties.join(" · ")} 의무 대상입니다.`;
     summary = "외부감사법 제2조제7호에 따른 감사인(회계법인 또는 공인회계사 감사반)의 검증 또는 회계감사를 받아 기한 내 제출해야 합니다.";
     if (auditConditional) {
       summary += priorSpecificAuditSubmitted
         ? " 다만 2년 이상 계속 교부·직전 연도 감사보고서 제출 요건을 충족하면 당해 연도 특정사업자 회계감사보고서 제출을 생략할 수 있습니다(§27조의2① 단서·지방보조금법 §18① 단서)."
         : " 다만 타법(외감법 등)에 따른 회계감사보고서에 보조사업 감사의견을 포함해 제출하는 경우 특정사업자 감사보고서를 갈음할 수 있습니다(§27조의2②·지방보조금법 §18②).";
     }
-  } else if (auditConditional || (locVerifyRaw && includedInNationalVerification)) {
+    if (dupExcluded) {
+      summary +=
+        " 지방보조금(3억 원 이상)은 해당 지방보조사업 내용이 포함된 국고보조사업의 정산보고서 검증을 받으면 중복 검증이 면제됩니다(지방보조금법 §17② 단서).";
+    }
+    if (plannedCond) {
+      summary +=
+        " 지방보조사업 내용이 포함된 국고보조사업의 정산보고서 검증을 먼저 받으면 지방보조금 검증은 따로 받지 않아도 됩니다(지방보조금법 §17② 단서 — '이미 검증을 받은 경우'만 제외). 국고 검증을 받기 전에는 지방보조금 검증 제외를 확정하지 마세요.";
+    }
+    if (dupUndetermined || plannedUndetermined) {
+      summary +=
+        " 정산보고서 검증은 필요하지만, 지방보조금 쪽 검증을 따로 받아야 하는지는 단위 사업별 국고보조금 총액을 입력해야 확정됩니다: 국고가 사업별 1억 원 이상이어서 국고 정산보고서 검증을 받으면 지방보조금 검증은 중복 제외되고, 1억 원 미만이면 지방보조금 기준(3억 원 이상)대로 따로 검증을 받아야 합니다(지방보조금법 §17② 단서).";
+    }
+  } else if (auditConditional) {
     verdict = VERDICT.CONDITIONAL;
-    headline = "특례(타법 감사 갈음·직전 연도 제출 생략·중복 검증 제외) 요건 확인이 필요합니다.";
-    summary = auditConditional
-      ? priorSpecificAuditSubmitted
-        ? "기관 합산 보조금 10억 원 이상 특정사업자이나, 2년 이상 계속 교부 및 직전 회계연도 감사보고서 제출 요건을 충족하는 경우에 한해 당해 연도 회계감사보고서 제출을 생략할 수 있습니다."
-        : "기관 합산 보조금 10억 원 이상 특정사업자이나, 다른 법률에 따른 회계감사보고서에 해당 보조사업에 관한 감사의견을 포함해 제출하면 갈음할 수 있습니다(보조금법 §27조의2②·지방보조금법 §18②)."
-      : "지방보조금 3억 원 이상이나 국고보조금 정산보고서 검증 대상 사업에 이미 포함된 경우 중복 검증이 면제됩니다(지방보조금법 §17② 단서).";
+    headline = "특례(타법 감사 갈음·직전 연도 제출 생략) 요건 확인이 필요합니다.";
+    summary = priorSpecificAuditSubmitted
+      ? "기관 합산 보조금 10억 원 이상 특정사업자이나, 2년 이상 계속 교부 및 직전 회계연도 감사보고서 제출 요건을 충족하는 경우에 한해 당해 연도 회계감사보고서 제출을 생략할 수 있습니다."
+      : "기관 합산 보조금 10억 원 이상 특정사업자이나, 다른 법률에 따른 회계감사보고서에 해당 보조사업에 관한 감사의견을 포함해 제출하면 갈음할 수 있습니다(보조금법 §27조의2②·지방보조금법 §18②).";
+  } else if (missingFields.length > 0) {
+    verdict = VERDICT.INSUFFICIENT;
+    headline = INSUFFICIENT_HEADLINE;
+    summary = insufficientSummary(
+      missingFields,
+      "해당 사업뿐이면 기관 합산 칸에 사업별 금액과 같은 금액을, 받지 않는 보조금은 0을 입력하세요. 입력된 칸만으로는 검증·회계감사 의무가 확정되지 않았습니다."
+    );
   } else if (anyApproaching) {
     verdict = VERDICT.APPROACHING;
     headline = "보조금 검증 또는 특정사업자 감사 기준(85~99%)에 근접했습니다.";
@@ -1111,42 +1644,225 @@ export function evaluateSubsidy(input = {}) {
       "외부 감사인의 정산검증·회계감사 법정 의무는 없으나, 보조사업 실적보고서·정산보고서 자체 제출(종료 후 2개월 이내)과 집행잔액·발생이자 반납 의무는 금액과 무관하게 적용됩니다.";
   }
 
+  const partialDetermined =
+    missingFields.length > 0 && (verdict === VERDICT.REQUIRED || verdict === VERDICT.CONDITIONAL);
+  if (partialDetermined) {
+    summary += ` 미입력 칸(${missingFields.join(" · ")})은 판정에 반영하지 않았습니다.`;
+  }
+
   const notes = [
+    ...(partialDetermined ? [partialInputNote(missingFields)] : []),
+    ...(dupClaimNotApplied || plannedNotApplied
+      ? [
+          "중복 검증 제외 미적용: 국고보조금이 사업별 1억 원 미만이어서 국고 정산보고서 검증 대상이 아니므로, 지방보조금은 지방보조금법 기준(3억 원 이상)대로 검증을 받아야 합니다(지방보조금법 §17② 단서는 국고 검증을 실제로 받은 경우에만 적용).",
+        ]
+      : []),
+    ...(dupUndetermined || plannedUndetermined
+      ? [
+          "중복 검증 제외 미확정: 단위 사업별 국고보조금 총액이 입력되지 않아 국고 정산보고서 검증 대상인지 확인되지 않았습니다. 국고가 사업별 1억 원 이상으로 검증을 받는 경우에만 지방보조금 검증이 제외되므로(지방보조금법 §17② 단서), 국고 금액을 확인하기 전에는 지방보조금 검증을 따로 의뢰할지 확정하지 마세요.",
+        ]
+      : []),
     "소관 부처: 국고보조금 법령 및 국고보조금 통합관리지침은 기획예산처 소관이며(2026-05-20 발령 제2026-108호), 지방보조금은 행정안전부·소관 지자체 기준을 따릅니다.",
-    "조달·나라장터 위탁 기준: 추정가격 2,000만 원 초과 물품·용역(건설공사 2억·전문공사 1억·기타공사 8천만 초과)은 조달청·지자체 위탁 또는 나라장터(G2B)로 계약하고 계약일로부터 15일 내 보조금시스템에 등록해야 합니다(통합관리지침 §21②③⑤).",
+    `조달·나라장터 기준(국고보조사업): 민간보조사업자 등이 추정가격 ${kr(RULES.subsidy.procurementOverMan)}만 원 초과 물품·용역(건설공사 2억·전문공사 1억·기타공사 8천만 초과) 계약을 체결하는 경우 조달청·지자체 위탁 또는 나라장터(G2B)로 계약하도록 정하고 있으며, 중앙관서의 장이 곤란하다고 인정하면 예외입니다. 계약서는 계약일부터 15일 이내 보조금시스템에 등록합니다(통합관리지침 §21②③⑤). 지방보조사업 계약은 지방보조금 관리기준과 교부조건을 확인하세요.`,
   ];
   if (recipientType === "public_corp") {
     notes.push(
-      "공기업·준정부기관·지방공기업은 기획예산처장관 고시 기준에 따라 결산서·회계감사보고서로 정산검증을 갈음할 수 있는지 교부기관에 사전 확인하세요(보조금령 §12조의2② 단서)."
+      "공공기관·지방공기업은 결산서·회계감사보고서로 정산보고서 검증을 갈음할 수 있는지 교부기관에 사전 확인하세요(국고보조금 통합관리지침 §28①)."
     );
   }
-  if (natAuditRaw || locAuditRaw) {
+  if (auditRawKnown) {
     notes.push(
-      "다른 법률(외감법 등) 또는 지자체 조례에 따른 위탁감사·회계감사보고서로 갈음하려면 해당 감사보고서에 보조사업에 관한 감사의견이 반드시 포함되어야 합니다(보조금법 §27조의2②·지방보조금법 §18②)."
+      "다른 법률(외감법 등)에 따른 회계감사보고서로 갈음하려면 해당 감사보고서에 보조사업에 관한 감사의견이 반드시 포함되어야 합니다(보조금법 §27조의2②·지방보조금법 §18②)."
+    );
+  }
+
+  // ── 의무·속성·독립 안내 ─────────────────────────────────
+  const verifyTri = triOr(natVerify, locVerifyRaw); // 국고·지방 중 적어도 한 번의 정산보고서 검증
+  const verifyStatus =
+    verifyTri === true
+      ? IS.CONFIRMED
+      : verifyTri === null
+        ? IS.UNDETERMINED
+        : isApproaching(natProj, RULES.subsidy.nationalVerify) || isApproaching(locProj, RULES.subsidy.localVerify)
+          ? IS.APPROACHING
+          : IS.NOT_APPLICABLE;
+  const needNat = natVerify === null ? ["단위 사업별 국고보조금 총액"] : [];
+  const needLoc = locVerifyRaw === null ? ["단위 사업별 지방보조금 총액"] : [];
+  // 지방보조금 쪽 별도 검증: 3억 원 이상이어도 국고 검증을 '이미 받은 경우'는 제외(지방보조금법 §17② 단서)
+  const locStatus =
+    locVerifyRaw === false
+      ? IS.NOT_APPLICABLE
+      : coverage === "none" || natVerify === false
+        ? triStatus(locVerifyRaw)
+        : coverage === "done"
+          ? natVerify === true
+            ? IS.EXCLUDED
+            : IS.UNDETERMINED
+          : locVerifyRaw === true && natVerify === true
+            ? IS.CONDITIONAL
+            : IS.UNDETERMINED;
+  const auditStatus = auditRawKnown
+    ? specialCase
+      ? IS.CONDITIONAL
+      : IS.CONFIRMED
+    : natAuditRaw === null || locAuditRaw === null
+      ? IS.UNDETERMINED
+      : isApproaching(natOrg, RULES.subsidy.specificAudit) || isApproaching(locOrg, RULES.subsidy.specificAudit)
+        ? IS.APPROACHING
+        : IS.NOT_APPLICABLE;
+  const methodUndetermined =
+    verifyStatus === IS.CONFIRMED && (natVerify === null || locStatus === IS.UNDETERMINED);
+  const items = [
+    duty(
+      "main",
+      "verify",
+      "정산검증",
+      "정산보고서 검증",
+      verifyStatus,
+      verifyStatus === IS.CONFIRMED
+        ? "감사인(회계법인·감사반)의 정산보고서 검증이 적어도 한 번 필요합니다. 국고·지방 재원별로 어느 쪽 검증을 받는지는 아래 두 항목을 보세요."
+        : verifyStatus === IS.UNDETERMINED
+          ? "사업별 보조금 총액이 입력돼야 검증 대상 여부를 확정할 수 있습니다."
+          : `국고 사업별 ${RULES.subsidy.nationalVerify}억 원·지방 사업별 ${RULES.subsidy.localVerify}억 원 기준 미만입니다.`,
+      "보조금법 §27② · 지방보조금법 §17②",
+      { requiredInputs: verifyStatus === IS.UNDETERMINED ? [...needNat, ...needLoc] : [] }
+    ),
+    attr(
+      "verify_nat",
+      "재원별 방법",
+      "국고보조금 정산보고서 검증 대상 여부",
+      triStatus(natVerify),
+      natVerify === true
+        ? `단위 사업별 국고보조금 ${RULES.subsidy.nationalVerify}억 원 이상으로 국고 정산보고서 검증 대상입니다.`
+        : natVerify === null
+          ? `단위 사업별 국고보조금이 ${RULES.subsidy.nationalVerify}억 원 이상인지 입력해야 확정됩니다.`
+          : `단위 사업별 국고보조금이 ${RULES.subsidy.nationalVerify}억 원 미만입니다.`,
+      "보조금법 §27② · 영 §12조의2②",
+      {
+        statusLabel: natVerify === true ? "대상" : natVerify === null ? "미확정" : "미해당",
+        requiredInputs: needNat,
+        badgeSuffix: methodUndetermined ? "재원별 방법 미확정" : "",
+      }
+    ),
+    attr(
+      "verify_loc",
+      "재원별 방법",
+      "지방보조금 정산보고서 별도 검증 여부",
+      locStatus,
+      locStatus === IS.EXCLUDED
+        ? "지방보조사업 내용이 포함된 국고보조사업의 정산보고서 검증을 이미 받았다고 입력했으므로 지방보조금 검증은 따로 받지 않아도 됩니다(3억 원 미만이면 애초에 대상이 아닙니다)."
+        : locStatus === IS.CONDITIONAL
+          ? "국고 정산보고서 검증을 먼저 받으면 지방보조금 검증은 제외됩니다. 받기 전에는 지방보조금 검증을 따로 받아야 하는 것으로 보세요."
+          : locStatus === IS.UNDETERMINED
+            ? "국고 정산보고서가 검증 대상인지(또는 지방보조금이 3억 원 이상인지) 확인돼야 지방보조금 검증을 따로 받는지 정해집니다."
+            : locStatus === IS.CONFIRMED
+              ? coverage !== "none"
+                ? "국고보조금이 검증 대상이 아니어서 중복 제외가 적용되지 않습니다. 지방보조금 기준대로 검증을 받아야 합니다."
+                : `단위 사업별 지방보조금 ${RULES.subsidy.localVerify}억 원 이상으로 지방보조금 정산보고서 검증을 받아야 합니다.`
+              : `단위 사업별 지방보조금이 ${RULES.subsidy.localVerify}억 원 미만입니다.`,
+      "지방보조금법 §17②",
+      {
+        statusLabel:
+          locStatus === IS.EXCLUDED
+            ? "중복 제외"
+            : locStatus === IS.CONDITIONAL
+              ? "국고 검증 받으면 제외"
+              : locStatus === IS.UNDETERMINED
+                ? "미확정"
+                : locStatus === IS.CONFIRMED
+                  ? "별도 검증 필요"
+                  : "미해당",
+        requiredInputs: locStatus === IS.UNDETERMINED ? [...needLoc, ...needNat] : [],
+        badgeSuffix: methodUndetermined ? "재원별 방법 미확정" : "",
+      }
+    ),
+    duty(
+      "main",
+      "specific_audit",
+      "특정사업자 감사",
+      "특정사업자 회계감사",
+      auditStatus,
+      auditStatus === IS.CONFIRMED
+        ? `기관 합산 보조금 ${RULES.subsidy.specificAudit}억 원 이상으로 특정사업자 회계감사 대상입니다.`
+        : auditStatus === IS.CONDITIONAL
+          ? priorSpecificAuditSubmitted
+            ? "기관 합산 10억 원 이상이나, 2년 이상 계속 교부·직전 연도 감사보고서 제출 요건을 충족하면 당해 연도 제출을 생략할 수 있습니다."
+            : "기관 합산 10억 원 이상이나, 다른 법률에 따른 회계감사보고서에 보조사업 감사의견을 포함해 제출하면 갈음할 수 있습니다."
+          : auditStatus === IS.UNDETERMINED
+            ? "기관 합산 보조금 총액이 입력돼야 확정할 수 있습니다."
+            : `기관 합산 보조금이 국고·지방 각각 ${RULES.subsidy.specificAudit}억 원 미만입니다.`,
+      "보조금법 §27조의2 · 지방보조금법 §18",
+      {
+        requiredInputs:
+          auditStatus === IS.UNDETERMINED
+            ? [
+                ...(natAuditRaw === null ? ["기관 합산 국고보조금 총액"] : []),
+                ...(locAuditRaw === null ? ["기관 합산 지방보조금 총액"] : []),
+              ]
+            : [],
+      }
+    ),
+    duty(
+      "base",
+      "report",
+      "실적보고",
+      "실적보고서·정산보고서 제출",
+      IS.CONFIRMED,
+      "외부 검증·회계감사 대상 여부와 무관하게 사업 완료·폐지·회계연도 종료 후 2개월 이내 제출해야 합니다.",
+      "보조금법 §27① · 영 §12① · 지방보조금법 §17①"
+    ),
+  ];
+  const limits = [];
+  if (procurementOver) {
+    items.push(
+      info(
+        "procurement",
+        "계약 절차",
+        "계약금액 기준 초과 · 적용 절차 확인",
+        IS.UNDETERMINED,
+        `입력한 계약 추정가격이 ${kr(RULES.subsidy.procurementOverMan)}만 원을 초과합니다. 해당 계약이 국고보조사업 계약인지, 조달청·지자체 위탁 또는 나라장터 계약 대상인지, 중앙관서장의 예외 인정이 있는지에 따라 적용 절차가 달라집니다.`,
+        "국고보조금 통합관리지침 §21②③",
+        { statusLabel: "확인 필요" }
+      )
+    );
+    limits.push(
+      "계약 절차: 이 진단은 계약 추정가격이 기준을 넘는지만 확인합니다. 계약의 재원(국고·지방)·적용 대상·예외 인정 여부는 입력받지 않으므로 조달·나라장터 계약 의무를 확정하지 않습니다. 교부기관과 교부조건으로 확인하세요."
+    );
+  }
+  if (locStatus === IS.CONDITIONAL) {
+    limits.push(
+      "지방보조금 검증 제외는 국고보조사업 정산보고서 검증을 '이미 받은 경우'에만 적용됩니다(지방보조금법 §17② 단서). '포함 예정'으로 입력했으므로 제외를 확정하지 않았습니다."
     );
   }
 
   const deadlines = [
-    "실적보고서·정산보고서(정산검증보고서 첨부): 사업 완료·폐지·회계연도 종료일부터 2개월 이내 제출(보조금령 §12① · 지방보조금령 §9①)",
-    "특정사업자 감사인 선임: 보조금 교부결정 통지일부터 3개월 이내(보조금령 §12조의3① · 지방보조금령 §11①)",
-    "특정사업자 회계감사보고서 제출: 회계연도 종료일부터 4개월 이내(보조금령 §12조의3② · 지방보조금령 §11④)",
+    W("실적보고서·정산보고서: 사업 완료·폐지·회계연도 종료일부터 2개월 이내 제출(보조금령 §12① · 지방보조금령 §9①)", "report"),
+    W("정산보고서 검증: 검증 대상 사업은 위 정산보고서에 감사인의 검증보고서를 붙여 같은 기한 내 제출(보조금법 §27② · 지방보조금법 §17②)", "verify"),
+    W("특정사업자 감사인 선임: 보조금 교부결정 통지일부터 3개월 이내(보조금령 §12조의3① · 지방보조금령 §11①)", "specific_audit"),
+    W("특정사업자 회계감사보고서 제출: 회계연도 종료일부터 4개월 이내(보조금령 §12조의3② · 지방보조금령 §11④)", "specific_audit"),
   ];
 
   const sanctions = [
-    "실적·정산보고서 지연 제출 시 차기 최초 교부 보조금 삭감: 3개월 이상 10% 이하 · 6개월 이상 20% 이하 · 12개월 이상 50% 이하(보조금법 §27③·영 §12③, 지방보조금법 §17③·영 §9④)",
+    W("실적·정산보고서 지연 제출 시 차기 최초 교부 보조금 삭감: 3개월 이상 10% 이하 · 6개월 이상 20% 이하 · 12개월 이상 50% 이하(보조금법 §27③·영 §12③, 지방보조금법 §17③·영 §9④)", "report"),
     "사전승인 없는 비목 변경·사업기간 외 집행·부가세 환급분 미반납·자부담 비율 미달·이해관계자 거래는 정산 불인정 및 환수 대상(통합관리지침 §21·§26)",
   ];
 
   const checklist = [
     "e나라도움(국고) 또는 보탬e(지방) 재원별 집행내역과 전용계좌 잔액·발생이자를 월별 대사하세요.",
     "과세사업자는 환급 가능한 부가가치세를 사업비에서 제외하고, 사전승인 항목(비목 변경·이월·3천만 원↑ 기자재)의 공문을 보관하세요.",
-    "추정가격 2,000만 원 초과 물품·용역 계약은 나라장터(G2B)·조달 위탁 절차를 준수하고 15일 내 시스템에 등록하세요.",
-    verdict === VERDICT.REQUIRED || verdict === VERDICT.CONDITIONAL
-      ? "회계법인 또는 공인회계사 감사반을 조기 선정해 정산검증(2개월 내) 및 특정사업자 감사(교부결정 3개월 내 선임·종료 후 4개월 내 제출) 일정을 맞추세요."
-      : "발주처 개별 운영지침(단가 한도·증빙 서류)에 따라 사업 종료 후 2개월 이내 실적보고서를 제출하세요.",
+    procurementOver
+      ? `추정가격 ${kr(RULES.subsidy.procurementOverMan)}만 원 초과 계약: 국고보조사업 계약인지, 조달청·지자체 위탁 또는 나라장터 계약 대상인지와 예외 인정 여부를 교부기관에 확인하세요(통합관리지침 §21).`
+      : `물품·용역 계약 전에 추정가격 ${kr(RULES.subsidy.procurementOverMan)}만 원 초과 여부와 적용되는 계약 절차(국고보조사업은 통합관리지침 §21)를 확인하세요.`,
+    ...(verdict === VERDICT.INSUFFICIENT
+      ? [`미입력 칸(${missingFields.join(" · ")})을 교부결정통지서 기준으로 입력한 뒤 다시 판정하세요(받지 않는 보조금은 0).`]
+      : []),
+    W("정산보고서 검증: 회계법인 또는 공인회계사 감사반을 조기 선정해 정산보고서 제출 기한(종료 후 2개월) 안에 검증보고서를 받으세요.", "verify"),
+    W("특정사업자 회계감사: 교부결정 통지일부터 3개월 이내 감사인을 선임하고 회계연도 종료 후 4개월 이내 감사보고서를 제출하세요.", "specific_audit"),
+    W("발주처 개별 운영지침(단가 한도·증빙 서류)에 따라 사업 종료 후 2개월 이내 실적보고서·정산보고서를 제출하세요.", "report"),
   ];
 
-  return {
+  return finalize(
+    {
     trackId: "subsidy",
     trackTitle: TRACK_MAP.subsidy.title,
     verdict,
@@ -1154,19 +1870,18 @@ export function evaluateSubsidy(input = {}) {
     headline,
     summary,
     errors: [],
+    missingFields,
     criteria,
     statutes: [
       "보조금 관리에 관한 법률 제27조·제27조의2 (시행 2026-06-02) · 시행령 제12조·제12조의2·제12조의3 (시행 2026-12-03)",
       "지방자치단체 보조금 관리에 관한 법률 제17조·제18조 (시행 2026-10-20) · 시행령 제9조·제10조·제11조 (시행 2026-11-17)",
       "기획예산처 국고보조금 통합관리지침 제21조·제26조~제28조 (발령 2026-108, 시행 2026-05-20)",
     ],
-    deadlines,
-    sanctions,
-    notes,
-    checklist,
     contactUrl: buildContactUrl("subsidy"),
     asOfDate: AS_OF_DATE,
-  };
+    },
+    { items, deadlines, sanctions, checklist, notes, limits }
+  );
 }
 
 /**
@@ -1204,7 +1919,16 @@ export function evaluateNonprofit(input = {}) {
 
   const unspecifiedDonors = Boolean(input.unspecifiedDonors);
   const baiAudited = Boolean(input.baiAudited);
-  const over5pctStock = Boolean(input.over5pctStock);
+  // 상증령 §41조의2⑥(→ §38⑳)에 해당하는 공익법인인지: yes · no · unknown(모름).
+  // §38⑳은 "법 §48⑪ 각 호 요건을 모두 충족하여 … 부과대상에서 제외되는 공익법인등으로서" 5% 초과 출연·취득·보유 유형을 정하므로,
+  // 5% 초과 주식을 출연받았다는 사실만으로는 해당 여부가 정해지지 않는다. 종전 체크(true)는 yes, 해제는 no 와 같다.
+  const stock5Status = input.stock5pctStatus ?? (input.over5pctStock ? "yes" : "no");
+  if (!["yes", "no", "unknown"].includes(stock5Status)) {
+    return invalidResult("nonprofit", ["상증령 제38조제20항 해당 여부 선택값이 올바르지 않습니다."]);
+  }
+  const over5pctStock = stock5Status === "yes";
+  const stock5Unknown = stock5Status === "unknown";
+  const STOCK5_FIELD = "상증령 제38조제20항 해당 여부(주식 5% 초과 출연·취득·보유 공익법인)";
 
   const allBlank =
     pPrevBook.value === null &&
@@ -1215,51 +1939,140 @@ export function evaluateNonprofit(input = {}) {
     pCurrSum.value === null;
 
   if (entityType !== "school_univ" && allBlank && !over5pctStock) {
-    return invalidResult("nonprofit", [
-      "직전 또는 당기 총자산·수입금액·출연재산가액 중 1개 이상을 입력해 주세요.",
-    ]);
+    // 판정은 종전대로 '입력 오류'로 두고, 법인 유형만으로 확정되는 안내는 별도 줄(typeNotices)로 낸다.
+    const typeNotices =
+      entityType === "school_k12"
+        ? [
+            "초·중·고·유치원 학교법인: 수치와 무관하게 결산서를 관할청에 제출할 때 학교법인 감사 전원이 서명·날인한 감사보고서를 첨부해야 합니다(사립학교법 §31④).",
+          ]
+        : entityType === "welfare"
+          ? [
+              "사회복지법인: 수치와 무관하게 법인회계 결산보고서(감사보고서 첨부)를 다음 연도 3월 31일까지 시장·군수·구청장에게 제출해야 합니다(사회복지법인 및 사회복지시설 재무·회계 규칙 §19·§20). 상증세법상 외부회계감사 의무와는 별개입니다.",
+            ]
+          : [];
+    return invalidResult(
+      "nonprofit",
+      ["직전 또는 당기 총자산·수입금액·출연재산가액 중 1개 이상을 입력해 주세요."],
+      typeNotices
+    );
   }
 
-  const prevBook = pPrevBook.value ?? 0;
+  // 빈칸은 0으로 보지 않는다(범위로 판정).
+  // 직전 총자산은 부동산을 장부가액과 상증세법 평가액 중 큰 금액으로 반영한 금액이다(상증령 §43③1호).
+  //  - 장부·평가액 반영 총자산이 모두 있으면 둘 중 큰 금액으로 확정.
+  //  - 평가액 반영 총자산 칸이 비어 있으면 "장부 이상, 얼마인지는 모름"(0으로 대체하지 않는다).
+  //  - 장부 총자산 칸이 비어 있으면 평가액 반영 총자산은 하한으로만 쓴다.
+  const prevBook = pPrevBook.value;
   const prevEval = pPrevEval.value;
-  const effPrevAssets = Math.max(prevBook, prevEval ?? 0);
-  const evalHigher = prevEval !== null && prevEval > prevBook;
-  const prevRev = pPrevRev.value ?? 0;
-  const prevContrib = pPrevContrib.value ?? 0;
-  const prevSum = prevRev + prevContrib;
+  const prevRev = pPrevRev.value;
+  const prevContrib = pPrevContrib.value;
+  const prevAssetsRange =
+    prevBook !== null && prevEval !== null
+      ? rangeOf(Math.max(prevBook, prevEval))
+      : rangeOf(null, Math.max(prevBook ?? 0, prevEval ?? 0));
+  // 평가액이 장부보다 크다는 말은 두 금액을 모두 입력해 비교한 경우에만 한다.
+  const evalHigher = prevBook !== null && prevEval !== null && prevEval > prevBook;
+  const evalOnly = prevBook === null && prevEval !== null;
+  const effPrevAssets = prevAssetsRange.known ? prevAssetsRange.lo : null;
+  const prevRevRange = rangeOf(prevRev);
+  const prevContribRange = rangeOf(prevContrib);
+  const prevSumRange = {
+    lo: prevRevRange.lo + prevContribRange.lo,
+    hi: prevRevRange.hi + prevContribRange.hi,
+    known: prevRevRange.known && prevContribRange.known,
+  };
+  const prevSum = prevSumRange.known ? prevSumRange.lo : null;
 
-  const effCurrAssets = pCurrAssets.value ?? effPrevAssets;
-  const effCurrSum = pCurrSum.value ?? prevSum;
+  // 세무확인(상증령 §43②1호)·공시 서식(상증령 §43조의5②)은 당기 사업연도 종료일 수치로 판정한다.
+  // 당기 칸이 비어 있으면 직전 연도 수치로 대신하지 않고 "모름"으로 둔다(직전 수치 가정 계산은 참고 주석으로만).
+  const currAssets = pCurrAssets.value;
+  const currSum = pCurrSum.value;
+  const currAssetsRange = rangeOf(currAssets);
+  const currSumRange = rangeOf(currSum);
 
-  const isExemptSectorFromTaxLawAudit =
-    (entityType === "school_k12" || entityType === "religious") && !over5pctStock;
+  const sectorExemptible = entityType === "school_k12" || entityType === "religious";
+  // 업종 특례 제외가 확정(§38⑳ 미해당)인 경우만 true. '모름'이면 특례 배제 여부가 미확정이다.
+  const isExemptSectorFromTaxLawAudit = sectorExemptible && stock5Status === "no";
+  const sectorExemptUnknown = sectorExemptible && stock5Unknown;
 
-  const auditByAsset = effPrevAssets >= 100;
-  const auditBySum = prevSum >= 50;
-  const auditByContrib = prevContrib >= 20;
+  const auditByAsset = triGte(prevAssetsRange, RULES.nonprofit.auditAssets);
+  const auditBySum = triGte(prevSumRange, RULES.nonprofit.auditSum);
+  const auditByContrib = triGte(prevContribRange, RULES.nonprofit.auditContribution);
+  const sizeAudit = triOr(auditByAsset, auditBySum, auditByContrib);
 
-  const taxLawAuditRequired =
-    !isExemptSectorFromTaxLawAudit &&
-    (auditByAsset || auditBySum || auditByContrib || over5pctStock);
   const univAuditRequired = entityType === "school_univ";
-  const auditRequired = univAuditRequired || taxLawAuditRequired;
+  // 3값: true=의무 확정, false=미해당 확정, null=빈칸 때문에 확정 불가
+  const auditRequired = univAuditRequired
+    ? true
+    : isExemptSectorFromTaxLawAudit
+      ? false
+      : over5pctStock
+        ? true
+        : stock5Unknown
+          ? // 모름: 규모 기준으로 독립 확정되는 외부감사는 그대로 확정, 특례에만 기대는 '미해당·제외'는 미확정
+            !sectorExemptible && sizeAudit === true
+            ? true
+            : null
+          : sizeAudit;
 
   const auditApproaching =
-    !auditRequired &&
+    auditRequired === false &&
     !isExemptSectorFromTaxLawAudit &&
     (isApproaching(effPrevAssets, 100) ||
       isApproaching(prevSum, 50) ||
       isApproaching(prevContrib, 20));
 
-  const taxCheckSizeMet = effCurrAssets >= 5 || effCurrSum >= 3;
-  const taxCheckRequired = taxCheckSizeMet && !unspecifiedDonors && !baiAudited;
+  const taxCheckSizeMet = triOr(
+    triGte(currAssetsRange, RULES.nonprofit.taxAssets),
+    triGte(currSumRange, RULES.nonprofit.taxSum)
+  );
+  const taxCheckWaived = unspecifiedDonors || baiAudited;
+  const taxCheckRequired = taxCheckWaived ? false : taxCheckSizeMet;
 
-  const disclosureExempt = entityType === "religious" && !over5pctStock;
+  // 결산서류 공시: 종교단체(상증령 §12 1호)는 공시 대상에서 제외(상증령 §43조의5① 본문, 주식 5% 초과 §41조의2⑥ 해당은 공시 대상)
+  const disclosureExempt = entityType === "religious" && stock5Status === "no";
+  const disclosureUnknown = entityType === "religious" && stock5Unknown;
   const disclosureFormat = disclosureExempt
     ? "제외"
-    : effCurrAssets >= 5 || effCurrSum >= 3 || over5pctStock
+    : over5pctStock || taxCheckSizeMet === true
       ? "표준서식"
-      : "간편서식";
+      : taxCheckSizeMet === false && !stock5Unknown
+        ? "간편서식"
+        : "서식 미정";
+
+  // 표준·간편서식 구분이 당기 수치에 달려 있는데 그 수치가 비어 있는 경우
+  const formatPendingCurr = !disclosureExempt && !over5pctStock && taxCheckSizeMet === null;
+  // 서식 미정: 당기 수치가 비었거나, 당기 규모는 미달인데 §38⑳ 해당 여부를 모르는 경우(해당하면 표준서식)
+  const formatUndetermined = formatPendingCurr || (!disclosureExempt && stock5Unknown && taxCheckSizeMet === false);
+
+  // 판정에 필요한데 비어 있는 칸(판정을 바꿀 수 있는 칸만)
+  const missingFields = [];
+  if (auditRequired === null) {
+    if (auditByAsset === null) {
+      if (prevBook === null) missingFields.push("직전 사업연도 말 장부상 총자산");
+      if (prevEval === null) missingFields.push("부동산 상증법 평가액 반영 총자산");
+    }
+    if (prevRev === null) missingFields.push("직전 사업연도 수입금액");
+    if (prevContrib === null) missingFields.push("직전 사업연도 출연받은 재산가액");
+  }
+  if (stock5Unknown && (auditRequired === null || disclosureUnknown || formatUndetermined)) {
+    missingFields.push(STOCK5_FIELD);
+  }
+  const currMissing = [];
+  if (taxCheckSizeMet === null && (taxCheckRequired === null || formatUndetermined)) {
+    if (currAssets === null) currMissing.push("당기 말 총자산");
+    if (currSum === null) currMissing.push("당기 (수입금액 + 출연재산) 합계");
+  }
+  missingFields.push(...currMissing);
+  // 당기 수치가 있어야 확정되는 항목(세무확인 대상 여부·공시 서식)
+  const pendingCurrText =
+    taxCheckRequired === null && formatPendingCurr
+      ? "외부전문가 세무확인 대상 여부와 결산서류 공시 서식(표준·간편)은"
+      : taxCheckRequired === null
+        ? "외부전문가 세무확인 대상 여부는"
+        : formatPendingCurr
+          ? "결산서류 공시 서식(표준·간편)은"
+          : "";
 
   const criteria = [];
   if (univAuditRequired) {
@@ -1271,75 +2084,93 @@ export function evaluateNonprofit(input = {}) {
       statusLabel: "충족",
       cite: "사립학교법 §31④",
     });
-  } else if (isExemptSectorFromTaxLawAudit) {
+  } else if (isExemptSectorFromTaxLawAudit || sectorExemptUnknown) {
     criteria.push({
       name: "상증세법 공익법인 외부감사 업종 특례",
       input: entityType === "religious" ? "종교단체" : "초·중·고·유치원 학교법인",
       threshold: "상증세법 외부감사 제외 (주식 5% 초과 출연 제외)",
-      status: "excluded",
-      statusLabel: "제외",
+      status: sectorExemptUnknown ? "missing" : "excluded",
+      statusLabel: sectorExemptUnknown ? "특례 배제 미확인" : "제외",
       cite: "상증령 §43④ · §12 1·2호",
     });
   } else {
     criteria.push(
       {
         name: "외부감사 — 직전 총자산 (부동산 평가액 비교)",
-        input: fmtEok(effPrevAssets) + (evalHigher ? " (평가액 적용)" : ""),
+        input:
+          effPrevAssets !== null
+            ? fmtEok(effPrevAssets) + (evalHigher ? " (평가액 적용)" : "")
+            : evalOnly
+              ? `장부 총자산 미입력 (평가액 반영 총자산 ${fmtEok(prevEval)} 이상)`
+              : prevBook !== null
+                ? `장부 ${fmtEok(prevBook)} 이상 (평가액 반영 총자산 미입력)`
+                : "미입력",
         threshold: "100억 원 이상",
-        status: auditByAsset
-          ? "met"
-          : isApproaching(effPrevAssets, 100)
-            ? "approaching"
-            : "unmet",
-        statusLabel: auditByAsset
-          ? "충족"
-          : isApproaching(effPrevAssets, 100)
-            ? "임박"
-            : "미충족",
+        ...triRow(auditByAsset, effPrevAssets, 100),
         cite: "상증법 §50③ · 영 §43③1호",
       },
       {
         name: "외부감사 — 직전 (수입금액 + 출연재산)",
-        input: fmtEok(prevSum),
+        input:
+          prevSum !== null
+            ? fmtEok(prevSum)
+            : prevRev !== null
+              ? `수입 ${fmtEok(prevRev)} · 출연재산 미입력`
+              : prevContrib !== null
+                ? `수입금액 미입력 · 출연 ${fmtEok(prevContrib)}`
+                : "미입력",
         threshold: "50억 원 이상",
-        status: auditBySum ? "met" : isApproaching(prevSum, 50) ? "approaching" : "unmet",
-        statusLabel: auditBySum ? "충족" : isApproaching(prevSum, 50) ? "임박" : "미충족",
+        ...triRow(auditBySum, prevSum, 50),
         cite: "상증령 §43③2호",
       },
       {
         name: "외부감사 — 직전 출연재산가액",
         input: fmtEok(prevContrib),
         threshold: "20억 원 이상",
-        status: auditByContrib
-          ? "met"
-          : isApproaching(prevContrib, 20)
-            ? "approaching"
-            : "unmet",
-        statusLabel: auditByContrib ? "충족" : isApproaching(prevContrib, 20) ? "임박" : "미충족",
+        ...triRow(auditByContrib, prevContrib, 20),
         cite: "상증령 §43③3호",
       }
     );
   }
 
+  const currInputText = `당기 자산 ${fmtEok(currAssets)} · 수입+출연 ${fmtEok(currSum)}`;
   criteria.push(
     {
       name: "외부전문가 세무확인 (독립 전문가 2명 이상)",
-      input: `당기 자산 ${fmtEok(effCurrAssets)} · 수입+출연 ${fmtEok(effCurrSum)}`,
+      input: currInputText,
       threshold: "총자산 5억↑ 또는 (수입+출연) 3억↑",
-      status: taxCheckRequired ? "met" : taxCheckSizeMet ? "excluded" : "unmet",
-      statusLabel: taxCheckRequired
-        ? "의무"
-        : taxCheckSizeMet
-          ? "특례제외"
-          : "미해당",
+      status:
+        taxCheckRequired === true
+          ? "met"
+          : taxCheckWaived && taxCheckSizeMet !== false
+            ? "excluded"
+            : taxCheckSizeMet === null
+              ? "missing"
+              : "unmet",
+      statusLabel:
+        taxCheckRequired === true
+          ? "의무"
+          : taxCheckWaived && taxCheckSizeMet !== false
+            ? "특례제외"
+            : taxCheckSizeMet === null
+              ? "미입력"
+              : "미해당",
       cite: "상증법 §50①② · 영 §43②",
     },
     {
       name: "국세청 홈택스 결산서류등 공시",
-      input: disclosureExempt ? "종교단체(제외)" : `${disclosureFormat} 공시 대상`,
+      input: disclosureExempt
+        ? "종교단체(제외)"
+        : disclosureUnknown
+          ? "종교단체(상증령 제38조제20항 해당 여부 미확인)"
+          : disclosureFormat === "서식 미정"
+            ? stock5Unknown && taxCheckSizeMet === false
+              ? "공시 대상 (표준·간편서식은 상증령 제38조제20항 해당 여부 확인 후 결정)"
+              : "공시 대상 (표준·간편서식은 당기 총자산·수입+출연 입력 후 확인)"
+            : `${disclosureFormat} 공시 대상`,
       threshold: "종교단체 제외 모든 공익법인 (4개월 내)",
-      status: disclosureExempt ? "excluded" : "met",
-      statusLabel: disclosureExempt ? "제외" : disclosureFormat,
+      status: disclosureExempt ? "excluded" : disclosureUnknown ? "missing" : "met",
+      statusLabel: disclosureExempt ? "제외" : disclosureUnknown ? "대상 미확인" : disclosureFormat,
       cite: "상증법 §50조의3 · 영 §43조의5",
     }
   );
@@ -1348,40 +2179,143 @@ export function evaluateNonprofit(input = {}) {
   let headline = "";
   let summary = "";
 
-  if (auditRequired) {
+  const stock5Sentence = stock5Unknown
+    ? " 상증령 제38조제20항에 해당하는 공익법인이면 규모·업종과 무관하게 외부회계감사와 표준서식 공시 대상이므로(상증령 §43③④·§43조의5①②), 해당 여부를 확인해 '예' 또는 '아니오'로 선택하세요."
+    : "";
+  const disclosureSentence = disclosureExempt
+    ? "종교단체는 홈택스 결산서류 공시 대상에서 제외됩니다(상증령 §43조의5①)."
+    : disclosureUnknown
+      ? "종교단체의 홈택스 결산서류 공시 대상 여부는 상증령 제38조제20항 해당 여부에 따라 정해집니다(상증령 §43조의5①)."
+    : disclosureFormat === "서식 미정"
+      ? "홈택스 결산서류 공시(종료일 후 4개월 이내)는 대상이며, 표준·간편서식 구분은 당기 총자산·수입+출연 입력 후 확인됩니다."
+      : `홈택스 ${disclosureFormat} 결산서류 공시(종료일 후 4개월 이내)는 대상입니다.`;
+  // 당기 수치 미입력으로 아직 확정하지 못한 항목 안내(확정된 항목과 섞지 않는다)
+  // 근거 조문도 미확정 항목에 맞춘다(공시 제외·서식 확정이면 공시 조문을 붙이지 않는다).
+  const pendingCurrCite =
+    taxCheckRequired === null && formatPendingCurr
+      ? "상증령 §43②1호·§43조의5②"
+      : taxCheckRequired === null
+        ? "상증령 §43②1호"
+        : "상증령 §43조의5②";
+  const pendingCurrSentence = pendingCurrText
+    ? ` ${pendingCurrText} 미입력 칸(${currMissing.join(" · ")})을 입력해야 확인됩니다(당기 사업연도 종료일 기준, ${pendingCurrCite}).`
+    : "";
+  const auditBasisText =
+    "외부회계감사는 직전 총자산 100억 원↑, (수입+출연재산) 50억 원↑, 출연재산 20억 원↑ 중 하나라도 해당하면 의무이므로 세 기준이 모두 확인돼야 '미해당'을 확정할 수 있습니다(상증령 §43③).";
+  const evalBlankHint =
+    auditRequired === null && auditByAsset === null && prevEval === null
+      ? " 보유 부동산이 없으면 '부동산 상증법 평가액 반영 총자산' 칸에 장부상 총자산과 같은 금액을 입력하세요(부동산은 장부가액과 평가액 중 큰 금액으로 판정, 상증령 §43③1호)."
+      : "";
+
+  const confirmedExtras = [];
+  if (entityType === "school_k12") confirmedExtras.push("사립학교법 내부감사");
+  if (taxCheckRequired === true) confirmedExtras.push("외부전문가 세무확인(2명↑)");
+  if (!disclosureExempt && !disclosureUnknown) confirmedExtras.push("결산공시");
+
+  if (auditRequired === true) {
     verdict = VERDICT.REQUIRED;
-    headline = univAuditRequired
-      ? "사립학교법상 외부회계감사 의무 대상입니다."
-      : "공익법인 외부회계감사 의무 대상입니다.";
+    const baseHead = univAuditRequired
+      ? "사립학교법상 외부회계감사 의무 대상"
+      : over5pctStock && sizeAudit !== true
+        ? "공익법인 외부회계감사 의무 대상(상증령 제38조제20항 해당)"
+        : "공익법인 외부회계감사 의무 대상";
+    headline = confirmedExtras.length > 0 ? `${baseHead} · ${confirmedExtras.join(" · ")} 대상입니다.` : `${baseHead}입니다.`;
     summary = univAuditRequired
-      ? "대학교육기관을 설치·경영하는 학교법인은 규모와 무관하게 외부감사인(회계법인·감사반)의 외부감사보고서를 결산서에 첨부해야 합니다(사립학교법 §31④)."
-      : over5pctStock && !auditByAsset && !auditBySum && !auditByContrib
-        ? "내국법인 의결권 주식 5% 초과 출연 공익법인(상증령 §41조의2⑥)은 규모·업종 제외 특례가 배제되어 외부회계감사 의무가 적용됩니다."
+      ? "대학교육기관을 설치·경영하는 학교법인은 결산서에 학교법인 감사 전원이 서명·날인한 감사보고서와 외부감사인(회계법인·감사반)의 외부감사보고서를 함께 첨부해야 합니다(사립학교법 §31④)."
+      : over5pctStock && sizeAudit !== true
+        ? "상증령 제38조제20항 해당 공익법인(상증령 §41조의2⑥)은 규모·업종 제외 특례가 배제되어 외부회계감사 의무가 적용됩니다."
         : "직전 사업연도 총자산 100억 원↑, (수입+출연재산) 50억 원↑, 또는 출연재산 20억 원↑ 기준을 충족해 외감법상 감사인(회계법인·감사반)의 외부감사를 받아야 합니다.";
-    if (evalHigher) {
-      summary += " 보유 부동산의 상증세법 평가액이 장부가액보다 커 평가액 기준으로 산정했습니다(상증령 §43③1호).";
+    if (!univAuditRequired && auditByAsset === true) {
+      if (evalHigher) {
+        summary += " 보유 부동산의 상증세법 평가액이 장부가액보다 커 평가액 기준으로 산정했습니다(상증령 §43③1호).";
+      } else if (evalOnly) {
+        summary += " 장부상 총자산이 입력되지 않아, 입력한 평가액 반영 총자산만으로 100억 원 이상을 확인했습니다(상증령 §43③1호).";
+      }
     }
+    if (over5pctStock && taxCheckRequired === null) {
+      // 주식 5% 초과 출연 공익법인은 규모와 무관하게 표준서식(상증령 §43조의5②) — 세무확인 미확정과 묶지 않는다.
+      summary += " 홈택스 결산서류 공시는 표준서식 대상입니다(내국법인 주식 5% 초과 출연, 상증령 §43조의5②).";
+    }
+    summary += pendingCurrSentence;
+    if (stock5Unknown && formatUndetermined && !formatPendingCurr) {
+      summary += " 결산서류 공시 서식(표준·간편)은 상증령 제38조제20항 해당 여부를 확인해야 정해집니다(해당하면 표준서식, 상증령 §43조의5②).";
+    }
+  } else if (auditRequired === null && taxCheckRequired === true) {
+    // 외부감사는 아직 판정할 수 없지만 세무확인·표준서식 공시는 확정 → 확정된 의무를 제목·요약에 남긴다.
+    verdict = VERDICT.CONDITIONAL;
+    const k12Prefix = entityType === "school_k12" ? "사립학교법 내부감사 · " : "";
+    headline = disclosureUnknown
+      ? `${k12Prefix}외부전문가 세무확인(2명↑) 의무 대상 · 외부회계감사·결산공시 여부는 입력 부족으로 미확정입니다.`
+      : `${k12Prefix}외부전문가 세무확인(2명↑) 및 결산공시 의무 대상 · 외부회계감사 여부는 입력 부족으로 미확정입니다.`;
+    summary =
+      (disclosureUnknown
+        ? "당기 총자산 5억 원↑ 또는 (수입+출연재산) 3억 원↑으로 독립된 외부전문가 2명 이상의 세무확인 보고가 필요합니다(상증령 §43②). "
+        : "당기 총자산 5억 원↑ 또는 (수입+출연재산) 3억 원↑으로 독립된 외부전문가 2명 이상의 세무확인 보고 및 홈택스 표준서식 결산공시가 필요합니다(상증령 §43②·§43조의5②). ") +
+      "외부회계감사 의무 여부는 아직 판정할 수 없습니다. " +
+      insufficientSummary(missingFields, auditBasisText) +
+      stock5Sentence +
+      evalBlankHint;
+  } else if (auditRequired === null || taxCheckRequired === null || formatUndetermined) {
+    verdict = VERDICT.INSUFFICIENT;
+    headline =
+      confirmedExtras.length > 0
+        ? `${confirmedExtras.join(" · ")} 대상 · 나머지 의무·서식은 입력 부족으로 판정할 수 없습니다.`
+        : INSUFFICIENT_HEADLINE;
+    summary =
+      insufficientSummary(
+        missingFields,
+        auditRequired === null
+          ? auditBasisText
+          : (isExemptSectorFromTaxLawAudit
+              ? "외부회계감사는 업종 특례로 제외되지만, "
+              : "외부회계감사는 직전 사업연도 수치 기준 대상이 아니지만, ") +
+            `${pendingCurrText} 당기 수치(총자산 5억 원↑ 또는 수입+출연 3억 원↑)가 있어야 확인됩니다(${pendingCurrCite}).`
+      ) +
+      stock5Sentence +
+      evalBlankHint +
+      (auditRequired === null ? pendingCurrSentence : "") +
+      ` ${disclosureSentence}`;
   } else if (auditApproaching) {
     verdict = VERDICT.APPROACHING;
-    headline = "공익법인 외부회계감사 문턱(85~99%)에 근접했습니다.";
+    headline =
+      confirmedExtras.length > 0
+        ? `공익법인 외부회계감사 문턱(85~99%) 근접 · ${confirmedExtras.join(" · ")} 의무 대상입니다.`
+        : "공익법인 외부회계감사 문턱(85~99%)에 근접했습니다.";
     summary =
       "직전 수치 기준 외부감사 문턱(총자산 100억·수입+출연 50억·출연 20억) 직전 구간입니다. 특히 보유 토지·건물의 공시지가 상승분 반영 시 100억을 넘을 수 있으니 사전 점검하세요." +
       (taxCheckRequired ? " 현재 외부전문가 세무확인(2명↑) 및 결산서류 표준서식 공시는 의무 대상입니다." : "");
   } else if (taxCheckRequired) {
     verdict = VERDICT.CONDITIONAL;
-    headline = "외부회계감사 미해당 · 외부전문가 세무확인(2명↑) 및 결산공시 의무 대상입니다.";
-    summary =
-      "외부회계감사 기준에는 해당하지 않으나, 당기 총자산 5억 원↑ 또는 (수입+출연재산) 3억 원↑으로 독립된 외부전문가 2명 이상의 세무확인 보고 및 홈택스 표준서식 결산공시가 필요합니다.";
+    headline =
+      entityType === "school_k12"
+        ? "상증세법 외부감사 제외 · 사립학교법 내부감사 · 외부전문가 세무확인(2명↑) 및 결산공시 의무 대상입니다."
+        : disclosureExempt
+          ? "외부회계감사 미해당 · 외부전문가 세무확인(2명↑) 의무 대상입니다."
+          : "외부회계감사 미해당 · 외부전문가 세무확인(2명↑) 및 결산공시 의무 대상입니다.";
+    summary = disclosureExempt
+      ? "외부회계감사 기준에는 해당하지 않으나, 당기 총자산 5억 원↑ 또는 (수입+출연재산) 3억 원↑으로 독립된 외부전문가 2명 이상의 세무확인 보고가 필요합니다. 종교단체는 홈택스 결산서류 공시 대상에서 제외됩니다(상증령 §43조의5①)."
+      : "외부회계감사 기준에는 해당하지 않으나, 당기 총자산 5억 원↑ 또는 (수입+출연재산) 3억 원↑으로 독립된 외부전문가 2명 이상의 세무확인 보고 및 홈택스 표준서식 결산공시가 필요합니다.";
   } else {
     verdict = VERDICT.NOT_REQUIRED;
     headline =
       entityType === "school_k12"
         ? "상증세법 외부감사 제외 · 사립학교법 내부감사 및 결산공시 대상입니다."
-        : "외부회계감사 및 외부전문가 세무확인 의무 기준 미만입니다.";
+        : disclosureExempt
+          ? "외부회계감사 및 외부전문가 세무확인 의무 기준 미만입니다."
+          : "외부회계감사·세무확인 기준 미만 · 홈택스 결산공시 대상입니다.";
     summary = disclosureExempt
       ? "종교단체(내국법인 주식 5% 초과 출연 제외)는 상증세법상 외부회계감사 및 홈택스 결산공시 대상에서 제외됩니다."
-      : "외부회계감사·세무확인 의무는 없으나, 홈택스 간편서식 결산서류 공시(종료일 후 4개월 이내) 대상 여부를 확인하세요.";
+      : `외부회계감사·세무확인 의무는 없으나, ${disclosureSentence}`;
   }
+
+  // 참고 계산(판정에는 쓰지 않는다): 당기 칸이 비어 있을 때 직전 연도와 같다고 가정하면 어떻게 되는지
+  const refCurrTri =
+    currMissing.length > 0
+      ? triOr(
+          triGte(currAssets === null ? prevAssetsRange : currAssetsRange, 5),
+          triGte(currSum === null ? prevSumRange : currSumRange, 3)
+        )
+      : null;
 
   const notes = [
     "부동산 평가액 주의: 총자산 100억·5억 판정 시 보유 부동산은 장부가액과 상증세법(§60·§61·§66) 평가액 중 큰 금액을 적용합니다(상증령 §43②1·③1).",
@@ -1394,52 +2328,239 @@ export function evaluateNonprofit(input = {}) {
   }
   if (entityType === "school_univ") {
     notes.push(
-      "사립대학 주기적 지정·감리: 4년 자유선임 후 연속 2년 교육부장관 지정감사(지정 다음 해 동일감사인 선임 금지, §31⑤⑥) 및 교육부장관 외부감사보고서 감리(§31조의2)가 적용됩니다."
+      "사립대학 주기적 지정·감리: 교육부장관이 선정한 학교법인은 4년 자유선임 후 연속 2년 교육부장관 지정감사를 받으며(지정 다음 해 동일감사인 선임 금지, §31⑤⑥), 외부감사보고서는 교육부장관 감리(§31조의2) 대상이 될 수 있습니다."
     );
   } else if (entityType === "school_k12") {
     notes.push(
       "초·중·고·유치원 학교법인: 사립학교법 §31①④에 따라 학교법인 내부 감사 전원이 서명·날인한 감사보고서를 첨부해 회계연도 종료 후 3개월 이내 관할청 보고 및 홈페이지 1년간 공시가 필요합니다."
     );
   }
-  if (effPrevAssets >= 1000 && !univAuditRequired && !isExemptSectorFromTaxLawAudit) {
+  if (refCurrTri !== null) {
+    notes.push(
+      `참고(판정에 반영하지 않음): 비워 둔 당기 칸이 직전 사업연도 수치와 같다고 가정하면 ${
+        taxCheckRequired === null && formatPendingCurr
+          ? "세무확인·표준서식"
+          : taxCheckRequired === null
+            ? "세무확인"
+            : "표준서식"
+      } 규모 기준(총자산 5억 원↑ 또는 수입+출연 3억 원↑)에 ${refCurrTri ? "해당합니다" : "미달합니다"}. 실제 판정은 당기 사업연도 종료일 수치를 입력해야 확정됩니다(${pendingCurrCite}).`
+    );
+  }
+  // 직전 총자산 1,000억 원 이상이 확정되면(장부·평가액 반영 총자산 중 입력된 금액만으로도) 안내한다.
+  if (prevAssetsRange.lo >= 1000 && !univAuditRequired && !isExemptSectorFromTaxLawAudit) {
     notes.push(
       "공익법인 주기적 감사인 지정(상증법 §50④ · 영 §43조의2): 총자산 1,000억 원 이상 공익법인은 연속 4년 자유감사 후 2년 지정감사 대상이 될 수 있습니다."
     );
   }
 
+  // ── 의무·속성·독립 안내 ─────────────────────────────────
+  const isSchool = entityType === "school_univ" || entityType === "school_k12";
+  const prevNeed = missingFields.filter((f) => !currMissing.includes(f));
+  const auditStatus =
+    auditRequired === true
+      ? IS.CONFIRMED
+      : auditRequired === null
+        ? IS.UNDETERMINED
+        : isExemptSectorFromTaxLawAudit
+          ? IS.EXCLUDED
+          : auditApproaching
+            ? IS.APPROACHING
+            : IS.NOT_APPLICABLE;
+  const taxStatus =
+    taxCheckRequired === true
+      ? IS.CONFIRMED
+      : taxCheckRequired === null
+        ? IS.UNDETERMINED
+        : taxCheckWaived && taxCheckSizeMet !== false
+          ? IS.EXCLUDED
+          : IS.NOT_APPLICABLE;
+  const disclosureStatus = disclosureExempt ? IS.EXCLUDED : disclosureUnknown ? IS.UNDETERMINED : IS.CONFIRMED;
+  const formatValue = disclosureFormat === "표준서식" ? "standard" : disclosureFormat === "간편서식" ? "simple" : null;
+  const items = [
+    duty(
+      "main",
+      "ext_audit",
+      "외부감사",
+      univAuditRequired ? "외부회계감사(사립학교법 — 대학교육기관 학교법인)" : "외부회계감사(상증세법 공익법인)",
+      auditStatus,
+      auditStatus === IS.CONFIRMED
+        ? univAuditRequired
+          ? "규모와 무관하게 외부감사인(회계법인·감사반)의 감사보고서를 결산서에 첨부해야 합니다."
+          : over5pctStock && sizeAudit !== true
+            ? "상증령 제38조제20항 해당 공익법인은 규모·업종 특례가 배제되어 외부회계감사를 받아야 합니다."
+            : `직전 총자산 ${RULES.nonprofit.auditAssets}억 원↑, (수입+출연재산) ${RULES.nonprofit.auditSum}억 원↑, 출연재산 ${RULES.nonprofit.auditContribution}억 원↑ 중 하나에 해당해 감사인(회계법인·감사반)의 외부감사를 받아야 합니다.`
+        : auditStatus === IS.UNDETERMINED
+          ? stock5Unknown && prevNeed.length === 1
+            ? "직전 수치로는 규모 기준 미달(또는 업종 특례 대상)이지만, 상증령 제38조제20항에 해당하면 특례가 배제되어 대상이 됩니다."
+            : "직전 사업연도 수치(또는 특례 배제 여부)가 확인돼야 판정할 수 있습니다."
+          : auditStatus === IS.EXCLUDED
+            ? "종교·초중고 교육사업 공익법인은 상증세법 외부회계감사에서 제외됩니다."
+            : auditStatus === IS.APPROACHING
+              ? "직전 수치가 외부감사 기준의 85% 이상입니다."
+              : "직전 수치 기준 미만입니다.",
+      univAuditRequired ? "사립학교법 §31④" : "상증법 §50③ · 영 §43③④",
+      { requiredInputs: auditStatus === IS.UNDETERMINED ? prevNeed : [] }
+    ),
+    duty(
+      "main",
+      "tax_check",
+      "세무확인",
+      "외부전문가 세무확인(2명 이상)",
+      taxStatus,
+      taxStatus === IS.CONFIRMED
+        ? `당기 총자산 ${RULES.nonprofit.taxAssets}억 원↑ 또는 (수입+출연재산) ${RULES.nonprofit.taxSum}억 원↑으로 독립된 외부전문가 2명 이상의 세무확인을 받아 보고해야 합니다.`
+        : taxStatus === IS.UNDETERMINED
+          ? "당기 사업연도 종료일 수치가 입력돼야 판정할 수 있습니다."
+          : taxStatus === IS.EXCLUDED
+            ? "불특정다수 출연 또는 감사원 회계검사 특례로 제외됩니다."
+            : "당기 규모 기준 미만입니다.",
+      "상증법 §50①② · 영 §43②",
+      { requiredInputs: taxStatus === IS.UNDETERMINED ? currMissing : [] }
+    ),
+    duty(
+      "sub",
+      "disclosure",
+      "결산공시",
+      "홈택스 결산서류 공시",
+      disclosureStatus,
+      disclosureStatus === IS.CONFIRMED
+        ? "사업연도 종료일부터 4개월 이내 국세청 홈택스에 결산서류를 공시해야 합니다."
+        : disclosureStatus === IS.EXCLUDED
+          ? "종교단체는 결산서류 공시 대상에서 제외됩니다."
+          : "종교단체의 공시 대상 여부는 상증령 제38조제20항 해당 여부에 따라 정해집니다.",
+      "상증법 §50조의3 · 영 §43조의5①",
+      { requiredInputs: disclosureStatus === IS.UNDETERMINED ? [STOCK5_FIELD] : [] }
+    ),
+    attr(
+      "stock5",
+      "주식 5% 특례",
+      "상증령 제38조제20항 해당 여부(주식 5% 초과 출연·취득·보유 공익법인)",
+      over5pctStock ? IS.CONFIRMED : stock5Unknown ? IS.UNDETERMINED : IS.NOT_APPLICABLE,
+      over5pctStock
+        ? "해당한다고 입력했습니다. 규모 미만·업종(종교·초중고) 외부감사 특례와 공시 제외·간편서식 특례가 배제됩니다."
+        : stock5Unknown
+          ? "모름으로 입력했습니다. 해당하면 규모·업종 특례가 배제되므로, 특례에 기대는 항목은 확정하지 않았습니다."
+          : "해당하지 않는다고 입력했습니다.",
+      "상증령 §41조의2⑥ · §38⑳",
+      {
+        statusLabel: over5pctStock ? "해당" : stock5Unknown ? "미확인" : "미해당",
+        badgeSuffix: missingFields.includes(STOCK5_FIELD) ? "주식 5% 특례 확인 필요" : "",
+      }
+    ),
+  ];
+  if (disclosureStatus === IS.CONFIRMED) {
+    items.push(
+      attr(
+        "disclosure_format",
+        "서식",
+        "결산서류 공시 서식(표준·간편)",
+        formatValue ? IS.CONFIRMED : IS.UNDETERMINED,
+        formatValue === "standard"
+          ? "표준서식으로 공시합니다."
+          : formatValue === "simple"
+            ? `당기 총자산 ${RULES.nonprofit.taxAssets}억 원 미만이고 (수입+출연재산) ${RULES.nonprofit.taxSum}억 원 미만이어서 간편서식으로 공시할 수 있습니다.`
+            : formatPendingCurr
+              ? "당기 총자산·(수입+출연재산)을 입력해야 표준·간편서식이 정해집니다."
+              : "상증령 제38조제20항 해당 여부를 확인해야 정해집니다(해당하면 표준서식).",
+        "상증령 §43조의5②④",
+        {
+          value: formatValue,
+          statusLabel: formatValue === "standard" ? "표준서식" : formatValue === "simple" ? "간편서식" : "미정",
+          requiredInputs: formatValue ? [] : formatPendingCurr ? currMissing : [STOCK5_FIELD],
+          badgeSuffix: formatValue ? "" : "서식 입력 필요",
+        }
+      )
+    );
+  }
+  if (isSchool) {
+    items.push(
+      duty(
+        "base",
+        "school_report",
+        "학교법인 감사보고서",
+        "학교법인 감사 전원 서명·날인 감사보고서 첨부",
+        IS.CONFIRMED,
+        entityType === "school_univ"
+          ? "결산서를 제출할 때 학교법인 감사 전원이 서명·날인한 감사보고서를 첨부해야 하며, 대학교육기관 학교법인은 여기에 외부감사인의 감사보고서도 첨부합니다."
+          : "결산서를 관할청에 제출할 때 학교법인 감사 전원이 서명·날인한 감사보고서를 첨부해야 합니다(외부감사인의 감사와는 다릅니다).",
+        "사립학교법 §31④"
+      )
+    );
+  }
+  if (entityType === "welfare") {
+    items.push(
+      duty(
+        "base",
+        "welfare_report",
+        "법인회계 결산보고",
+        "사회복지법인 법인회계 결산보고서(감사보고서 첨부) 제출",
+        IS.CONFIRMED,
+        "법인회계 결산보고서에 감사보고서를 첨부해 다음 연도 3월 31일까지 시장·군수·구청장에게 제출해야 합니다. 상증세법상 외부회계감사(감사인의 감사) 의무와는 별개이며, 시설회계에는 별도 기준이 있습니다.",
+        "사회복지법인 및 사회복지시설 재무·회계 규칙 §19·§20"
+      )
+    );
+  }
+  const limits = [];
+  if (stock5Unknown) {
+    limits.push(
+      "주식 5% 특례: 상증령 제38조제20항 해당 여부를 '모름'으로 입력했습니다. 해당하면 규모 미만·업종 외부감사 특례와 공시 제외·간편서식 특례가 배제되므로(상증령 §43③④·§43조의5①②), 이 특례에 기대는 항목은 확정하지 않았습니다. 규모 기준으로 따로 확정되는 의무는 그대로 확정입니다."
+    );
+  }
+
   const deadlines = [];
-  if (entityType === "school_univ" || entityType === "school_k12") {
+  if (isSchool) {
     deadlines.push(
-      "사립학교법인 결산 보고·홈페이지 공시: 회계연도 종료 후 3개월 이내(사립학교법 시행령 §14①⑤, 2월 결산 기준 5월 31일)"
+      W("사립학교법인 결산 보고·홈페이지 공시: 회계연도 종료 후 3개월 이내(사립학교법 시행령 §14①⑤, 2월 결산 기준 5월 31일)", "school_report")
     );
   }
   if (entityType === "welfare") {
     deadlines.push(
-      "사회복지법인 지자체 결산보고서 제출: 다음 연도 3월 31일까지(사회복지법인 및 사회복지시설 재무·회계 규칙 §19①)"
+      W("사회복지법인 지자체 결산보고서 제출: 다음 연도 3월 31일까지(사회복지법인 및 사회복지시설 재무·회계 규칙 §19①)", "welfare_report")
+    );
+  }
+  if (!univAuditRequired) {
+    deadlines.push(
+      W("공익법인 외부감사보고서 제출: 사업연도 종료일부터 4개월 이내 관할 세무서장에게 제출(12월 결산 기준 4월 30일, 상증령 §43⑦)", "ext_audit")
     );
   }
   deadlines.push(
-    "공익법인 외부감사보고서 제출 · 외부전문가 세무확인 보고 · 홈택스 결산서류 공시: 사업연도 종료일부터 4개월 이내(12월 결산 기준 4월 30일, 상증법 §50조의3① · 영 §43⑥⑦)"
+    W("외부전문가 세무확인 보고: 사업연도 종료일부터 4개월 이내 관할 세무서장에게 보고(12월 결산 기준 4월 30일, 상증령 §43⑥)", "tax_check"),
+    W("홈택스 결산서류 공시: 사업연도 종료일부터 4개월 이내(12월 결산 기준 4월 30일, 상증법 §50조의3①)", "disclosure")
   );
+  if (disclosureExempt) {
+    deadlines.push("종교단체는 홈택스 결산서류 공시 대상이 아닙니다(상증령 §43조의5①).");
+  }
 
   const sanctions = [
-    "외부감사·세무확인·장부 작성 미이행: (수입금액 + 출연재산가액) × 0.07% 가산세(세무확인 미보고 최소 100만 원, 상증법 §78⑤)",
-    "홈택스 결산서류 공시 시정요구(1개월) 불응: 해당 연도 말 자산총액 × 0.5% 가산세(상증법 §78⑪)",
+    W("외부감사 미이행: (수입금액 + 출연재산가액) × 0.07% 가산세(상증법 §78⑤)", "ext_audit"),
+    W("외부전문가 세무확인 미이행·미보고: (수입금액 + 출연재산가액) × 0.07% 가산세(최소 100만 원, 상증법 §78⑤)", "tax_check"),
+    "장부 작성·비치 의무 미이행: (수입금액 + 출연재산가액) × 0.07% 가산세(상증법 §78⑤)",
+    W("홈택스 결산서류 공시 시정요구(1개월) 불응: 해당 연도 말 자산총액 × 0.5% 가산세(상증법 §78⑪)", "disclosure"),
     "출연재산 3년 미사용 증여세, 운용소득 80%·매각대금 연차별 미달 10% 가산세, 전용계좌 미사용 0.5% 가산세(상증법 §48·§78⑨⑩)",
   ];
 
   const checklist = [
+    ...(missingFields.length > 0
+      ? [
+          `미입력 칸(${missingFields.join(" · ")})을 결산서 기준으로 입력한 뒤 다시 판정하세요(해당 금액이 없으면 0, 보유 부동산이 없으면 평가액 반영 총자산은 장부상 총자산과 같은 금액).`,
+        ]
+      : []),
     "보유 부동산의 기준시가·공시지가를 확인해 장부가액보다 크다면 상증법 평가액으로 총자산 문턱을 재산정하세요.",
-    auditRequired
-      ? "회계법인 또는 공인회계사 감사반을 선임해 결산 기한(공익법인 4개월·사학 3개월) 내 외부감사보고서를 발급받으세요."
+    auditRequired === true
+      ? W("회계법인 또는 공인회계사 감사반을 선임해 결산 기한(공익법인 4개월·사학 3개월) 내 외부감사보고서를 발급받으세요.", "ext_audit")
       : "당기 출연재산 급증이나 공시가격 상승으로 차기 외부감사 기준(100억/50억/20억)을 넘지 않는지 사전 점검하세요.",
-    taxCheckRequired
-      ? "이해관계가 없는 독립 외부전문가 2명 이상(상증령 §43①)을 선임해 4개월 내 관할 세무서에 세무확인 결과를 보고하세요."
+    taxCheckRequired === true
+      ? W("이해관계가 없는 독립 외부전문가 2명 이상(상증령 §43①)을 선임해 4개월 내 관할 세무서에 세무확인 결과를 보고하세요.", "tax_check")
       : "불특정다수 출연(1인 5% 미만) 또는 감사원 검사 예외 해당 시 증빙 자료를 보관하세요.",
-    "홈택스 결산서류 공시(종료 후 4개월 내)와 출연재산 운용소득 80% 사용·전용계좌 사용 요건을 함께 점검하세요.",
+    disclosureExempt
+      ? "출연재산 운용소득 80% 사용·전용계좌 사용 요건을 점검하세요(종교단체는 홈택스 결산서류 공시 대상 제외)."
+      : disclosureUnknown
+        ? "상증령 제38조제20항 해당 여부를 확인해 홈택스 결산서류 공시 대상인지 확정하고, 출연재산 운용소득 80% 사용·전용계좌 사용 요건을 점검하세요."
+        : W("홈택스 결산서류 공시(종료 후 4개월 내)와 출연재산 운용소득 80% 사용·전용계좌 사용 요건을 함께 점검하세요.", "disclosure"),
   ];
 
-  return {
+  return finalize(
+    {
     trackId: "nonprofit",
     trackTitle: TRACK_MAP.nonprofit.title,
     verdict,
@@ -1447,19 +2568,18 @@ export function evaluateNonprofit(input = {}) {
     headline,
     summary,
     errors: [],
+    missingFields,
     criteria,
     statutes: [
       "상속세 및 증여세법 제50조·제50조의3·제78조 (시행 2026-01-02) · 시행령 제12조·제43조·제43조의2·제43조의5 (시행 2026-10-01)",
       "사회복지사업법 제23조 (시행 2025-10-02) · 사회복지법인 및 사회복지시설 재무·회계 규칙 제19조·제20조",
       "사립학교법 제31조·제31조의2 (시행 2026-10-02) · 시행령 제14조 (시행 2026-10-02)",
     ],
-    deadlines,
-    sanctions,
-    notes,
-    checklist,
     contactUrl: buildContactUrl("nonprofit"),
     asOfDate: AS_OF_DATE,
-  };
+    },
+    { items, deadlines, sanctions, checklist, notes, limits }
+  );
 }
 
 /**
@@ -1482,6 +2602,12 @@ export function evaluateLocalEntity(input = {}) {
   let headline = "";
   let summary = "";
   let evalHigher = false;
+  const missingFields = [];
+  // 출자기관(상법상 주식회사) 감사인 자격: true=회계법인만, false=감사반도 가능, null=자산총액 미입력으로 미확정
+  let firmOnlyInvested = false;
+  let investedAuditorNote = "";
+  let investedLargeText = "";
+  let contractMethodLabel = "";
 
   if (orgType === "contributed") {
     const pBook = parseNonNegativeNumber(input.assetsBook, { label: "장부 총자산가액(억 원)" });
@@ -1498,42 +2624,78 @@ export function evaluateLocalEntity(input = {}) {
       ]);
     }
 
-    const book = pBook.value ?? 0;
+    // 빈칸은 0으로 보지 않는다(범위로 판정).
+    // 총자산가액은 부동산을 장부가액과 상증세법 평가액 중 큰 금액으로 반영한 금액이다(시행령 §14조의2 2호가목).
+    //  - 장부·평가액 반영 총자산이 모두 있으면 둘 중 큰 금액으로 확정.
+    //  - 평가액 반영 총자산 칸이 비어 있으면 "장부 이상, 얼마인지는 모름"(0으로 대체하지 않는다).
+    //  - 장부 총자산 칸이 비어 있으면 평가액 반영 총자산은 하한으로만 쓴다.
+    const book = pBook.value;
     const evalVal = pEval.value;
-    const effAssets = Math.max(book, evalVal ?? 0);
-    evalHigher = evalVal !== null && evalVal > book;
-    const rev = pRev.value ?? 0;
+    const rev = pRev.value;
+    const assetsRange =
+      book !== null && evalVal !== null
+        ? rangeOf(Math.max(book, evalVal))
+        : rangeOf(null, Math.max(book ?? 0, evalVal ?? 0));
+    const effAssets = assetsRange.known ? assetsRange.lo : null;
+    // 평가액이 장부보다 크다는 말은 두 금액을 모두 입력해 비교한 경우에만 한다.
+    evalHigher = book !== null && evalVal !== null && evalVal > book;
+    const evalOnly = book === null && evalVal !== null;
 
-    const hitAsset = effAssets >= 100;
-    const hitRev = rev >= 10;
+    const hitAsset = triGte(assetsRange, RULES.localEntity.contributedAssets);
+    const hitRev = triGte(rangeOf(rev), RULES.localEntity.contributedRevenue);
+    const hit = triOr(hitAsset, hitRev);
+    if (hit === null) {
+      if (hitAsset === null) {
+        if (book === null) missingFields.push("직전 회계연도 말 장부상 총자산가액");
+        if (evalVal === null) missingFields.push("부동산 상증법 평가액 반영 총자산");
+      }
+      if (hitRev === null) missingFields.push("직전 회계연도 결산서상 수익금액");
+    }
 
     criteria.push(
       {
         name: "출연기관 직전 말 총자산가액 (부동산 평가액 비교)",
-        input: fmtEok(effAssets) + (evalHigher ? " (평가액 적용)" : ""),
+        input:
+          effAssets !== null
+            ? fmtEok(effAssets) + (evalHigher ? " (평가액 적용)" : "")
+            : evalOnly
+              ? `장부 총자산 미입력 (평가액 반영 총자산 ${fmtEok(evalVal)} 이상)`
+              : book !== null
+                ? `장부 ${fmtEok(book)} 이상 (평가액 반영 총자산 미입력)`
+                : "미입력",
         threshold: "100억 원 이상",
-        status: hitAsset ? "met" : isApproaching(effAssets, 100) ? "approaching" : "unmet",
-        statusLabel: hitAsset ? "충족" : isApproaching(effAssets, 100) ? "임박" : "미충족",
+        ...triRow(hitAsset, effAssets, 100),
         cite: "지방출자출연령 §14조의2 2호가목",
       },
       {
         name: "출연기관 직전 연도 수익금액 (사업수익·영업수익)",
         input: fmtEok(rev),
         threshold: "10억 원 이상",
-        status: hitRev ? "met" : isApproaching(rev, 10) ? "approaching" : "unmet",
-        statusLabel: hitRev ? "충족" : isApproaching(rev, 10) ? "임박" : "미충족",
+        ...triRow(hitRev, rev, 10),
         cite: "지방출자출연령 §14조의2 2호나목",
       }
     );
 
-    if (hitAsset || hitRev) {
+    if (hit === true) {
       verdict = VERDICT.REQUIRED;
       headline = "지방 출연기관 결산 회계감사보고서 첨부 의무 대상입니다.";
       summary =
-        "직전 말 총자산 100억 원 이상 또는 직전 연도 수익금액 10억 원 이상에 해당해, 회계연도 종료 후 2개월 내 지자체장 결산서 제출 시 회계감사보고서를 첨부해야 합니다(지방출자출연법 §19 · 시행령 §14조의2)." +
-        (evalHigher
+        "직전 말 총자산 100억 원 이상 또는 직전 연도 수익금액 10억 원 이상에 해당해, 지자체장에게 결산서를 제출할 때 회계감사보고서를 첨부해야 합니다(회계연도 종료 후 2개월 이내 결산 완료, 완료 후 지체 없이 제출 — 지방출자출연법 §19 · 시행령 §14조의2)." +
+        (evalHigher && hitAsset === true
           ? " 보유 부동산의 상증세법 평가액이 장부가액보다 커 평가액 기준으로 산정했습니다."
-          : "");
+          : evalOnly && hitAsset === true
+            ? " 장부상 총자산가액이 입력되지 않아, 입력한 평가액 반영 총자산만으로 100억 원 이상을 확인했습니다."
+            : "");
+    } else if (hit === null) {
+      verdict = VERDICT.INSUFFICIENT;
+      headline = INSUFFICIENT_HEADLINE;
+      summary = insufficientSummary(
+        missingFields,
+        "출연기관은 직전 말 총자산 100억 원 이상 또는 직전 연도 수익금액 10억 원 이상 중 하나만 해당해도 대상이므로, 두 기준이 모두 확인돼야 '기준 미만'을 확정할 수 있습니다(시행령 §14조의2 2호)." +
+          (hitAsset === null && evalVal === null
+            ? " 보유 부동산이 없으면 '부동산 상증법 평가액 반영 총자산' 칸에 장부상 총자산가액과 같은 금액을 입력하세요(부동산은 장부가액과 평가액 중 큰 금액으로 판정)."
+            : "")
+      );
     } else if (isApproaching(effAssets, 100) || isApproaching(rev, 10)) {
       verdict = VERDICT.APPROACHING;
       headline = "출연기관 회계감사 문턱(85~99%)에 근접했습니다.";
@@ -1547,6 +2709,10 @@ export function evaluateLocalEntity(input = {}) {
     }
   } else {
     // 출자기관: 외감법 시행령 §5① 준용
+    const specialStatus = input.specialStatus ?? "general";
+    if (!["general", "large_group_or_report", "financial"].includes(specialStatus)) {
+      return invalidResult("local_entity", ["출자기관 지위 선택값이 올바르지 않습니다."]);
+    }
     const pAssets = parseNonNegativeNumber(input.assets, { label: "자산총액(억 원)" });
     const pLiab = parseNonNegativeNumber(input.liabilities, { label: "부채총액(억 원)" });
     const pRev = parseNonNegativeNumber(input.revenue, { label: "매출액(억 원)" });
@@ -1643,15 +2809,65 @@ export function evaluateLocalEntity(input = {}) {
     const multiNear = multiRows.filter((r) => r.status === "approaching");
     const multiMissing = multiRows.filter((r) => r.status === "missing");
 
-    if (singleMet.length > 0 || multiMet.length >= 2) {
+    // 외감령 §5① 준용: 단독 기준(자산·매출 500억)은 해당 칸이 비면 확정 불가,
+    // 복수 기준은 (충족 + 미입력)이 2개에 닿으면 확정 불가.
+    const investedRequired = singleMet.length > 0 || multiMet.length >= 2;
+    const singleUnknown = a === null || s === null;
+    const multiUndetermined = multiMet.length < 2 && multiMet.length + multiMissing.length >= 2;
+    if (!investedRequired && (singleUnknown || multiUndetermined)) {
+      if (a === null) missingFields.push("자산총액");
+      if (s === null) missingFields.push("매출액");
+      if (multiUndetermined) {
+        if (d === null) missingFields.push("부채총액");
+        if (e === null) missingFields.push("종업원 수");
+      }
+    }
+    // 출자기관(주식회사) 감사인 자격 — 외감법 §9①: 대형비상장주식회사(외감령 §4: 직전 자산 5천억 원 이상,
+    // 공시대상기업집단 소속·사업보고서 제출대상법인은 1천억 원 이상)와 금융회사는 회계법인만.
+    // 출자기관은 상법상 주식회사(법적 형태 = 주식회사). '기업집단·사업보고서'이면서 금융회사인 경우는 isFinancial 로 함께 받는다.
+    const investedIsFinancial = specialStatus === "financial" || input.isFinancial === true;
+    const investedFacts = auditorFacts({
+      legalForm: "stock",
+      isFinancial: investedIsFinancial,
+      isGroup: specialStatus === "large_group_or_report",
+      assets: a,
+    });
+    const investedLargeThreshold = investedFacts.largeThreshold;
+    investedLargeText = `${investedLargeThreshold.toLocaleString("ko-KR")}억 원`;
+    // '일반'은 기본 선택값이므로, 회계법인 한정이 되는 다른 지위가 있다는 점을 함께 알린다.
+    const investedStatusHint =
+      specialStatus === "general"
+        ? " 공시대상기업집단 소속·사업보고서 제출대상법인이면 자산 1,000억 원 이상부터, 금융회사이면 규모와 무관하게 회계법인만 가능하므로(외감법 §9① · 외감령 §4) 해당하면 위 '출자기관 지위'를 바꿔 다시 확인하세요."
+        : "";
+    firmOnlyInvested = investedFacts.firmOnlyTri;
+    investedAuditorNote =
+      investedIsFinancial
+        ? "감사인 자격: 금융회사인 출자기관은 회계법인만 감사할 수 있습니다(외감법 §9①3호 — 금융산업의 구조개선에 관한 법률 §2 1호 금융기관·농협은행·수협은행)."
+        : firmOnlyInvested === true
+          ? `감사인 자격: 직전 자산총액 ${investedLargeText} 이상인 주식회사 출자기관은 외감법상 대형비상장주식회사에 해당해 회계법인만 감사할 수 있습니다(외감법 §9①2호 · 외감령 §4${
+              specialStatus === "large_group_or_report" ? " — 공시대상기업집단 소속·사업보고서 제출대상법인은 1,000억 원 기준" : ""
+            }).`
+          : firmOnlyInvested === null
+            ? `감사인 자격: 자산총액이 입력되지 않아 감사인 자격을 확정하지 못했습니다. 직전 자산총액이 ${investedLargeText} 이상이면 외감법상 대형비상장주식회사로서 회계법인만 감사할 수 있고(외감법 §9①2호 · 외감령 §4), 그 미만이어야 지방출자출연법 제19조 후단의 감사인(외감법 제2조제7호: 회계법인·감사반) 모두 수임 자격이 있습니다.${investedStatusHint}`
+            : specialStatus === "large_group_or_report"
+              ? "감사인 자격: 직전 자산총액이 1,000억 원 미만이므로 대형비상장주식회사(외감령 §4)에 해당하지 않아, 지방출자출연법 제19조 후단의 감사인(외감법 제2조제7호)인 회계법인뿐 아니라 공인회계사 감사반도 법령상 수임 자격이 있습니다(단 개별 공고·RFP의 자체 제한 여부 확인). 금융회사이기도 하면 규모와 무관하게 회계법인만 가능하므로(외감법 §9①3호) 해당하면 '금융회사에도 해당'을 체크해 다시 확인하세요."
+              : `감사인 자격: 일반 출자기관으로 선택했고 직전 자산총액이 5,000억 원 미만이므로, 지방출자출연법 제19조 후단의 감사인(외감법 제2조제7호)인 회계법인뿐 아니라 공인회계사 감사반도 법령상 수임 자격이 있습니다(단 개별 공고·RFP의 자체 제한 여부 확인).${investedStatusHint}`;
+
+    if (investedRequired) {
       verdict = VERDICT.REQUIRED;
       headline = "지방 출자기관 결산 회계감사보고서 첨부 의무 대상입니다.";
       summary =
         "출자기관에 준용되는 외부감사법 시행령 제5조제1항 기준을 충족하여, 결산서 제출 시 회계감사보고서를 첨부해야 합니다(지방출자출연법 §19 · 시행령 §14조의2 1호).";
-    } else if (multiMissing.length > 0 && multiMet.length + multiMissing.length >= 2) {
-      verdict = VERDICT.CONDITIONAL;
-      headline = "출자기관 미입력 항목 확인 후 의무 여부가 확정됩니다.";
-      summary = `외감법 시행령 §5① 4축 중 현재 ${multiMet.length}개 충족 상태이며, 미입력 항목을 채워야 2개 이상 충족 여부가 확정됩니다.`;
+    } else if (singleUnknown || multiUndetermined) {
+      verdict = VERDICT.INSUFFICIENT;
+      headline = INSUFFICIENT_HEADLINE;
+      summary = insufficientSummary(
+        missingFields,
+        `현재 입력만으로는 외감법 시행령 §5① 복수 기준 4개 중 ${multiMet.length}개 충족(기준 2개 이상)입니다.` +
+          (singleUnknown
+            ? " 자산총액 또는 매출액이 500억 원 이상이면 다른 항목과 무관하게 대상이 됩니다(외감령 §5①1·2호 준용)."
+            : "")
+      );
     } else if (
       singleNear.length > 0 ||
       (multiNear.length > 0 && multiMet.length + multiNear.length >= 2)
@@ -1684,6 +2900,7 @@ export function evaluateLocalEntity(input = {}) {
       status = "conditional";
       contractGuide = `입력 추정가격 ${fmtMan(estimatedFee)}(부가세 별도)은 5,000만 원 초과로 일반·제한·협상 경쟁입찰 대상입니다(지방계약령 §13~§43).`;
     }
+    contractMethodLabel = methodLabel;
     criteria.push({
       name: "감사 용역 계약 방식 (지방계약법 준용)",
       input: fmtMan(estimatedFee) + " (부가세 별도)",
@@ -1694,42 +2911,137 @@ export function evaluateLocalEntity(input = {}) {
     });
   }
 
-  return {
-    trackId: "local_entity",
-    trackTitle: TRACK_MAP.local_entity.title,
-    verdict,
-    verdictLabel: VERDICT_META[verdict].label,
-    headline,
-    summary,
-    errors: [],
-    criteria,
-    statutes: [
-      "지방자치단체 출자·출연 기관의 운영에 관한 법률 제19조(결산)·제20조(재정 지원) (시행 2026-10-20)",
-      "지방자치단체 출자·출연 기관의 운영에 관한 법률 시행령 제12조·제14조의2·제15조 (시행 2024-02-06)",
-      "지방자치단체를 당사자로 하는 계약에 관한 법률 시행령 제25조·제30조제1항제2호 (시행 2026-11-24)",
-    ],
-    deadlines: [
-      "결산 완료 및 지자체장 결산서(회계감사보고서 첨부) 제출: 매 회계연도 종료 후 2개월 이내(12월 결산 기준 다음 해 2월 말, 법 §19)",
-      "실무 감사인 선임 권장 시점: 2월 말 결산 마감 역산 시 전년도 11월 ~ 당해 1월 중순",
-    ],
-    sanctions: [
-      "결산서·회계감사보고서 미첨부·지연 시 지자체 경영실적평가 감점, 시정명령·감사 지적 및 재정지원 제약(법 §20·§24·§28)",
-      "출자·출연·보조금 별도계좌 미사용(시행령 §15) 및 대행사업비 미정산(§16)은 지자체 지도·감독 지적 사유",
-    ],
-    notes: [
-      contractGuide,
-      "감사인 자격: 지방출자출연법 제19조 후단은 외감법 제2조제7호 감사인을 규정하므로 회계법인뿐 아니라 공인회계사 감사반도 법령상 수임 자격이 있습니다(단 개별 공고·RFP의 자체 제한 여부 확인).",
-      "출연기관 부동산 평가액 주의: 총자산 100억 원 판정 시 보유 부동산은 장부가액과 상증세법(§60·§61·§66) 평가액 중 큰 금액을 적용합니다(시행령 §14조의2 2호가목).",
-    ],
-    checklist: [
-      "출연금·보조금·지자체 대행사업비의 별도 계좌(시행령 §15) 및 이월 승인서·반납 부채 계상을 결산 전 점검하세요.",
-      "보유 부동산의 공시가격·상증법 평가액을 확인해 출연기관 자산 100억 원 문턱 초과 여부를 재확인하세요.",
-      "추정가격 2,000만 원 이하 여부와 개별 계약규정을 확인해 1인 견적 수의 또는 전자견적 발주 일정을 잡으세요.",
-      "회계연도 종료 후 2개월 이내(2월 말) 지자체장 제출 기한에 맞춰 감사인 선임과 결산 자료 제공을 조기 착수하세요.",
-    ],
-    contactUrl: buildContactUrl("local_entity"),
-    asOfDate: AS_OF_DATE,
-  };
+  // ── 의무·속성·독립 안내 ─────────────────────────────────
+  const attachStatus =
+    verdict === VERDICT.REQUIRED
+      ? IS.CONFIRMED
+      : verdict === VERDICT.INSUFFICIENT
+        ? IS.UNDETERMINED
+        : verdict === VERDICT.APPROACHING
+          ? IS.APPROACHING
+          : IS.NOT_APPLICABLE;
+  const attachConfirmed = attachStatus === IS.CONFIRMED;
+  const items = [
+    duty(
+      "main",
+      "attach",
+      "감사보고서 첨부",
+      "결산서 회계감사보고서 첨부",
+      attachStatus,
+      attachConfirmed
+        ? "지자체장에게 결산서를 제출할 때 감사인의 회계감사보고서를 첨부해야 합니다."
+        : attachStatus === IS.UNDETERMINED
+          ? "미입력 칸이 채워져야 대상 여부를 확정할 수 있습니다."
+          : attachStatus === IS.APPROACHING
+            ? "기준의 85% 이상입니다. 결산 수치에 따라 대상이 될 수 있습니다."
+            : "기준 미만으로 회계감사보고서 첨부 대상이 아닙니다.",
+      "지방출자출연법 §19 후단 · 영 §14조의2",
+      { requiredInputs: attachStatus === IS.UNDETERMINED ? missingFields : [] }
+    ),
+    duty(
+      "base",
+      "settle",
+      "결산서 제출",
+      "결산 완료·지자체장 결산서 제출",
+      IS.CONFIRMED,
+      "회계감사보고서 첨부 대상 여부와 무관하게 회계연도 종료 후 2개월 이내 결산을 마치고 지체 없이 지자체장에게 결산서를 제출해야 합니다.",
+      "지방출자출연법 §19"
+    ),
+  ];
+  if (attachConfirmed) {
+    const firm = orgType === "invested" ? firmOnlyInvested : false;
+    items.push(
+      attr(
+        "auditor",
+        "감사인 자격",
+        "감사인 자격(회계법인 한정 여부)",
+        triStatus(firm),
+        orgType === "invested"
+          ? investedAuditorNote.replace(/^감사인 자격: /, "")
+          : "지방출자출연법 제19조 후단의 감사인(외감법 제2조제7호)인 회계법인과 공인회계사 감사반 모두 수임 자격이 있습니다(개별 공고·RFP의 자체 제한 여부는 확인).",
+        "지방출자출연법 §19 후단 · 외감법 §9①",
+        {
+          statusLabel: firm === true ? "회계법인만" : firm === null ? "미확정" : "회계법인·감사반",
+          requiredInputs: firm === null ? ["자산총액"] : [],
+          badgeSuffix: firm === null ? "감사인 자격 입력 필요" : "",
+        }
+      )
+    );
+  }
+  if (estimatedFee !== null) {
+    items.push(
+      info("contract", "계약 방식", "감사 용역 계약 방식(지방계약법 준용)", IS.CONDITIONAL, contractGuide, "지방출자출연령 §12① · 지방계약령 §30①2호", {
+        statusLabel: contractMethodLabel,
+      })
+    );
+  }
+  // 회계감사보고서 첨부 대상이 확정되지 않았으면 감사인 자격 문장을 확정형으로 두지 않는다.
+  const auditorNoteRaw =
+    orgType === "invested"
+      ? investedAuditorNote
+      : "감사인 자격: 지방출자출연법 제19조 후단은 외감법 제2조제7호 감사인을 규정하므로 회계법인뿐 아니라 공인회계사 감사반도 법령상 수임 자격이 있습니다(단 개별 공고·RFP의 자체 제한 여부 확인, 외감법상 대형비상장주식회사인 출자기관은 회계법인만 가능 — 외감법 §9①2호).";
+  const auditorNote = attachConfirmed
+    ? auditorNoteRaw
+    : auditorNoteRaw.replace(/^감사인 자격: /, "감사인 자격(회계감사보고서를 첨부하게 되는 경우): ");
+
+  return finalize(
+    {
+      trackId: "local_entity",
+      trackTitle: TRACK_MAP.local_entity.title,
+      verdict,
+      verdictLabel: VERDICT_META[verdict].label,
+      headline,
+      summary,
+      errors: [],
+      missingFields,
+      criteria,
+      statutes: [
+        "지방자치단체 출자·출연 기관의 운영에 관한 법률 제19조(결산)·제20조(재정 지원) (시행 2026-10-20)",
+        "지방자치단체 출자·출연 기관의 운영에 관한 법률 시행령 제12조·제14조의2·제15조 (시행 2024-02-06)",
+        "지방자치단체를 당사자로 하는 계약에 관한 법률 시행령 제25조·제30조제1항제2호 (시행 2026-11-24)",
+      ],
+      contactUrl: buildContactUrl("local_entity"),
+      asOfDate: AS_OF_DATE,
+    },
+    {
+      items,
+      deadlines: [
+        W("결산 완료: 매 회계연도 종료 후 2개월 이내(12월 결산 기준 다음 해 2월 말). 결산을 마치면 지체 없이 지자체장에게 결산서를 제출(법 §19)", "settle"),
+        W("회계감사보고서 첨부: 결산서를 제출할 때 감사인의 회계감사보고서를 함께 제출(법 §19 후단 · 시행령 §14조의2)", "attach"),
+        W("실무 감사인 선임 권장 시점: 2월 말 결산 마감 역산 시 전년도 11월 ~ 당해 1월 중순", "attach"),
+      ],
+      sanctions: [
+        W("결산서 제출 지연 시 지자체 경영실적평가 감점, 시정명령·감사 지적 및 재정지원 제약(법 §20·§24·§28)", "settle"),
+        W("회계감사보고서 미첨부 시 지자체 경영실적평가 감점, 시정명령·감사 지적 및 재정지원 제약(법 §20·§24·§28)", "attach"),
+        "출자·출연·보조금 별도계좌 미사용(시행령 §15) 및 대행사업비 미정산(§16)은 지자체 지도·감독 지적 사유",
+      ],
+      notes: [
+        contractGuide,
+        auditorNote,
+        ...(orgType === "contributed"
+          ? [
+              "출연기관 부동산 평가액 주의: 총자산 100억 원 판정 시 보유 부동산은 장부가액과 상증세법(§60·§61·§66) 평가액 중 큰 금액을 적용합니다(시행령 §14조의2 2호가목).",
+            ]
+          : []),
+      ],
+      checklist: [
+        ...(verdict === VERDICT.INSUFFICIENT
+          ? [
+              `미입력 칸(${missingFields.join(" · ")})을 직전 회계연도 결산서 기준으로 입력한 뒤 다시 판정하세요(해당 금액이 없으면 0${
+                orgType === "contributed" ? ", 보유 부동산이 없으면 평가액 반영 총자산은 장부상 총자산가액과 같은 금액" : ""
+              }).`,
+            ]
+          : []),
+        "출연금·보조금·지자체 대행사업비의 별도 계좌(시행령 §15) 및 이월 승인서·반납 부채 계상을 결산 전 점검하세요.",
+        ...(orgType === "contributed"
+          ? ["보유 부동산의 공시가격·상증법 평가액을 확인해 출연기관 자산 100억 원 문턱 초과 여부를 재확인하세요."]
+          : []),
+        W("회계연도 종료 후 2개월 이내(2월 말) 결산을 마치고 지체 없이 지자체장에게 결산서를 제출하세요.", "settle"),
+        W("추정가격 2,000만 원 이하 여부와 개별 계약규정을 확인해 1인 견적 수의 또는 전자견적 발주 일정을 잡으세요.", "attach"),
+        W("결산 완료 기한(2월 말)과 그 직후 지자체장 제출에 맞춰 감사인 선임과 결산 자료 제공을 조기 착수하세요.", "attach"),
+      ],
+    }
+  );
 }
 
 /**
@@ -1760,7 +3072,8 @@ export function evaluateJiphap(input = {}) {
   const hasManagementCommittee = Boolean(input.hasManagementCommittee);
 
   if (excludedBuilding !== "none") {
-    return {
+    return finalize(
+      {
       trackId: "jiphap",
       trackTitle: TRACK_MAP.jiphap.title,
       verdict: VERDICT.NOT_REQUIRED,
@@ -1771,6 +3084,7 @@ export function evaluateJiphap(input = {}) {
           ? "공동주택관리법상 의무관리대상 공동주택·임대주택은 집합건물법 제26조의2 회계감사 적용 제외 대상입니다(§26조의2⑦). 「공동주택(아파트)」 탭에서 의무를 확인하세요."
           : "유통산업발전법에 따라 대규모점포등관리자가 신고된 대규모점포·준대규모점포는 집합건물법 제26조의2 적용 제외 대상입니다(§26조의2⑦).",
       errors: [],
+      missingFields: [],
       criteria: [
         {
           name: "집합건물법 적용 제외 건물 여부",
@@ -1802,7 +3116,27 @@ export function evaluateJiphap(input = {}) {
       ],
       contactUrl: buildContactUrl("jiphap"),
       asOfDate: AS_OF_DATE,
-    };
+      },
+      {
+        items: [
+          duty("main", "annual", "매년 회계감사", "집합건물법 매년 회계감사", IS.EXCLUDED, "다른 법률이 적용되는 건물로 집합건물법 제26조의2 회계감사 적용에서 제외됩니다.", "집합건물법 §26조의2⑦"),
+          duty("main", "requested", "요구 회계감사", "구분소유자 요구에 따른 회계감사", IS.EXCLUDED, "집합건물법 제26조의2 적용 제외 건물입니다.", "집합건물법 §26조의2⑦"),
+        ],
+        deadlines: [
+          excludedBuilding === "mandatory_apt"
+            ? "공동주택관리법 제26조(종료 후 9개월 이내 감사·완료 후 1개월 내 K-apt 공개) 일정을 따릅니다."
+            : "유통산업발전법상 대규모점포등관리자 회계감사 규정을 별도 확인하세요.",
+        ],
+        sanctions: ["주상복합 등에서 아파트와 분리 운영되는 오피스텔·상가 관리단은 별도로 집합건물법이 적용될 수 있습니다."],
+        notes: ["주상복합 단지는 공동주택 부분(공동주택관리법)과 상가·오피스텔 관리단(집합건물법)의 분리 관리 여부를 확인하세요."],
+        checklist: [
+          "건축물대장 및 관리단·입대의 분리 운영 여부를 확인하세요.",
+          excludedBuilding === "mandatory_apt"
+            ? "상단 탭에서 「공동주택(아파트)」 진단을 바로 실행하세요."
+            : "대규모점포등관리자 신고필증 및 유통산업발전법상 회계감사 의무를 점검하세요.",
+        ],
+      }
+    );
   }
 
   if (pUnits.value === null) {
@@ -1813,15 +3147,25 @@ export function evaluateJiphap(input = {}) {
   }
 
   const units = pUnits.value;
-  const fee = pFee.value ?? 0;
-  const reserve = pReserve.value ?? 0;
+  // 빈칸은 0으로 보지 않는다. 관리비·수선적립금은 각각 비교하므로 한 칸이 비면 "모두 기준 미만"을 확정할 수 없다.
+  const fee = pFee.value;
+  const reserve = pReserve.value;
+  const feeRange = rangeOf(fee);
+  const reserveRange = rangeOf(reserve);
 
-  const hit3 = fee >= 3 || reserve >= 3;
-  const hit1 = fee >= 1 || reserve >= 1;
+  const hit3 = triOr(triGte(feeRange, 3), triGte(reserveRange, 3));
+  const hit1 = triOr(triGte(feeRange, 1), triGte(reserveRange, 1));
   const near3 = isApproaching(fee, 3) || isApproaching(reserve, 3);
   const near1 = isApproaching(fee, 1) || isApproaching(reserve, 1);
 
   const amountThreshold = units >= 50 && units < 150 && unAudited3Years ? 1 : 3;
+  // 이 건물에 적용되는 금액 요건(3값): 150개↑·50~149개는 3억(3년 미수감 50~149개는 1억)
+  const amountHit = amountThreshold === 1 ? triOr(hit3, hit1) : hit3;
+  const missingFields = [];
+  if (units >= 50 && amountHit === null) {
+    if (fee === null) missingFields.push("직전 회계연도 징수 관리비(사용료 포함)");
+    if (reserve === null) missingFields.push("직전 회계연도 말 수선적립금 잔액");
+  }
 
   const criteria = [
     {
@@ -1850,36 +3194,14 @@ export function evaluateJiphap(input = {}) {
       name: "직전 연도 징수 관리비 (전기·수도 등 사용료 포함)",
       input: fmtEok(fee),
       threshold: `${amountThreshold}억 원 이상 (수선적립금과 각각 비교)`,
-      status:
-        fee >= amountThreshold
-          ? "met"
-          : isApproaching(fee, amountThreshold)
-            ? "approaching"
-            : "unmet",
-      statusLabel:
-        fee >= amountThreshold
-          ? "충족"
-          : isApproaching(fee, amountThreshold)
-            ? "임박"
-            : "미충족",
+      ...triRow(triGte(feeRange, amountThreshold), fee, amountThreshold),
       cite: units >= 150 ? "집합건물령 §6조의2①1호" : "집합건물령 §6조의2②",
     },
     {
       name: "직전 연도 말 수선적립금 잔액",
       input: fmtEok(reserve),
       threshold: `${amountThreshold}억 원 이상 (관리비와 각각 비교)`,
-      status:
-        reserve >= amountThreshold
-          ? "met"
-          : isApproaching(reserve, amountThreshold)
-            ? "approaching"
-            : "unmet",
-      statusLabel:
-        reserve >= amountThreshold
-          ? "충족"
-          : isApproaching(reserve, amountThreshold)
-            ? "임박"
-            : "미충족",
+      ...triRow(triGte(reserveRange, amountThreshold), reserve, amountThreshold),
       cite: units >= 150 ? "집합건물령 §6조의2①2호" : "집합건물령 §6조의2②",
     },
   ];
@@ -1888,8 +3210,11 @@ export function evaluateJiphap(input = {}) {
   let headline = "";
   let summary = "";
 
+  const insufficientKnown =
+    "관리비(사용료 포함)와 수선적립금은 합산하지 않고 각각 기준과 비교하므로, 두 칸이 모두 있어야 '기준 미만'을 확정할 수 있습니다(시행령 §6조의2).";
+
   if (units >= 150) {
-    if (hit3) {
+    if (hit3 === true) {
       if (waiverResolved) {
         verdict = VERDICT.CONDITIONAL;
         headline = "해당 연도 회계감사 미실시 결의(면제) 적법성 확인이 필요합니다.";
@@ -1901,6 +3226,10 @@ export function evaluateJiphap(input = {}) {
         summary =
           "전유부분 150개 이상이면서 직전 연도 징수 관리비(사용료 포함) 또는 수선적립금이 3억 원 이상이므로, 외감법 §2 7호 감사인(회계법인·감사반)의 회계감사를 매년 받아야 합니다.";
       }
+    } else if (hit3 === null) {
+      verdict = VERDICT.INSUFFICIENT;
+      headline = INSUFFICIENT_HEADLINE;
+      summary = insufficientSummary(missingFields, insufficientKnown);
     } else if (near3) {
       verdict = VERDICT.APPROACHING;
       headline = "관리비·수선적립금 3억 원 문턱(85~99%)에 근접했습니다.";
@@ -1913,8 +3242,8 @@ export function evaluateJiphap(input = {}) {
         "전유부분 150개 이상이나 관리비(사용료 포함)와 수선적립금이 모두 3억 원 미만입니다. 전기·수도·가스 등 공용·개별 사용료 징수분이 누락되지 않았는지 결산서를 확인하세요.";
     }
   } else if (units >= 50) {
-    const eligible = hit3 || (unAudited3Years && hit1);
-    if (eligible) {
+    const eligible = amountHit;
+    if (eligible === true) {
       if (ownerRequestOneFifth) {
         verdict = VERDICT.REQUIRED;
         headline = "구분소유자 1/5 이상 연서 요구로 회계감사 의무가 확정되었습니다.";
@@ -1923,14 +3252,18 @@ export function evaluateJiphap(input = {}) {
       } else {
         verdict = VERDICT.CONDITIONAL;
         headline = "구분소유자 1/5 이상 연서 요구 시 회계감사 의무가 발생합니다.";
-        summary = unAudited3Years && !hit3
+        summary = unAudited3Years && hit3 !== true
           ? "전유부분 50~149개 및 직전 연도 포함 3년 이상 미수감 + 관리비 또는 수선적립금 1억 원 이상에 해당해, 구분소유자 1/5 이상(점유자 대리 연서 가능) 연서 요구 시 의무가 발생합니다."
           : "전유부분 50~149개 및 관리비 또는 수선적립금 3억 원 이상에 해당해, 구분소유자 1/5 이상(점유자 대리 연서 가능) 연서 요구 시 의무가 발생합니다.";
       }
+    } else if (eligible === null) {
+      verdict = VERDICT.INSUFFICIENT;
+      headline = INSUFFICIENT_HEADLINE;
+      summary = insufficientSummary(missingFields, insufficientKnown);
     } else if (
       near3 ||
       (unAudited3Years && near1) ||
-      (isApproaching(units, 150) && (hit3 || near3))
+      (isApproaching(units, 150) && near3)
     ) {
       verdict = VERDICT.APPROACHING;
       headline = "50~149호 요구감사 또는 150호 매년감사 문턱에 근접했습니다.";
@@ -1941,7 +3274,8 @@ export function evaluateJiphap(input = {}) {
       summary = "50~149개 구간이나 금액 기준(3억 원, 또는 3년↑ 미수감 시 1억 원) 미달입니다. 단 50개 이상 건물의 관리인 선임신고(법 §24⑥) 및 회계장부 작성·보관 의무는 별도로 적용됩니다.";
     }
   } else {
-    if (isApproaching(units, 50) && (hit3 || near3)) {
+    // 전유부분 50개 미만은 금액과 무관하게 법정 회계감사 대상이 아니다(법 §26조의2①·③).
+    if (isApproaching(units, 50) && (hit3 === true || near3)) {
       verdict = VERDICT.APPROACHING;
       headline = "전유부분 50개 문턱에 근접했습니다.";
       summary = "건축물대장상 전유부분 분할·합병 여부로 50개 이상이 되면 관리인 선임신고 및 요구감사 대상이 될 수 있습니다.";
@@ -1952,55 +3286,151 @@ export function evaluateJiphap(input = {}) {
     }
   }
 
+  // ── 의무·속성·독립 안내 ─────────────────────────────────
+  const byVerdict =
+    verdict === VERDICT.REQUIRED
+      ? IS.CONFIRMED
+      : verdict === VERDICT.CONDITIONAL
+        ? IS.CONDITIONAL
+        : verdict === VERDICT.INSUFFICIENT
+          ? IS.UNDETERMINED
+          : verdict === VERDICT.APPROACHING
+            ? IS.APPROACHING
+            : IS.NOT_APPLICABLE;
+  const annualStatus = units >= RULES.jiphap.annualUnits ? byVerdict : IS.NOT_APPLICABLE;
+  const requestedStatus = units >= RULES.jiphap.annualUnits ? IS.NOT_APPLICABLE : byVerdict;
+  const anyAuditOn = isOn(annualStatus) || isOn(requestedStatus);
+  const anyAuditRelevant = anyAuditOn || isMaybe(annualStatus) || isMaybe(requestedStatus);
+  const items = [
+    duty(
+      "main",
+      "annual",
+      "매년 회계감사",
+      `매년 회계감사(전유부분 ${RULES.jiphap.annualUnits}개 이상)`,
+      annualStatus,
+      annualStatus === IS.CONFIRMED
+        ? "감사인(회계법인·감사반)의 회계감사를 매년 받아야 합니다."
+        : annualStatus === IS.CONDITIONAL
+          ? "원칙적으로 매년 대상이나, 관리단집회의 미실시 결의(구분소유자·의결권 각 2/3 이상)가 적법하면 해당 연도에 한해 면제됩니다."
+          : annualStatus === IS.UNDETERMINED
+            ? "관리비(사용료 포함)·수선적립금이 모두 입력돼야 판정할 수 있습니다."
+            : annualStatus === IS.APPROACHING
+              ? "금액이 기준의 85% 이상입니다."
+              : units >= RULES.jiphap.annualUnits
+                ? "관리비(사용료 포함)와 수선적립금이 모두 기준 미만입니다."
+                : `전유부분 ${RULES.jiphap.annualUnits}개 미만으로 매년 감사 대상이 아닙니다.`,
+      "집합건물법 §26조의2① · 영 §6조의2①",
+      { requiredInputs: annualStatus === IS.UNDETERMINED ? missingFields : [] }
+    ),
+    duty(
+      "main",
+      "requested",
+      "요구 회계감사",
+      `구분소유자 1/5 이상 요구에 따른 회계감사(전유부분 ${RULES.jiphap.requestUnits}~${RULES.jiphap.annualUnits - 1}개)`,
+      requestedStatus,
+      requestedStatus === IS.CONFIRMED
+        ? "금액 요건을 충족하고 구분소유자 1/5 이상이 연서로 요구했으므로 회계감사를 받아야 합니다."
+        : requestedStatus === IS.CONDITIONAL
+          ? "금액 요건을 충족합니다. 구분소유자 1/5 이상이 연서로 요구하면 회계감사를 받아야 합니다."
+          : requestedStatus === IS.UNDETERMINED
+            ? "관리비(사용료 포함)·수선적립금이 모두 입력돼야 판정할 수 있습니다."
+            : requestedStatus === IS.APPROACHING
+              ? "전유부분 수 또는 금액이 기준에 근접했습니다."
+              : units >= RULES.jiphap.annualUnits
+                ? "전유부분 150개 이상 건물은 매년 회계감사 규정(제1항)이 적용됩니다."
+                : "전유부분 수 또는 금액 요건에 해당하지 않습니다.",
+      "집합건물법 §26조의2③ · 영 §6조의2②",
+      { requiredInputs: requestedStatus === IS.UNDETERMINED ? missingFields : [] }
+    ),
+  ];
+  if (anyAuditOn) {
+    const reportStatus = annualStatus === IS.CONFIRMED || requestedStatus === IS.CONFIRMED ? IS.CONFIRMED : IS.CONDITIONAL;
+    items.push(
+      duty(
+        "proc",
+        "result_report",
+        "결과 보고",
+        "회계감사 결과 보고",
+        reportStatus,
+        "회계감사를 받으면 감사보고서 수령일부터 1개월 이내 구분소유자·점유자에게 결과를 보고해야 합니다.",
+        "집합건물법 §26조의2④ · 영 §6조의4"
+      )
+    );
+  }
+
   const notes = [
     "금액 기준 주의: 시행령 §6조의2①은 '관리비(전기·수도 등 사용료 포함) 3억 원 이상' 또는 '수선적립금 3억 원 이상' 각각 판단하며, 두 항목의 합계가 아닙니다. 순수 일반관리비만 보고 사용료를 빼먹지 않도록 유의하세요.",
     "면제 결의 가능 여부: 150개 이상 의무 건물은 관리단집회에서 구분소유자 2/3 이상 및 의결권 2/3 이상 이중 결의로 해당 연도에 한해 면제할 수 있습니다(법 §26조의2① 단서, 점유자 참석·의결 가능 §26조의2②).",
-    hasManagementCommittee
-      ? "관리위원회 구성 건물: 감사인 선임 및 소관청·한공회 추천 의뢰 시 반드시 관리위원회의 결의를 거쳐야 합니다(시행령 §6조의3①②)."
-      : "관리위원회가 구성된 경우에는 감사인 선임 시 관리위원회 결의가 필수이며(시행령 §6조의3①), 아파트와 달리 K-apt 공시 의무는 없습니다.",
+    // 관리위원회 결의(시행령 §6조의3①②)는 회계감사를 받는(받을 수 있는) 건물에만 안내한다.
+    ...(anyAuditRelevant
+      ? [
+          hasManagementCommittee
+            ? units >= 150
+              ? verdict === VERDICT.REQUIRED
+                ? "관리위원회 구성 건물: 감사인 선임 및 소관청·한공회 추천 의뢰 시 반드시 관리위원회의 결의를 거쳐야 합니다(시행령 §6조의3①②)."
+                : "관리위원회 구성 건물: 실제 회계감사를 받게 되는 경우 감사인 선임 및 소관청·한공회 추천 의뢰 시 관리위원회의 결의를 거칩니다(시행령 §6조의3①②)."
+              : "관리위원회 구성 건물: 소관청·한공회에 감사인 추천을 의뢰할 때에는 관리위원회의 결의를 거쳐야 합니다(시행령 §6조의3②). 감사인 선임 시 관리위원회 결의 의무(시행령 §6조의3①)는 전유부분 150개 이상 매년 감사 대상에 적용됩니다."
+            : units >= 150
+              ? "관리위원회가 구성된 경우에는 감사인 선임 시 관리위원회 결의가 필수이며(시행령 §6조의3①), 아파트와 달리 K-apt 공시 의무는 없습니다."
+              : "관리위원회가 구성된 경우 감사인 추천 의뢰에는 관리위원회 결의가 필요하며(시행령 §6조의3②), 아파트와 달리 K-apt 공시 의무는 없습니다.",
+        ]
+      : []),
   ];
 
   const deadlines = [
-    "감사인 선임 기한: 회계연도 종료 후 3개월 이내 (12월 결산 기준 다음 해 3월 31일, 시행령 §6조의3①)",
-    "회계감사 수감 기한: 회계연도 종료 후 9개월 이내 (12월 결산 기준 다음 해 9월 30일, 시행령 §6조의3③)",
-    "감사결과 보고 기한: 감사보고서 수령일부터 1개월 이내 구분소유자·점유자 서면 보고(규약 정함 시 건물 게시·홈페이지 공개 갈음, 시행령 §6조의4)",
+    // 3개월 이내 선임 기한은 매년 감사 대상(법 §26조의2① 본문)이 확정일 때만 해당한다.
+    ...(annualStatus === IS.CONFIRMED
+      ? [W("감사인 선임 기한(전유부분 150개 이상 매년 감사 대상, 법 §26조의2① 본문): 회계연도 종료 후 3개월 이내 (12월 결산 기준 다음 해 3월 31일, 시행령 §6조의3①)", "annual")]
+      : []),
+    W("회계감사 수감 기한: 회계연도 종료 후 9개월 이내 (12월 결산 기준 다음 해 9월 30일, 시행령 §6조의3③)", "annual", "requested"),
+    W("감사결과 보고 기한: 감사보고서 수령일부터 1개월 이내 구분소유자·점유자 서면 보고(규약 정함 시 건물 게시·홈페이지 공개 갈음, 시행령 §6조의4)", "result_report"),
   ];
 
   const sanctions = [
-    "회계감사 미실시 · 부정 수감 · 자료열람 방해: 500만 원 이하 과태료 (집합건물법 §66①)",
-    "회계감사 결과 미보고 · 거짓 보고 · 지자체 자료제출 명령 위반: 300만 원 이하 과태료 (집합건물법 §66②)",
+    W("회계감사 미실시 · 부정 수감 · 자료열람 방해: 500만 원 이하 과태료 (집합건물법 §66①)", "annual", "requested"),
+    W("회계감사 결과 미보고 · 거짓 보고: 300만 원 이하 과태료 (집합건물법 §66②)", "result_report"),
+    "지자체 자료제출 명령 위반: 300만 원 이하 과태료 (집합건물법 §66②)",
     "50호↑ 관리인 선임 미신고(§24⑥) · 회계장부/증빙 미작성/미보관 · 열람 거부: 200만 원 이하 과태료 (집합건물법 §66③)",
   ];
 
   const checklist = [
+    ...(verdict === VERDICT.INSUFFICIENT
+      ? [`미입력 칸(${missingFields.join(" · ")})을 직전 회계연도 결산서 기준으로 입력한 뒤 다시 판정하세요(없으면 0).`]
+      : []),
     "건축물대장 표제부로 정확한 전유부분 수와 공동주택·대규모점포 제외 여부를 확정하세요.",
     "직전 연도 전기료·수도료 등 사용료를 모두 포함한 관리비 징수 총액과 수선적립금 잔액을 대조하세요.",
-    verdict === VERDICT.REQUIRED
-      ? "회계연도 종료 후 3개월 이내(3월 31일)에 회계법인 또는 공인회계사 감사반을 선임하세요(관리위원회 있으면 결의 필수)."
-      : "면제 결의 또는 1/5 연서 요구가 있는 경우 점유자 통지·의결권 산정·의사록 요건을 적법하게 보관하세요.",
-    "감사보고서 수령 후 1개월 이내 구분소유자 및 점유자에게 서면 보고(또는 규약상 게시·공개)해 300만 원 과태료를 예방하세요.",
+    ...(annualStatus === IS.CONFIRMED
+      ? [W("회계연도 종료 후 3개월 이내(3월 31일)에 회계법인 또는 공인회계사 감사반을 선임하세요(관리위원회 있으면 결의 필수).", "annual")]
+      : requestedStatus === IS.CONFIRMED
+        ? [W("구분소유자 1/5 이상 연서 요구에 따른 회계감사(법 §26조의2③)는 회계법인 또는 공인회계사 감사반을 선임해 회계연도 종료 후 9개월 이내에 받으세요(시행령 §6조의3③). 3개월 이내 선임 기한(시행령 §6조의3①)은 전유부분 150개 이상 매년 감사 대상에만 적용됩니다.", "requested")]
+        : anyAuditOn
+          ? ["면제 결의 또는 1/5 연서 요구가 있는 경우 점유자 통지·의결권 산정·의사록 요건을 적법하게 보관하세요."]
+          : []),
+    ...(annualStatus === IS.CONFIRMED || requestedStatus === IS.CONFIRMED
+      ? [W("감사보고서 수령 후 1개월 이내 구분소유자 및 점유자에게 서면 보고(또는 규약상 게시·공개)해 300만 원 과태료를 예방하세요.", "result_report")]
+      : [W("실제 회계감사를 받게 되는 경우에는 보고서 수령일로부터 1개월 이내에 구분소유자 및 점유자에게 서면 보고(또는 규약상 게시·공개)해야 합니다(미보고 시 300만 원 이하 과태료).", "result_report")]),
   ];
 
-  return {
-    trackId: "jiphap",
-    trackTitle: TRACK_MAP.jiphap.title,
-    verdict,
-    verdictLabel: VERDICT_META[verdict].label,
-    headline,
-    summary,
-    errors: [],
-    criteria,
-    statutes: [
-      "집합건물의 소유 및 관리에 관한 법률 제24조제6항·제26조의2·제66조 (시행 2023-09-29)",
-      "집합건물의 소유 및 관리에 관한 법률 시행령 제6조의2·제6조의3·제6조의4 (시행 2023-09-29)",
-    ],
-    deadlines,
-    sanctions,
-    notes,
-    checklist,
-    contactUrl: buildContactUrl("jiphap"),
-    asOfDate: AS_OF_DATE,
-  };
+  return finalize(
+    {
+      trackId: "jiphap",
+      trackTitle: TRACK_MAP.jiphap.title,
+      verdict,
+      verdictLabel: VERDICT_META[verdict].label,
+      headline,
+      summary,
+      errors: [],
+      missingFields,
+      criteria,
+      statutes: [
+        "집합건물의 소유 및 관리에 관한 법률 제24조제6항·제26조의2·제66조 (시행 2023-09-29)",
+        "집합건물의 소유 및 관리에 관한 법률 시행령 제6조의2·제6조의3·제6조의4 (시행 2023-09-29)",
+      ],
+      contactUrl: buildContactUrl("jiphap"),
+      asOfDate: AS_OF_DATE,
+    },
+    { items, deadlines, sanctions, checklist, notes }
+  );
 }
 
 /**
@@ -2067,8 +3497,15 @@ export function evaluateApt(input = {}) {
       name: "입주자등 1/10 이상 감사인 추천 요구",
       input: recommendRequestOneTenth ? "연서 요구 있음" : "없음",
       threshold: "요구 시 지자체장·한공회 추천 의뢰 후 선정 의무",
-      status: recommendRequestOneTenth ? "conditional" : "unmet",
-      statusLabel: recommendRequestOneTenth ? "추천의뢰필수" : "자율선정",
+      // §26④은 "제1항에 따른 회계감사의 감사인" 선정 절차다 — 감사를 받는 단지에서만 추천 의뢰가 필수가 된다.
+      status: recommendRequestOneTenth && isMandatory ? "conditional" : "unmet",
+      statusLabel: !recommendRequestOneTenth
+        ? "자율선정"
+        : !isMandatory
+          ? "비해당"
+          : waiverConsent
+            ? "감사 실시 시 추천 의뢰"
+            : "추천의뢰필수",
       cite: "공동주택관리법 §26④",
     },
   ];
@@ -2085,7 +3522,9 @@ export function evaluateApt(input = {}) {
         `의무관리대상 공동주택(${mandatoryReason})은 원칙적 매년 회계감사 대상이나, ${waiverRule}를 받고 동의서에 미수감 사유를 명확히 기재(§26⑦)·관리규약에 따라 보관(§26⑧)한 경우 해당 연도에 한해 생략할 수 있습니다.`;
     } else {
       verdict = VERDICT.REQUIRED;
-      headline = "매년 외부회계감사 의무 대상입니다.";
+      headline = recommendRequestOneTenth
+        ? "매년 외부회계감사 의무 대상 · 입주자등 1/10 요구에 따른 감사인 추천 의뢰 필수입니다."
+        : "매년 외부회계감사 의무 대상입니다.";
       summary =
         `의무관리대상 공동주택(${mandatoryReason})에 해당하므로 입주자대표회의가 선정한 외부감사인(회계법인·감사반)으로부터 매년 1회 이상 회계감사를 받아야 합니다(공동주택관리법 §26①·④).`;
     }
@@ -2110,48 +3549,122 @@ export function evaluateApt(input = {}) {
     "장기수선충당금(사용검사일+1년 경과 달부터 적립) 예치금과 장부 잔액 일치 여부, 잡수입 구분, 소모품비 발생주의 회계처리가 주요 감사 포인트입니다.",
   ];
 
+  // ── 의무·속성·독립 안내 ─────────────────────────────────
+  const auditStatus =
+    verdict === VERDICT.REQUIRED
+      ? IS.CONFIRMED
+      : verdict === VERDICT.CONDITIONAL
+        ? IS.CONDITIONAL
+        : verdict === VERDICT.APPROACHING
+          ? IS.APPROACHING
+          : IS.NOT_APPLICABLE;
+  const recommendStatus =
+    recommendRequestOneTenth && isMandatory ? (waiverConsent ? IS.CONDITIONAL : IS.CONFIRMED) : IS.NOT_APPLICABLE;
+  const items = [
+    duty(
+      "main",
+      "audit",
+      "회계감사",
+      "외부회계감사(의무관리대상 공동주택)",
+      auditStatus,
+      auditStatus === IS.CONFIRMED
+        ? "입주자대표회의가 선정한 감사인(회계법인·감사반)의 회계감사를 매년 1회 이상 받아야 합니다."
+        : auditStatus === IS.CONDITIONAL
+          ? `원칙적으로 매년 대상이나, ${waiverRule}가 적법하면 해당 연도에 한해 받지 않을 수 있습니다.`
+          : auditStatus === IS.APPROACHING
+            ? "의무관리대상 기준에 근접한 규모입니다."
+            : "의무관리대상 공동주택이 아니어서 법정 회계감사 대상이 아닙니다.",
+      "공동주택관리법 §26①"
+    ),
+    attr(
+      "recommend",
+      "감사인 추천 의뢰",
+      "입주자등 1/10 이상 요구에 따른 감사인 추천 의뢰",
+      recommendStatus,
+      recommendStatus === IS.CONFIRMED
+        ? "회계감사를 받으므로, 시장·군수·구청장 또는 한국공인회계사회에 추천을 의뢰해 추천받은 자 중에서 감사인을 선정해야 합니다."
+        : recommendStatus === IS.CONDITIONAL
+          ? "생략 동의가 적법하면 해당 연도 감사가 없어 적용되지 않고, 감사를 받게 되면 추천을 의뢰해 추천받은 자 중에서 선정해야 합니다."
+          : !recommendRequestOneTenth
+            ? "연서 요구가 없으면 입주자대표회의가 감사인을 선정합니다(추천 의뢰는 선택)."
+            : "법정 회계감사 대상이 아니므로 제26조제4항의 추천 의뢰 절차는 적용되지 않습니다.",
+      "공동주택관리법 §26④",
+      {
+        statusLabel:
+          recommendStatus === IS.CONFIRMED
+            ? "추천의뢰필수"
+            : recommendStatus === IS.CONDITIONAL
+              ? "감사 실시 시 추천 의뢰"
+              : !recommendRequestOneTenth
+                ? "자율선정"
+                : "비해당",
+      }
+    ),
+  ];
+  if (isOn(auditStatus)) {
+    items.push(
+      duty(
+        "proc",
+        "result_report",
+        "결과 보고",
+        "회계감사 결과 보고·공개",
+        auditStatus,
+        "회계감사를 받으면 결과를 제출받은 날부터 1개월 이내 입주자대표회의에 보고하고 단지 홈페이지·동별 게시판에 공개해야 합니다.",
+        "공동주택관리법 §26③⑥"
+      )
+    );
+  }
+
   const deadlines = [
-    "외부회계감사 수감 기한: 매 회계연도 종료 후 9개월 이내 (12월 결산 기준 다음 해 9월 30일, 시행령 §27①)",
-    "감사인 제출·공개 기한: 회계감사 완료일부터 1개월 이내 관리주체 제출(영 §27⑥) + 관할 지자체 제출 및 K-apt 공개(법 §26⑥)",
-    "관리주체 단지 내 공개 기한: 보고서 수령일부터 1개월 이내 입대의 보고 + 홈페이지·동별 게시판 공개(법 §26③)",
+    W("외부회계감사 수감 기한: 매 회계연도 종료 후 9개월 이내 (12월 결산 기준 다음 해 9월 30일, 시행령 §27①)", "audit"),
+    W("감사인 제출·공개 기한: 회계감사 완료일부터 1개월 이내 관리주체 제출(영 §27⑥) + 관할 지자체 제출 및 K-apt 공개(법 §26⑥)", "result_report"),
+    W("관리주체 단지 내 공개 기한: 보고서 수령일부터 1개월 이내 입대의 보고 + 홈페이지·동별 게시판 공개(법 §26③)", "result_report"),
   ];
 
   const sanctions = [
-    "회계감사 미실시 · 부정 수감 · 감사 방해: 1년 이하 징역 또는 1천만 원 이하 벌금 (공동주택관리법 §99 1·1의2호)",
-    "감사결과 미보고 · 미제출 · 미공개 · 거짓 공개: 500만 원 이하 과태료 (공동주택관리법 §102③6·6의2호)",
+    W("회계감사 미실시 · 부정 수감 · 감사 방해: 1년 이하 징역 또는 1천만 원 이하 벌금 (공동주택관리법 §99 1·1의2호)", "audit"),
+    W("감사결과 미보고 · 미제출 · 미공개 · 거짓 공개: 500만 원 이하 과태료 (공동주택관리법 §102③6·6의2호)", "result_report"),
   ];
 
   const checklist = [
-    "감사인 선정 주체가 관리사무소가 아닌 입주자대표회의임을 확인하고 입대의 의결로 회계법인 또는 감사반을 선정하세요.",
-    recommendRequestOneTenth
-      ? "입주자등 1/10 이상 연서 요구가 있으므로 지자체장 또는 한국공인회계사회에 감사인 추천을 의뢰해 그중에서 선정하세요."
-      : "매 회계연도 종료 후 9개월 이내(9월 30일)에 재무제표 4종 회계감사를 완료할 수 있도록 상반기에 일정을 확정하세요.",
-    waiverConsent
+    W("감사인 선정 주체가 관리사무소가 아닌 입주자대표회의임을 확인하고 입대의 의결로 회계법인 또는 감사반을 선정하세요.", "audit"),
+    ...(recommendStatus === IS.CONFIRMED
+      ? [W("입주자등 1/10 이상 연서 요구가 있으므로 지자체장 또는 한국공인회계사회에 감사인 추천을 의뢰해 그중에서 선정하세요.", "audit")]
+      : recommendStatus === IS.CONDITIONAL
+        ? ["생략 동의가 적법하지 않아 회계감사를 받게 되면, 입주자등 1/10 이상 연서 요구에 따라 감사인 추천을 의뢰한 뒤 추천받은 자 중에서 선정해야 합니다(법 §26④)."]
+        : [W("매 회계연도 종료 후 9개월 이내(9월 30일)에 재무제표 4종 회계감사를 완료할 수 있도록 상반기에 일정을 확정하세요.", "audit")]),
+    waiverConsent && isMandatory
       ? `생략 동의서에 미수감 사유가 명확히 적혀 있는지(§26⑦)와 ${waiverRule} 충족·보관(§26⑧) 여부를 재점검하세요.`
-      : "감사 완료 후 1개월 내 감사인의 지자체 제출·K-apt 공개 및 관리주체의 입대의 보고·단지 게시까지 마감 일정을 확인하세요.",
-    "장기수선충당금 예치금 잔액 대사, 관리규약상 잡수입 용도 구분, 도급비 4대보험·퇴직급여 정산 내역을 사전 정리하세요.",
+      : W("감사 완료 후 1개월 내 감사인의 지자체 제출·K-apt 공개 및 관리주체의 입대의 보고·단지 게시까지 마감 일정을 확인하세요.", "result_report"),
+    W("장기수선충당금 예치금 잔액 대사, 관리규약상 잡수입 용도 구분, 도급비 4대보험·퇴직급여 정산 내역을 사전 정리하세요.", "audit"),
+    ...(isMandatory
+      ? []
+      : [
+          "세대수·승강기·난방 방식·주상복합 여부와 의무관리대상 전환 동의 여부를 관리규약·건축물대장으로 확인하세요.",
+          "의무관리대상이 아니어도 입주자등이 원하면 임의로 회계감사를 받을 수 있습니다.",
+        ]),
   ];
 
-  return {
-    trackId: "apt",
-    trackTitle: TRACK_MAP.apt.title,
-    verdict,
-    verdictLabel: VERDICT_META[verdict].label,
-    headline,
-    summary,
-    errors: [],
-    criteria,
-    statutes: [
-      "공동주택관리법 제2조제1항제2호·제26조·제99조·제102조제3항 (시행 2026-07-01)",
-      "공동주택관리법 시행령 제27조 (시행 2026-07-01)",
-    ],
-    deadlines,
-    sanctions,
-    notes,
-    checklist,
-    contactUrl: buildContactUrl("apt"),
-    asOfDate: AS_OF_DATE,
-  };
+  return finalize(
+    {
+      trackId: "apt",
+      trackTitle: TRACK_MAP.apt.title,
+      verdict,
+      verdictLabel: VERDICT_META[verdict].label,
+      headline,
+      summary,
+      errors: [],
+      missingFields: [],
+      criteria,
+      statutes: [
+        "공동주택관리법 제2조제1항제2호·제26조·제99조·제102조제3항 (시행 2026-07-01)",
+        "공동주택관리법 시행령 제27조 (시행 2026-07-01)",
+      ],
+      contactUrl: buildContactUrl("apt"),
+      asOfDate: AS_OF_DATE,
+    },
+    { items, deadlines, sanctions, checklist, notes }
+  );
 }
 
 export function evaluateTrack(trackId, input = {}) {
@@ -2174,38 +3687,68 @@ export function evaluateTrack(trackId, input = {}) {
 }
 
 /**
- * 진단 결과 요약 텍스트 생성 (클립보드 복사·메일/내부 보고용)
+ * 결과 블록 — 화면·복사·인쇄가 이 블록을 순서대로 출력만 한다.
+ * 판정 → 의무·확인 항목 → 기준표 → 제한 → 기한 → 제재 → 체크리스트 → 참고 → 공통 고지
+ */
+export function buildResultBlocks(result) {
+  if (!result || result.verdict === VERDICT.INVALID) return [];
+  const itemLine = (it) =>
+    `[${it.statusLabel}] ${it.title} — ${it.detail}` +
+    (it.cite ? ` (${it.cite})` : "") +
+    (it.requiredInputs && it.requiredInputs.length ? ` · 확인에 필요한 입력: ${it.requiredInputs.join(" · ")}` : "");
+  return [
+    {
+      id: "verdict",
+      title: "판정",
+      lines: [
+        `판정 결과: ${result.badgeText} — ${result.headline}`,
+        `요약: ${result.summary}`,
+        ...(result.missingFields && result.missingFields.length
+          ? [`미입력 칸: ${result.missingFields.join(" · ")}`]
+          : []),
+      ],
+    },
+    { id: "duties", title: "의무·확인 항목", lines: (result.items || []).map(itemLine) },
+    {
+      id: "criteria",
+      title: "기준별 확인",
+      lines: result.criteria.map(
+        (c) => `- ${c.name}: ${c.input} (기준: ${c.threshold}) -> ${c.statusLabel} [${c.cite}]`
+      ),
+    },
+    { id: "limits", title: "이 진단이 확정하지 않은 것", lines: [...(result.limits || [])] },
+    { id: "deadlines", title: "주요 마감 기한", lines: [...result.deadlines] },
+    { id: "sanctions", title: "미이행 제재", lines: [...result.sanctions] },
+    { id: "checklist", title: "다음 실행 체크리스트", lines: [...result.checklist] },
+    {
+      id: "notes",
+      title: "참고 · 적용 법령",
+      lines: [...(result.notes || []), ...result.statutes.map((st) => `적용 법령: ${st}`)],
+    },
+    { id: "disclaimer", title: "공통 고지", lines: [DISCLAIMER_TEXT] },
+  ];
+}
+
+/**
+ * 진단 결과 요약 텍스트 생성 (클립보드 복사·메일/내부 보고용) — buildResultBlocks 의 블록을 순서대로 적는다.
  */
 export function formatSummaryText(result) {
-  if (!result || result.verdict === VERDICT.INVALID) {
-    return "";
-  }
+  const blocks = buildResultBlocks(result);
+  if (!blocks.length) return "";
   const lines = [
     "[회계감사·정산검증 의무 자가진단 결과]",
     `기준일: ${result.asOfDate || AS_OF_DATE}`,
     `진단 분야: ${result.trackTitle}`,
-    `판정 결과: ${result.verdictLabel} — ${result.headline}`,
-    `요약: ${result.summary}`,
-    "",
-    "[기준별 확인]",
-    ...result.criteria.map(
-      (c) => `- ${c.name}: ${c.input} (기준: ${c.threshold}) -> ${c.statusLabel} [${c.cite}]`
-    ),
-    "",
-    "[적용 법령]",
-    ...result.statutes.map((s) => `- ${s}`),
-    "",
-    "[주요 마감 기한]",
-    ...result.deadlines.map((d) => `- ${d}`),
-    "",
-    "[미이행 제재]",
-    ...result.sanctions.map((s) => `- ${s}`),
-    "",
-    "[다음 실행 체크리스트]",
-    ...result.checklist.map((c, idx) => `${idx + 1}. ${c}`),
-    "",
-    `상담 연결: ${result.contactUrl}`,
-    `안내: ${DISCLAIMER_TEXT}`,
   ];
+  for (const b of blocks) {
+    if (b.id === "verdict") {
+      lines.push(...b.lines);
+    } else if (b.id === "disclaimer") {
+      lines.push("", `상담 연결: ${result.contactUrl}`, ...b.lines.map((l) => `안내: ${l}`));
+    } else if (b.lines.length) {
+      lines.push("", `[${b.title}]`);
+      lines.push(...b.lines.map((l, idx) => (b.id === "checklist" ? `${idx + 1}. ${l}` : b.id === "criteria" ? l : `- ${l}`)));
+    }
+  }
   return lines.join("\n");
 }

@@ -1,5 +1,7 @@
 import {
   AS_OF_DATE,
+  DISCLAIMER_TEXT,
+  FIELD_HINTS,
   VERDICT,
   VERDICT_META,
   TRACKS,
@@ -7,6 +9,7 @@ import {
   parseTrackParam,
   buildContactUrl,
   evaluateTrack,
+  buildResultBlocks,
   formatSummaryText,
 } from "./engine.js";
 
@@ -39,7 +42,7 @@ const FORM_SCHEMA = {
       label: "직전 사업연도 말 자산총액",
       unit: "억 원",
       placeholder: "예: 130",
-      hint: "재무상태표 총자산 (단독 500억 / 복수 120억)",
+      hint: FIELD_HINTS.oegam.assets,
     },
     {
       type: "number",
@@ -47,7 +50,7 @@ const FORM_SCHEMA = {
       label: "직전 사업연도 말 부채총액",
       unit: "억 원",
       placeholder: "예: 60",
-      hint: "복수 기준 70억 원 이상",
+      hint: FIELD_HINTS.oegam.liabilities,
     },
     {
       type: "number",
@@ -55,7 +58,7 @@ const FORM_SCHEMA = {
       label: "직전 사업연도 매출액",
       unit: "억 원",
       placeholder: "예: 110",
-      hint: "12개월 미만 시 연환산 (단독 500억 / 복수 100억)",
+      hint: FIELD_HINTS.oegam.revenue,
     },
     {
       type: "number",
@@ -64,7 +67,7 @@ const FORM_SCHEMA = {
       unit: "명",
       inputMode: "numeric",
       placeholder: "예: 65",
-      hint: "일용·3개월 미만·파견 근로자 제외 (기준 100명)",
+      hint: FIELD_HINTS.oegam.employees,
     },
     {
       type: "number",
@@ -73,23 +76,31 @@ const FORM_SCHEMA = {
       unit: "명",
       inputMode: "numeric",
       placeholder: "예: 55",
-      hint: "정관 기재 사원 수 (기준 50명, 유한회사 5축 중 3축)",
+      hint: FIELD_HINTS.oegam.members,
       showWhen: (s) => s.companyType === "llc" && !s.convertedWithin5yr,
     },
     {
       type: "segment",
       name: "specialStatus",
-      label: "기업집단 · 사업보고서 지위",
+      label: "회사 지위 (기업집단 · 사업보고서 · 금융회사)",
       defaultValue: "general",
       options: [
         { value: "general", label: "일반 비상장회사 (대형·내부회계 5천억↑)" },
         { value: "large_group_or_report", label: "공시대상기업집단 · 사업보고서 제출법인 (1천억↑)" },
+        { value: "financial", label: "금융회사 (은행·보험·증권·저축은행 등 — 감사인은 회계법인만)" },
       ],
+    },
+    {
+      type: "checkbox",
+      name: "isFinancial",
+      label: "공시대상기업집단·사업보고서 제출법인이면서 금융회사이기도 함",
+      hint: FIELD_HINTS.oegam.isFinancial,
+      showWhen: (s) => s.specialStatus === "large_group_or_report",
     },
     {
       type: "segment",
       name: "exemptReason",
-      label: "외부감사 제외 특례 해당 여부 (시행령 §5③)",
+      label: "외부감사 제외 특례 해당 여부",
       defaultValue: "none",
       options: [
         { value: "none", label: "해당 없음" },
@@ -101,7 +112,7 @@ const FORM_SCHEMA = {
       type: "checkbox",
       name: "convertedWithin5yr",
       label: "2019-11-01 이후 주식회사에서 유한회사로 조직변경 후 5년 이내",
-      hint: "등기일로부터 5년간 주식회사 기준(4축 중 2개)을 그대로 적용합니다(외감령 §5② 단서).",
+      hint: FIELD_HINTS.oegam.convertedWithin5yr,
       showWhen: (s) => s.companyType === "llc",
     },
   ],
@@ -124,7 +135,7 @@ const FORM_SCHEMA = {
       label: "단위 사업별 국고보조금 총액",
       unit: "억 원",
       placeholder: "예: 4.5",
-      hint: "간접보조금 포함 (사업별 1억 원 이상 → 정산보고서 검증 의무)",
+      hint: FIELD_HINTS.subsidy.nationalProjectAmount,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
@@ -133,7 +144,7 @@ const FORM_SCHEMA = {
       label: "같은 회계연도 기관 합산 국고보조금 총액",
       unit: "억 원",
       placeholder: "예: 12",
-      hint: "기관 합산 10억 원 이상 → 특정사업자 회계감사 의무 (비워두면 사업별 금액 사용)",
+      hint: FIELD_HINTS.subsidy.nationalOrgTotal,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
@@ -142,7 +153,7 @@ const FORM_SCHEMA = {
       label: "단위 사업별 지방보조금 총액",
       unit: "억 원",
       placeholder: "예: 2.0",
-      hint: "사업별 3억 원 이상 → 지방보조금 정산보고서 검증 의무",
+      hint: FIELD_HINTS.subsidy.localProjectAmount,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
@@ -151,7 +162,7 @@ const FORM_SCHEMA = {
       label: "같은 회계연도 기관 합산 지방보조금 총액",
       unit: "억 원",
       placeholder: "예: 2.0",
-      hint: "기관 합산 10억 원 이상 → 특정지방보조사업자 회계감사 의무 (비워두면 사업별 금액 사용)",
+      hint: FIELD_HINTS.subsidy.localOrgTotal,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
@@ -161,28 +172,34 @@ const FORM_SCHEMA = {
       unit: "만 원",
       inputMode: "numeric",
       placeholder: "예: 2800",
-      hint: "추정가격 2,000만 원 초과 시 조달청·지자체 위탁 또는 나라장터(G2B) 계약 의무",
+      hint: FIELD_HINTS.subsidy.singleContractAmount,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
-      type: "checkbox",
-      name: "includedInNationalVerification",
-      label: "지방보조금이 국고보조금 정산검증 대상 사업에 이미 포함됨",
-      hint: "포함된 경우 지방보조금 정산검증 중복이 면제됩니다(지방보조금법 §17② 단서).",
+      type: "segment",
+      name: "nationalVerificationCoverage",
+      label: "지방보조금이 국고보조금 정산검증에 포함되는지 여부",
+      defaultValue: "none",
+      hint: FIELD_HINTS.subsidy.nationalVerificationCoverage,
+      options: [
+        { value: "none", label: "없음 (별도 사업)" },
+        { value: "planned", label: "포함 예정 (국고 검증 전)" },
+        { value: "done", label: "이미 검증 받음 (국고 검증 완료)" },
+      ],
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
       type: "checkbox",
       name: "otherLawAudited",
-      label: "외감법 등 다른 법률 또는 조례에 따른 회계감사를 받고 있음",
-      hint: "타법 감사보고서에 보조사업 감사의견을 포함해 제출하면 특정사업자 감사보고서를 갈음할 수 있습니다(§27조의2②).",
+      label: "외감법 등 다른 법률에 따른 회계감사를 받고 있음",
+      hint: FIELD_HINTS.subsidy.otherLawAudited,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
     {
       type: "checkbox",
       name: "priorSpecificAuditSubmitted",
       label: "2년 이상 계속 교부 특정사업자로 직전 회계연도 감사보고서를 이미 제출함",
-      hint: "직전 회계연도 감사보고서를 제출한 경우 당해 연도 작성·제출 생략 가능(§27조의2① 단서).",
+      hint: FIELD_HINTS.subsidy.priorSpecificAuditSubmitted,
       showWhen: (s) => s.recipientType !== "local_gov",
     },
   ],
@@ -207,15 +224,15 @@ const FORM_SCHEMA = {
       label: "직전 사업연도 말 장부상 총자산",
       unit: "억 원",
       placeholder: "예: 80",
-      hint: "외부감사 기준: 총자산 100억 원 이상 (상증령 §43③1호)",
+      hint: FIELD_HINTS.nonprofit.prevAssetsBook,
     },
     {
       type: "number",
       name: "prevAssetsEval",
-      label: "부동산 상증법 평가액 반영 총자산 (선택)",
+      label: "부동산 상증법 평가액 반영 총자산",
       unit: "억 원",
       placeholder: "예: 115",
-      hint: "보유 토지·건물의 기준시가·시가가 장부가보다 크면 큰 금액으로 판정",
+      hint: FIELD_HINTS.nonprofit.prevAssetsEval,
     },
     {
       type: "number",
@@ -223,7 +240,7 @@ const FORM_SCHEMA = {
       label: "직전 사업연도 수입금액",
       unit: "억 원",
       placeholder: "예: 12",
-      hint: "공익사업·수익사업 수입금액 (수입+출연 50억↑ 시 외부감사)",
+      hint: FIELD_HINTS.nonprofit.prevRevenue,
     },
     {
       type: "number",
@@ -231,41 +248,47 @@ const FORM_SCHEMA = {
       label: "직전 사업연도 출연받은 재산가액",
       unit: "억 원",
       placeholder: "예: 5",
-      hint: "출연재산 단독 20억 원 이상 시 외부감사 의무",
+      hint: FIELD_HINTS.nonprofit.prevContribution,
     },
     {
       type: "number",
       name: "currAssets",
-      label: "당기 말 총자산 (세무확인·공시 판정용, 선택)",
+      label: "당기 말 총자산 (세무확인·공시 판정용)",
       unit: "억 원",
-      placeholder: "비워두면 직전 총자산 적용",
-      hint: "당기 총자산 5억↑ 또는 수입+출연 3억↑ 시 외부전문가 세무확인(2명↑)",
+      placeholder: "예: 36",
+      hint: FIELD_HINTS.nonprofit.currAssets,
     },
     {
       type: "number",
       name: "currRevenuePlusContrib",
-      label: "당기 (수입금액 + 출연재산) 합계 (선택)",
+      label: "당기 (수입금액 + 출연재산) 합계",
       unit: "억 원",
-      placeholder: "비워두면 직전 합계 적용",
-      hint: "표준서식 결산공시 및 외부전문가 세무확인 문턱(3억 원) 확인",
+      placeholder: "예: 18",
+      hint: FIELD_HINTS.nonprofit.currRevenuePlusContrib,
+    },
+    {
+      type: "segment",
+      name: "stock5pctStatus",
+      label: "상증령 제38조제20항에 해당하는 공익법인(성실공익법인 요건을 갖춰 5% 초과 주식 출연·취득·보유가 과세 제외된 법인)입니까?",
+      defaultValue: "no",
+      hint: FIELD_HINTS.nonprofit.stock5pctStatus,
+      options: [
+        { value: "no", label: "아니오" },
+        { value: "yes", label: "예 (해당)" },
+        { value: "unknown", label: "모름" },
+      ],
     },
     {
       type: "checkbox",
       name: "unspecifiedDonors",
       label: "불특정다수인으로부터 출연받은 공익법인 (1인+특수관계인 5% 미만)",
-      hint: "외부전문가 세무확인 의무가 제외됩니다(상증령 §43②2호).",
+      hint: FIELD_HINTS.nonprofit.unspecifiedDonors,
     },
     {
       type: "checkbox",
       name: "baiAudited",
       label: "국가·지자체 출연 공익법인으로 당해 연도 감사원 회계검사 수감",
-      hint: "감사원 회계검사를 받는 연도분은 외부전문가 세무확인이 제외됩니다(상증령 §43②3호).",
-    },
-    {
-      type: "checkbox",
-      name: "over5pctStock",
-      label: "내국법인 의결권 주식 5% 초과 출연 공익법인 (상증령 §41조의2⑥)",
-      hint: "해당 시 규모 미만·업종(종교·초중고) 외부감사 및 공시 제외 특례가 배제됩니다.",
+      hint: FIELD_HINTS.nonprofit.baiAudited,
     },
   ],
 
@@ -286,16 +309,16 @@ const FORM_SCHEMA = {
       label: "직전 회계연도 말 장부상 총자산가액",
       unit: "억 원",
       placeholder: "예: 45",
-      hint: "출연기관 기준: 총자산 100억 원 이상 (지방출자출연령 §14조의2)",
+      hint: FIELD_HINTS.local_entity.assetsBook,
       showWhen: (s) => s.orgType === "contributed",
     },
     {
       type: "number",
       name: "assetsEval",
-      label: "부동산 상증법 평가액 반영 총자산 (선택)",
+      label: "부동산 상증법 평가액 반영 총자산",
       unit: "억 원",
       placeholder: "예: 110",
-      hint: "보유 부동산의 상증세법 평가액이 장부가보다 크면 평가액 적용",
+      hint: FIELD_HINTS.local_entity.assetsEval,
       showWhen: (s) => s.orgType === "contributed",
     },
     {
@@ -304,7 +327,7 @@ const FORM_SCHEMA = {
       label: "직전 회계연도 결산서상 수익금액",
       unit: "억 원",
       placeholder: "예: 28",
-      hint: "운영성과표 사업수익·손익계산서 영업수익 (기준 10억 원 이상)",
+      hint: FIELD_HINTS.local_entity.annualRevenue,
       showWhen: (s) => s.orgType === "contributed",
     },
     {
@@ -313,7 +336,7 @@ const FORM_SCHEMA = {
       label: "직전 연도 말 자산총액 (출자기관)",
       unit: "억 원",
       placeholder: "예: 210",
-      hint: "외감법 시행령 §5① 준용 (단독 500억 / 복수 120억)",
+      hint: FIELD_HINTS.local_entity.assets,
       showWhen: (s) => s.orgType === "invested",
     },
     {
@@ -322,7 +345,7 @@ const FORM_SCHEMA = {
       label: "직전 연도 말 부채총액 (출자기관)",
       unit: "억 원",
       placeholder: "예: 85",
-      hint: "복수 기준 70억 원 이상",
+      hint: FIELD_HINTS.local_entity.liabilities,
       showWhen: (s) => s.orgType === "invested",
     },
     {
@@ -331,7 +354,7 @@ const FORM_SCHEMA = {
       label: "직전 연도 매출액 (출자기관)",
       unit: "억 원",
       placeholder: "예: 135",
-      hint: "단독 500억 / 복수 100억 원 이상",
+      hint: FIELD_HINTS.local_entity.revenue,
       showWhen: (s) => s.orgType === "invested",
     },
     {
@@ -341,8 +364,27 @@ const FORM_SCHEMA = {
       unit: "명",
       inputMode: "numeric",
       placeholder: "예: 62",
-      hint: "복수 기준 100명 이상",
+      hint: FIELD_HINTS.local_entity.employees,
       showWhen: (s) => s.orgType === "invested",
+    },
+    {
+      type: "segment",
+      name: "specialStatus",
+      label: "출자기관 지위 (기업집단 · 사업보고서 · 금융회사)",
+      defaultValue: "general",
+      options: [
+        { value: "general", label: "일반 출자기관 (대형비상장 5천억↑)" },
+        { value: "large_group_or_report", label: "공시대상기업집단 · 사업보고서 제출법인 (1천억↑)" },
+        { value: "financial", label: "금융회사 (감사인은 회계법인만)" },
+      ],
+      showWhen: (s) => s.orgType === "invested",
+    },
+    {
+      type: "checkbox",
+      name: "isFinancial",
+      label: "공시대상기업집단·사업보고서 제출법인이면서 금융회사이기도 함",
+      hint: FIELD_HINTS.local_entity.isFinancial,
+      showWhen: (s) => s.orgType === "invested" && s.specialStatus === "large_group_or_report",
     },
     {
       type: "number",
@@ -351,7 +393,7 @@ const FORM_SCHEMA = {
       unit: "만 원",
       inputMode: "numeric",
       placeholder: "예: 1200",
-      hint: "2,000만 원 이하 → 1인 견적 수의계약 가능(지방계약령 §30①2호)",
+      hint: FIELD_HINTS.local_entity.estimatedFee,
     },
   ],
 
@@ -359,7 +401,7 @@ const FORM_SCHEMA = {
     {
       type: "segment",
       name: "excludedBuilding",
-      label: "타법 적용 제외 건물 여부 (집합건물법 §26조의2⑦)",
+      label: "타법 적용 제외 건물 여부",
       defaultValue: "none",
       options: [
         { value: "none", label: "일반 집합건물 (지식산업센터·오피스텔·상가 등)" },
@@ -374,7 +416,7 @@ const FORM_SCHEMA = {
       unit: "개",
       inputMode: "numeric",
       placeholder: "예: 180",
-      hint: "150개 이상 매년 의무 / 50~149개 구분소유자 1/5 요구 시 의무",
+      hint: FIELD_HINTS.jiphap.units,
       showWhen: (s) => s.excludedBuilding === "none",
     },
     {
@@ -383,7 +425,7 @@ const FORM_SCHEMA = {
       label: "직전 회계연도 징수 관리비 (전기·수도 등 사용료 포함)",
       unit: "억 원",
       placeholder: "예: 6.5",
-      hint: "사용료 포함 3억 원 이상(50~149호 3년 미수감 시 1억↑). 수선적립금과 각각 비교",
+      hint: FIELD_HINTS.jiphap.managementFee,
       showWhen: (s) => s.excludedBuilding === "none",
     },
     {
@@ -392,35 +434,35 @@ const FORM_SCHEMA = {
       label: "직전 회계연도 말 수선적립금 잔액",
       unit: "억 원",
       placeholder: "예: 1.8",
-      hint: "잔액 3억 원 이상(50~149호 3년 미수감 시 1억↑). 관리비와 각각 비교",
+      hint: FIELD_HINTS.jiphap.repairReserve,
       showWhen: (s) => s.excludedBuilding === "none",
     },
     {
       type: "checkbox",
       name: "hasManagementCommittee",
       label: "관리위원회가 구성되어 있음",
-      hint: "관리위원회 구성 시 감사인 선임 및 추천 의뢰에 관리위원회 결의가 필수입니다(시행령 §6조의3①②).",
+      hint: FIELD_HINTS.jiphap.hasManagementCommittee,
       showWhen: (s) => s.excludedBuilding === "none",
     },
     {
       type: "checkbox",
       name: "waiverResolved",
       label: "당해 연도 관리단집회에서 회계감사 미실시 결의 완료 (150호↑)",
-      hint: "구분소유자 2/3 이상 및 의결권 2/3 이상 이중 결의 시 해당 연도에 한해 면제(법 §26조의2① 단서).",
+      hint: FIELD_HINTS.jiphap.waiverResolved,
       showWhen: (s) => s.excludedBuilding === "none",
     },
     {
       type: "checkbox",
       name: "unAudited3Years",
       label: "직전 회계연도 포함 3년 이상 외부 회계감사를 받지 않음 (50~149호)",
-      hint: "50~149호에서 3년 이상 미수감 시 금액 기준이 3억 원에서 1억 원으로 낮아집니다(시행령 §6조의2②2호).",
+      hint: FIELD_HINTS.jiphap.unAudited3Years,
       showWhen: (s) => s.excludedBuilding === "none",
     },
     {
       type: "checkbox",
       name: "ownerRequestOneFifth",
       label: "구분소유자 1/5 이상(점유자 대리 연서 포함)이 회계감사를 연서 요구함 (50~149호)",
-      hint: "50~149호 요건 충족 건물에서 1/5 이상 연서 요구 시 회계감사 의무가 확정됩니다(법 §26조의2③).",
+      hint: FIELD_HINTS.jiphap.ownerRequestOneFifth,
       showWhen: (s) => s.excludedBuilding === "none",
     },
   ],
@@ -433,43 +475,43 @@ const FORM_SCHEMA = {
       unit: "세대",
       inputMode: "numeric",
       placeholder: "예: 520",
-      hint: "300세대 이상, 또는 150세대 이상(승강기·중앙/지역난방·주상복합)은 의무관리대상",
+      hint: FIELD_HINTS.apt.households,
     },
     {
       type: "checkbox",
       name: "hasElevator",
       label: "승강기 설치 단지 (150~299세대 의무관리대상 판정)",
-      hint: "150세대 이상으로서 승강기가 설치된 공동주택은 의무관리대상입니다(법 §2①2호나목).",
+      hint: FIELD_HINTS.apt.hasElevator,
     },
     {
       type: "checkbox",
       name: "hasCentralHeating",
       label: "중앙집중식 또는 지역난방 단지 (150~299세대 의무관리대상 판정)",
-      hint: "150세대 이상 중앙·지역난방 단지는 의무관리대상입니다(법 §2①2호다목).",
+      hint: FIELD_HINTS.apt.hasCentralHeating,
     },
     {
       type: "checkbox",
       name: "isMixedUse",
-      label: "주상복합 (건축법 §11 주택+주택 외 시설 동일 건축물, 주택 150세대↑)",
-      hint: "주택이 150세대 이상인 주상복합은 의무관리대상입니다(법 §2①2호라목).",
+      label: "주상복합 (건축법상 주택+주택 외 시설 동일 건축물, 주택 150세대↑)",
+      hint: FIELD_HINTS.apt.isMixedUse,
     },
     {
       type: "checkbox",
       name: "convertedMandatory",
       label: "입주자등 동의로 의무관리대상 전환 신고 완료 (비의무 규모 단지)",
-      hint: "150세대 미만 등도 입주자등 동의로 의무관리대상 전환 시 매년 회계감사 의무 적용(법 §2①2호마목).",
+      hint: FIELD_HINTS.apt.convertedMandatory,
     },
     {
       type: "checkbox",
       name: "waiverConsent",
       label: "당해 연도 회계감사 생략 서면동의 확보 (300세대↑ 2/3 · 미만 과반수)",
-      hint: "동의서에 미수감 사유를 명확히 기재하고 관리규약에 따라 보관해야 합니다(법 §26①·⑦·⑧).",
+      hint: FIELD_HINTS.apt.waiverConsent,
     },
     {
       type: "checkbox",
       name: "recommendRequestOneTenth",
       label: "입주자등 1/10 이상 연서로 감사인 추천 요구가 접수됨",
-      hint: "입주자대표회의는 지자체장 또는 한국공인회계사회에 추천을 의뢰해 그중에서 선정해야 합니다(법 §26④).",
+      hint: FIELD_HINTS.apt.recommendRequestOneTenth,
     },
   ],
 };
@@ -489,10 +531,34 @@ function defaultValuesFor(trackId) {
   return obj;
 }
 
+function normalizePresetValues(trackId, presetValues) {
+  const merged = { ...defaultValuesFor(trackId), ...presetValues };
+  if (trackId === "subsidy" && !("nationalVerificationCoverage" in presetValues) && "includedInNationalVerification" in presetValues) {
+    merged.nationalVerificationCoverage = presetValues.includedInNationalVerification ? "done" : "none";
+  }
+  if (trackId === "nonprofit" && !("stock5pctStatus" in presetValues) && "over5pctStock" in presetValues) {
+    merged.stock5pctStatus = presetValues.over5pctStock ? "yes" : "no";
+  }
+  return merged;
+}
+
+function getActiveInput(trackId) {
+  const fields = FORM_SCHEMA[trackId] || [];
+  const values = state.valuesByTrack[trackId];
+  const active = {};
+  for (const field of fields) {
+    if (field.showWhen && !field.showWhen(values)) continue;
+    active[field.name] = values[field.name];
+  }
+  return active;
+}
+
 const state = {
   trackId: "oegam",
   valuesByTrack: Object.fromEntries(TRACKS.map((t) => [t.id, defaultValuesFor(t.id)])),
   lastResult: null,
+  lastBlocks: [],
+  resultVersion: 0,
   incomingUtmSource: null,
   incomingUtmCampaign: null,
 };
@@ -506,25 +572,94 @@ const els = {
   form: document.getElementById("diag-form"),
   formFields: document.getElementById("form-fields"),
   formError: document.getElementById("form-error"),
+  formTypeNotices: document.getElementById("form-type-notices"),
   btnReset: document.getElementById("btn-reset"),
   resultSection: document.getElementById("result-section"),
   resBadge: document.getElementById("res-badge"),
   resMeta: document.getElementById("res-meta"),
   resHeadline: document.getElementById("res-headline"),
   resSummary: document.getElementById("res-summary"),
+  resMissing: document.getElementById("res-missing"),
   btnCopy: document.getElementById("btn-copy"),
   btnPrint: document.getElementById("btn-print"),
   btnContact: document.getElementById("btn-contact"),
   copyFeedback: document.getElementById("copy-feedback"),
+  resDuties: document.getElementById("res-duties"),
   resCriteria: document.getElementById("res-criteria"),
-  resStatutes: document.getElementById("res-statutes"),
+  resLimitsBlock: document.getElementById("res-limits-block"),
+  resLimits: document.getElementById("res-limits"),
+  resScheduleBlock: document.getElementById("res-schedule-block"),
+  resDeadlinesCard: document.getElementById("res-deadlines-card"),
   resDeadlines: document.getElementById("res-deadlines"),
+  resSanctionsCard: document.getElementById("res-sanctions-card"),
   resSanctions: document.getElementById("res-sanctions"),
+  resChecklistBlock: document.getElementById("res-checklist-block"),
+  resChecklist: document.getElementById("res-checklist"),
   resNotesBox: document.getElementById("res-notes-box"),
   resNotes: document.getElementById("res-notes"),
-  resChecklist: document.getElementById("res-checklist"),
+  resStatutesCard: document.getElementById("res-statutes-card"),
+  resStatutes: document.getElementById("res-statutes"),
+  resDisclaimer: document.getElementById("res-disclaimer"),
+  printHeader: document.getElementById("print-header"),
   printDate: document.getElementById("print-date"),
 };
+
+function dropPresetParam() {
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("preset")) return;
+    url.searchParams.delete("preset");
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // file:// 환경 등 history.replaceState 미지원 시 무시
+  }
+}
+
+function syncUrlTrack(trackId) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("track", trackId);
+    url.searchParams.delete("preset");
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // file:// 환경 등 history.replaceState 미지원 시 무시
+  }
+}
+
+function invalidateResult({ dropPreset = false } = {}) {
+  state.resultVersion += 1;
+  state.lastResult = null;
+  state.lastBlocks = [];
+
+  els.resultSection.hidden = true;
+  delete els.resultSection.dataset.verdict;
+
+  els.resBadge.className = "verdict-badge";
+  els.resBadge.textContent = "";
+  els.resMeta.textContent = "";
+  els.resHeadline.textContent = "";
+  els.resSummary.textContent = "";
+  els.resMissing.replaceChildren();
+  els.resMissing.hidden = true;
+
+  els.resDuties.replaceChildren();
+  els.resCriteria.replaceChildren();
+  els.resLimits.replaceChildren();
+  els.resLimitsBlock.hidden = true;
+  els.resDeadlines.replaceChildren();
+  els.resSanctions.replaceChildren();
+  els.resChecklist.replaceChildren();
+  els.resNotes.replaceChildren();
+  els.resNotesBox.hidden = true;
+  els.resStatutes.replaceChildren();
+
+  els.copyFeedback.textContent = "";
+  els.printDate.textContent = "";
+  if (els.printHeader) els.printHeader.hidden = true;
+  els.btnContact.setAttribute("href", buildContactUrl(state.trackId));
+
+  if (dropPreset) dropPresetParam();
+}
 
 function renderTabs() {
   els.tablist.replaceChildren();
@@ -584,10 +719,7 @@ function renderPresets() {
 
     btn.append(strong, span);
     btn.addEventListener("click", () => {
-      state.valuesByTrack[state.trackId] = {
-        ...defaultValuesFor(state.trackId),
-        ...preset.values,
-      };
+      state.valuesByTrack[state.trackId] = normalizePresetValues(state.trackId, preset.values);
       renderFormFields();
       runEvaluation({ scroll: false });
     });
@@ -636,6 +768,7 @@ function renderFormFields() {
         btn.textContent = opt.label;
         btn.addEventListener("click", () => {
           values[field.name] = field.asBool ? opt.value === "true" : opt.value;
+          invalidateResult({ dropPreset: true });
           renderFormFields();
           clearError();
         });
@@ -643,6 +776,12 @@ function renderFormFields() {
       }
 
       group.append(label, seg);
+      if (field.hint) {
+        const hint = document.createElement("span");
+        hint.className = "field-hint";
+        hint.textContent = field.hint;
+        group.append(hint);
+      }
       segmentsWrap.append(group);
     } else if (field.type === "number") {
       hasGridFields = true;
@@ -669,6 +808,7 @@ function renderFormFields() {
       input.value = v === null || v === undefined ? "" : String(v);
       input.addEventListener("input", () => {
         values[field.name] = input.value;
+        invalidateResult({ dropPreset: true });
         clearError();
       });
 
@@ -698,6 +838,7 @@ function renderFormFields() {
       cb.checked = Boolean(values[field.name]);
       cb.addEventListener("change", () => {
         values[field.name] = cb.checked;
+        invalidateResult({ dropPreset: true });
         renderFormFields();
         clearError();
       });
@@ -725,46 +866,123 @@ function renderFormFields() {
 function clearError() {
   els.formError.hidden = true;
   els.formError.textContent = "";
+  if (els.formTypeNotices) {
+    els.formTypeNotices.hidden = true;
+    els.formTypeNotices.replaceChildren();
+  }
 }
 
-function showError(msg) {
+function showError(msg, typeNotices = []) {
   els.formError.textContent = msg;
   els.formError.hidden = false;
-  els.resultSection.hidden = true;
+  if (els.formTypeNotices) {
+    els.formTypeNotices.replaceChildren();
+    if (typeNotices && typeNotices.length > 0) {
+      for (const notice of typeNotices) {
+        const p = document.createElement("p");
+        p.textContent = notice;
+        els.formTypeNotices.append(p);
+      }
+      els.formTypeNotices.hidden = false;
+    } else {
+      els.formTypeNotices.hidden = true;
+    }
+  }
 }
 
-function fillList(ul, items) {
+function fillBlockList(ul, items) {
   ul.replaceChildren();
   for (const item of items) {
     const li = document.createElement("li");
+    li.dataset.line = "";
     li.textContent = item;
     ul.append(li);
   }
 }
 
+function renderDuties(items) {
+  els.resDuties.replaceChildren();
+  for (const it of items) {
+    const li = document.createElement("li");
+    li.className = `duty-item duty-${it.kind} st-item-${it.status}`;
+    li.dataset.line = "";
+
+    const tag = document.createElement("span");
+    tag.className = `status-tag st-item-${it.status}`;
+    tag.textContent = `[${it.statusLabel}]`;
+
+    const title = document.createElement("strong");
+    title.className = "duty-title";
+    title.textContent = it.title;
+
+    const detail = document.createElement("span");
+    detail.className = "duty-detail";
+    detail.textContent = it.detail;
+
+    li.append(tag, " ", title, " — ", detail);
+
+    if (it.cite) {
+      const cite = document.createElement("span");
+      cite.className = "duty-cite";
+      cite.textContent = ` (${it.cite})`;
+      li.append(cite);
+    }
+
+    if (it.requiredInputs && it.requiredInputs.length > 0) {
+      const req = document.createElement("span");
+      req.className = "duty-req";
+      req.textContent = ` · 확인에 필요한 입력: ${it.requiredInputs.join(" · ")}`;
+      li.append(req);
+    }
+
+    els.resDuties.append(li);
+  }
+}
+
 function renderResult(result, { scroll = false } = {}) {
   if (result.verdict === VERDICT.INVALID) {
-    state.lastResult = null;
-    showError(result.errors.join(" "));
+    invalidateResult({ dropPreset: false });
+    showError(result.errors.join(" "), result.typeNotices);
     return;
   }
 
   clearError();
+  state.resultVersion += 1;
   state.lastResult = result;
+  const blocks = buildResultBlocks(result);
+  state.lastBlocks = blocks;
+  const blockMap = Object.fromEntries(blocks.map((b) => [b.id, b]));
+
   els.copyFeedback.textContent = "";
 
   const meta = VERDICT_META[result.verdict] || VERDICT_META[VERDICT.NOT_REQUIRED];
   els.resultSection.dataset.verdict = result.verdict;
   els.resBadge.className = `verdict-badge tone-${meta.tone}`;
-  els.resBadge.textContent = result.verdictLabel;
+  els.resBadge.textContent = result.badgeText || result.verdictLabel;
   els.resMeta.textContent = `${result.trackTitle} · 기준일 ${result.asOfDate}`;
   els.resHeadline.textContent = result.headline;
   els.resSummary.textContent = result.summary;
+
+  els.resMissing.replaceChildren();
+  if (result.missingFields && result.missingFields.length > 0) {
+    const p = document.createElement("p");
+    p.dataset.line = "";
+    p.textContent = `미입력 칸: ${result.missingFields.join(" · ")}`;
+    els.resMissing.append(p);
+    els.resMissing.hidden = false;
+  } else {
+    els.resMissing.hidden = true;
+  }
+
   els.printDate.textContent = `${result.trackTitle} | 기준일 ${result.asOfDate}`;
+  if (els.printHeader) els.printHeader.hidden = false;
 
   // 상담 연결 버튼 URL 설정 (폼 전송 없이 링크 이동만)
   const contactUrl = buildContactUrl(result.trackId);
   els.btnContact.href = contactUrl;
+
+  // 의무·확인 항목 블록
+  renderDuties(result.items || []);
 
   // 기준별 체크 표
   els.resCriteria.replaceChildren();
@@ -772,12 +990,12 @@ function renderResult(result, { scroll = false } = {}) {
     const tr = document.createElement("tr");
 
     const tdName = document.createElement("td");
-    tdName.textContent = row.name;
+    tdName.append(row.name);
     if (row.cite) {
       const cite = document.createElement("span");
       cite.className = "criteria-cite";
       cite.textContent = row.cite;
-      tdName.append(cite);
+      tdName.append("\n", cite);
     }
 
     const tdIn = document.createElement("td");
@@ -799,18 +1017,32 @@ function renderResult(result, { scroll = false } = {}) {
     els.resCriteria.append(tr);
   }
 
-  fillList(els.resStatutes, result.statutes);
-  fillList(els.resDeadlines, result.deadlines);
-  fillList(els.resSanctions, result.sanctions);
+  // 이 진단이 확정하지 않은 것 (제한 블록)
+  const limitLines = blockMap.limits ? blockMap.limits.lines : [];
+  fillBlockList(els.resLimits, limitLines);
+  els.resLimitsBlock.hidden = limitLines.length === 0;
 
-  if (result.notes && result.notes.length > 0) {
-    fillList(els.resNotes, result.notes);
-    els.resNotesBox.hidden = false;
-  } else {
-    els.resNotesBox.hidden = true;
-  }
+  // 주요 마감 기한 · 미이행 제재
+  const deadlineLines = blockMap.deadlines ? blockMap.deadlines.lines : [];
+  const sanctionLines = blockMap.sanctions ? blockMap.sanctions.lines : [];
+  fillBlockList(els.resDeadlines, deadlineLines);
+  fillBlockList(els.resSanctions, sanctionLines);
+  els.resDeadlinesCard.hidden = deadlineLines.length === 0;
+  els.resSanctionsCard.hidden = sanctionLines.length === 0;
+  els.resScheduleBlock.hidden = deadlineLines.length === 0 && sanctionLines.length === 0;
 
-  fillList(els.resChecklist, result.checklist);
+  // 다음 실행 체크리스트
+  const checklistLines = blockMap.checklist ? blockMap.checklist.lines : [];
+  fillBlockList(els.resChecklist, checklistLines);
+  els.resChecklistBlock.hidden = checklistLines.length === 0;
+
+  // 참고 · 적용 법령
+  const noteLines = result.notes || [];
+  const statuteLines = (result.statutes || []).map((st) => `적용 법령: ${st}`);
+  fillBlockList(els.resNotes, noteLines);
+  els.resNotesBox.hidden = noteLines.length === 0;
+  fillBlockList(els.resStatutes, statuteLines);
+  els.resStatutesCard.hidden = statuteLines.length === 0;
 
   els.resultSection.hidden = false;
   if (scroll) {
@@ -819,19 +1051,9 @@ function renderResult(result, { scroll = false } = {}) {
 }
 
 function runEvaluation({ scroll = true } = {}) {
-  const input = state.valuesByTrack[state.trackId];
+  const input = getActiveInput(state.trackId);
   const result = evaluateTrack(state.trackId, input);
   renderResult(result, { scroll });
-}
-
-function syncUrlTrack(trackId) {
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.set("track", trackId);
-    window.history.replaceState(null, "", url.toString());
-  } catch {
-    // file:// 환경 등 history.replaceState 미지원 시 무시
-  }
 }
 
 function selectTrack(trackId, { updateUrl = false, focusTab = false, deeplinkNote = "" } = {}) {
@@ -853,9 +1075,7 @@ function selectTrack(trackId, { updateUrl = false, focusTab = false, deeplinkNot
   renderPresets();
   renderFormFields();
   clearError();
-  els.resultSection.hidden = true;
-  els.copyFeedback.textContent = "";
-  state.lastResult = null;
+  invalidateResult({ dropPreset: updateUrl });
 
   if (updateUrl) syncUrlTrack(valid);
   if (focusTab) {
@@ -865,19 +1085,24 @@ function selectTrack(trackId, { updateUrl = false, focusTab = false, deeplinkNot
 }
 
 async function copySummary() {
-  if (!state.lastResult) return;
-  const text = formatSummaryText(state.lastResult);
+  const ver = state.resultVersion;
+  const res = state.lastResult;
+  if (!res) return;
+  const text = formatSummaryText(res);
   if (!text) return;
 
   let copied = false;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       await navigator.clipboard.writeText(text);
+      if (state.resultVersion !== ver || state.lastResult !== res) return;
       copied = true;
     }
   } catch {
     copied = false;
   }
+
+  if (state.resultVersion !== ver || state.lastResult !== res) return;
 
   if (!copied) {
     const ta = document.createElement("textarea");
@@ -895,12 +1120,18 @@ async function copySummary() {
     ta.remove();
   }
 
+  if (state.resultVersion !== ver || state.lastResult !== res) return;
+
   els.copyFeedback.textContent = copied
     ? "진단 결과 요약이 클립보드에 복사되었습니다."
     : "복사에 실패했습니다. 인쇄·PDF 저장 기능을 이용해 주세요.";
 }
 
 function init() {
+  if (els.resDisclaimer) {
+    els.resDisclaimer.textContent = DISCLAIMER_TEXT;
+  }
+
   const params = new URLSearchParams(window.location.search);
   const rawTrack = params.get("track");
   const utmSource = params.get("utm_source");
@@ -925,10 +1156,7 @@ function init() {
     const idx = Number(presetParam);
     const presets = TRACK_MAP[initialTrack].presets;
     if (presets[idx]) {
-      state.valuesByTrack[initialTrack] = {
-        ...defaultValuesFor(initialTrack),
-        ...presets[idx].values,
-      };
+      state.valuesByTrack[initialTrack] = normalizePresetValues(initialTrack, presets[idx].values);
       renderFormFields();
       runEvaluation({ scroll: false });
     }
@@ -941,21 +1169,23 @@ function init() {
 
   els.btnReset.addEventListener("click", () => {
     state.valuesByTrack[state.trackId] = defaultValuesFor(state.trackId);
+    invalidateResult({ dropPreset: true });
     renderFormFields();
     clearError();
-    els.resultSection.hidden = true;
-    els.copyFeedback.textContent = "";
-    state.lastResult = null;
   });
 
   els.btnCopy.addEventListener("click", copySummary);
-  els.btnPrint.addEventListener("click", () => window.print());
+  els.btnPrint.addEventListener("click", () => {
+    if (!state.lastResult || els.resultSection.hidden) return;
+    window.print();
+  });
 
   // 테스트·검수용 읽기 전용 헬퍼
   window.__selfcheckState = () => ({
     asOfDate: AS_OF_DATE,
     trackId: state.trackId,
     lastResult: state.lastResult,
+    blocks: state.lastBlocks,
     summaryText: state.lastResult ? formatSummaryText(state.lastResult) : "",
   });
 }
