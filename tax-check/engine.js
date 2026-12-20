@@ -1,20 +1,34 @@
 /**
  * 재무해결사 무료 세무 시뮬레이터 3종 계산 엔진 (순수 ES 모듈, 외부 의존성 0개)
- * 법령 기준일: 2026-12-18 (법제처 국가법령정보센터 원문 및 엑셀 마스터 시뮬레이터 3종 1원 단위 일치)
  *
- * 1. burdened-gift  : 부담부증여 vs 단순증여 vs 일반양도 3세목 비교 + 10년 이월과세
- * 2. corp-conversion: 개인사업자 vs 법인전환 연간 세부담·2026 4대보험·전환비용·5년 손익분기
- * 3. unlisted-stock : 비상장주식 보충적 평가(2026.2.27 개정) · 자기주식 3안 · 상속분할 · 연부연납(연 3.1%)
+ * 구조(2026-12-20 재구성)
+ *  - 입력: 칸 명세(FIELD_SPECS)가 종류·필수·활성 조건을 정한다. 비활성 칸의 값은 읽지 않는다.
+ *          미입력(null) / 명시적 0 / 아니오 / 해당없음(비활성)을 구분한다. 빈칸을 0이나 기본값으로 바꾸지 않는다.
+ *  - 계산: 항목마다 상태(ok / out_of_scope / need_input / na)를 둔다.
+ *          선행 항목이 모두 ok일 때만 산식을 실행한다. 계산한 뒤 값을 지우는 방식은 쓰지 않는다.
+ *  - 표시: 화면·복사 요약·경보·인쇄는 result.view 하나에서만 만든다. ok가 아닌 항목은 금액·비교·추천 문장이 없다.
+ *  - 기준: 기준일 현재 시행 법령, 모든 거래일을 기준일로 가정한다. 그 밖의 시점은 계산하지 않는다.
+ *
+ * 1. burdened-gift  : 부담부증여 vs 단순증여 vs 일반양도 3세목 비교 (10년 내 양도 이월과세 비교는 계산 범위 밖)
+ * 2. corp-conversion: 개인사업자 vs 법인전환 연간 세부담·4대보험·전환비용·손익분기
+ * 3. unlisted-stock : 비상장주식 보충적 평가 · 자기주식 3안 · 상속세 배우자 분할 · 연부연납
  */
 
-export const AS_OF_DATE = "2026-12-18";
+export const AS_OF_DATE = "2026-12-20";
+export const SCHEMA_VERSION = "20261220d";
+export const BASIS_LABEL = `기준일 ${AS_OF_DATE} 현재 시행 법령 · 모든 거래일을 기준일로 가정`;
+
+export const STATUS_TEXT = {
+  ok: "",
+  out_of_scope: "계산 범위 밖 — 상담 필요",
+  need_input: "입력 필요",
+  na: "해당 없음",
+};
 
 const MAX_WON = 1e13; // 10조 원 (IEEE-754 정수 정밀도 안전 범위)
 const MAX_SHARES = 1e11;
 
-/**
- * Excel ROUND(value, digits) 호환 반올림 (0에서 먼 쪽으로 반올림 + 15자리 유효숫자 보정)
- */
+/** Excel ROUND(value, digits) 호환 반올림 (0에서 먼 쪽으로 반올림 + 15자리 유효숫자 보정) */
 export function excelRound(value, digits = 0) {
   if (!Number.isFinite(value) || value === 0) return 0;
   const sign = value < 0 ? -1 : 1;
@@ -30,15 +44,13 @@ export function excelRound(value, digits = 0) {
 
 export function formatKrw(amount) {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return "-";
-  const rounded = excelRound(amount, 0);
-  return `${rounded.toLocaleString("ko-KR")}원`;
+  return `${excelRound(amount, 0).toLocaleString("ko-KR")}원`;
 }
 
 export function formatSignedKrw(amount) {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) return "-";
   const rounded = excelRound(amount, 0);
-  if (rounded > 0) return `+${rounded.toLocaleString("ko-KR")}원`;
-  return `${rounded.toLocaleString("ko-KR")}원`;
+  return rounded > 0 ? `+${rounded.toLocaleString("ko-KR")}원` : `${rounded.toLocaleString("ko-KR")}원`;
 }
 
 export function formatPct(ratio, digits = 1) {
@@ -57,14 +69,12 @@ export function formatManwonShort(amount) {
     if (man === 0) return `${sign}${eok.toLocaleString("ko-KR")}억 원`;
     return `${sign}${eok.toLocaleString("ko-KR")}억 ${man.toLocaleString("ko-KR")}만 원`;
   }
-  if (abs >= 1e4) {
-    return `${sign}${excelRound(abs / 1e4, 0).toLocaleString("ko-KR")}만 원`;
-  }
+  if (abs >= 1e4) return `${sign}${excelRound(abs / 1e4, 0).toLocaleString("ko-KR")}만 원`;
   return `${sign}${excelRound(abs, 0).toLocaleString("ko-KR")}원`;
 }
 
 /* ==========================================================================
- * 2026-12-18 현행 세율표 및 고정 상수 (1차 법령 원문)
+ * 세율표 및 고정 상수 (법령 원문 확인분)
  * ========================================================================== */
 
 // 소득세법 §55① (종합·양도소득세 기본세율, 8단계)
@@ -113,13 +123,13 @@ export const GIFT_DEDUCTIONS = {
 };
 
 export const RATES_2026 = {
-  // 공통
   localIncomeTaxRate: 0.1,
   transferBasicDeduction: 2_500_000,
   oneHomeHighPriceThreshold: 1_200_000_000,
   reportCreditRate: 0.03,
   marriageBirthDeduction: 100_000_000,
-  // 2026 확정 4대보험·건보
+  // 상증세법 §25②·§55②: 과세표준 50만 원 미만이면 상속세·증여세를 부과하지 않는다
+  giftInheritanceTaxFloor: 500_000,
   healthRateTotal: 0.0719,
   healthRateHalf: 0.03595,
   longTermCareIncomeRate: 0.009448,
@@ -128,28 +138,22 @@ export const RATES_2026 = {
   pensionRateHalf: 0.0475,
   pensionMonthlyIncomeCap: 6_590_000,
   regionalPropertyApproxRate: 0.0014,
-  // 배당·소득세
   divSeparateThreshold: 20_000_000,
   divWithholdingRate: 0.14,
   divGrossUpRate: 0.1,
   personalStdCredit: 70_000,
-  // 법인차
   carNoLogGeneral: 15_000_000,
   carNoLogSmallRental: 5_000_000,
   carDeprGeneral: 8_000_000,
   carDeprSmallRental: 4_000_000,
+  // 법인세법 시행령 §50조의2④ 단서 · 시행규칙 §27조의2② · 자동차 등록번호판 등의 기준에 관한 고시(국토교통부고시 제2025-676호) §1조의2 5호: 취득가액 8,000만 원 '이상'
   greenPlateThreshold: 80_000_000,
-  // 법인전환 취득세·등록면허세
   corpAcqCommercialGeneral: 0.046,
   corpAcqCommercialRelief50: 0.027,
-  corpAcqCommercialOvercrowded: 0.094,
-  corpAcqHousingHeavy: 0.134,
   regTaxRateGeneral: 0.0048,
   regTaxRateOvercrowded: 0.0144,
   regTaxMinGeneral: 135_000,
   regTaxMinOvercrowded: 405_000,
-  carryoverEstRate: 0.35,
-  // 비상장평가·주식·상속·연부연납
   capitalizationRate: 0.1,
   navFloorRate: 0.8,
   realEstateExcessRatio: 0.5,
@@ -170,50 +174,63 @@ export const RATES_2026 = {
   financialDedCap: 200_000_000,
   cohabitingDedCap: 600_000_000,
   installmentInterestRate: 0.031,
+  // 상증세법 §71①(납부세액 2천만 원 초과)·§71② 단서·시행령 §68①(각 회분 분할납부 세액 1천만 원 초과)
   installmentMinTax: 20_000_000,
+  installmentMinEach: 10_000_000,
   installmentYearsGeneral: 10,
   installmentYearsFamilyBiz: 20,
   underreportPenaltyRate: 0.1,
 };
 
 function calcProgressive(taxBase, brackets) {
-  if (!Number.isFinite(taxBase) || taxBase <= 0) {
-    return { rate: 0, progressiveDeduction: 0, tax: 0 };
-  }
+  if (!Number.isFinite(taxBase) || taxBase <= 0) return { rate: 0, progressiveDeduction: 0, tax: 0 };
   for (const b of brackets) {
     if (taxBase <= b.max) {
-      return {
-        rate: b.rate,
-        progressiveDeduction: b.deduction,
-        tax: excelRound(taxBase * b.rate - b.deduction, 0),
-      };
+      return { rate: b.rate, progressiveDeduction: b.deduction, tax: excelRound(taxBase * b.rate - b.deduction, 0) };
     }
   }
   const last = brackets[brackets.length - 1];
-  return {
-    rate: last.rate,
-    progressiveDeduction: last.deduction,
-    tax: excelRound(taxBase * last.rate - last.deduction, 0),
-  };
+  return { rate: last.rate, progressiveDeduction: last.deduction, tax: excelRound(taxBase * last.rate - last.deduction, 0) };
 }
 
 export function calcIncomeTax(taxBase) {
   return calcProgressive(taxBase, INCOME_TAX_BRACKETS);
 }
 
+/** 상속세·증여세 산출세액. 과세표준이 50만 원 미만이면 0(과세최저한). */
 export function calcGiftInheritanceTax(taxBase) {
-  return calcProgressive(taxBase, GIFT_INHERITANCE_BRACKETS);
+  if (Number.isFinite(taxBase) && taxBase > 0 && taxBase < RATES_2026.giftInheritanceTaxFloor) {
+    return { rate: 0, progressiveDeduction: 0, tax: 0, belowFloor: true };
+  }
+  return { ...calcProgressive(taxBase, GIFT_INHERITANCE_BRACKETS), belowFloor: false };
 }
 
 export function calcCorpTax(taxBase, isSmallRentalCorp = false) {
-  return calcProgressive(
-    taxBase,
-    isSmallRentalCorp ? CORP_TAX_BRACKETS_SMALL_RENTAL : CORP_TAX_BRACKETS_GENERAL
-  );
+  return calcProgressive(taxBase, isSmallRentalCorp ? CORP_TAX_BRACKETS_SMALL_RENTAL : CORP_TAX_BRACKETS_GENERAL);
+}
+
+// 소득세법 §104①2호·3호: 보유 1년 미만 50%(주택 70%), 1년 이상 2년 미만 40%(주택 60%). years 는 만 연수.
+function shortTermRateFor(years, isHousing) {
+  if (years < 1) return isHousing ? 0.7 : 0.5;
+  if (years < 2) return isHousing ? 0.6 : 0.4;
+  return 0;
+}
+
+// 배당소득 국세(소득세법 §62 비교과세, Gross-up 10% — 기준일 현재 지급분)
+function calcDividendNatTax(dividend, otherBase, otherTax) {
+  if (dividend <= 0) return 0;
+  if (dividend <= RATES_2026.divSeparateThreshold) return excelRound(dividend * RATES_2026.divWithholdingRate, 0);
+  const excess = dividend - RATES_2026.divSeparateThreshold;
+  const grossUp = excelRound(excess * RATES_2026.divGrossUpRate, 0);
+  const combinedTax = calcIncomeTax(otherBase + excess + grossUp).tax;
+  const compA =
+    combinedTax - otherTax + excelRound(RATES_2026.divSeparateThreshold * RATES_2026.divWithholdingRate, 0) - grossUp;
+  const compB = excelRound(dividend * RATES_2026.divWithholdingRate, 0);
+  return Math.max(compA, compB);
 }
 
 /* ==========================================================================
- * 탭 메타데이터 및 대표 프리셋 (엑셀 검증 시나리오 9종 정본)
+ * 탭 메타데이터 및 대표 프리셋
  * ========================================================================== */
 
 export const RELATED_COLUMNS = {
@@ -234,92 +251,48 @@ export const RELATED_COLUMNS = {
   },
 };
 
+const T = "기준일";
+
 export const TABS = [
   {
     id: "burdened-gift",
     code: "01",
     shortName: "부담부증여 · 단순증여 · 양도",
     title: "부담부증여 vs 단순증여 vs 일반양도 3세목 통합 비교",
-    subtitle: "양도소득세(채무안분·12억 안분·다주택 중과) + 증여세 + 유상/무상 취득세 + 10년 이월과세를 한 번에 비교합니다.",
-    lawShort: "소득세법 §88·§95·§97의2·§104⑦ · 상증세법 §47·§53 · 지방세법 §11·§13조의2",
+    subtitle: "양도소득세(채무안분·12억 안분·다주택 중과·단기세율) + 증여세 + 유상/무상 취득세를 한 번에 비교합니다. 10년 내 양도 이월과세 비교와 기증여 합산은 계산하지 않고 상담으로 안내합니다.",
+    lawShort: "소득세법 §88·§95·§104 · 상증세법 §47·§53·§55② · 지방세법 §7⑪⑫·§11·§13조의2",
     relatedColumns: [RELATED_COLUMNS.burdenedGift, RELATED_COLUMNS.multiHomeAcq],
     presets: [
       {
         label: "조정 1주택 (15억 · 채무 5억)",
         summary: "보유·거주 10년 · 무주택 자녀 · 1주택 12억 안분 적용",
         values: {
-          assetType: "주택",
-          marketPrice: 1_500_000_000,
-          assessedValue: 1_050_000_000,
-          acqPrice: 700_000_000,
-          expenses: 30_000_000,
-          debt: 500_000_000,
-          holdingYears: 10,
-          residenceYears: 10,
-          over85Sqm: false,
-          regulatedArea: true,
-          donorHomes: 1,
-          doneePriorHomes: 0,
-          relationship: "성년직계비속",
-          priorGiftAmount: 0,
-          priorGiftTax: 0,
-          marriageBirthDeduction: false,
-          heavyTaxExempt: false,
-          futureSalePrice: 1_800_000_000,
-          donorDeceasedAtSale: false,
-          doneeHoldingYears: 3,
+          timing: T, assetType: "주택", marketPrice: 1_500_000_000, acqPrice: 700_000_000, expenses: 30_000_000,
+          debt: 500_000_000, relationship: "성년직계비속", holdingYears: 10, residenceYears: 10, donorHomes: 1,
+          regulatedAtAcquisition: true, regulatedArea: true, assessedValue: 1_050_000_000, doneePriorHomes: 0,
+          over85Sqm: false, debtAssumptionProven: true, acqPayProven: "예", hasPriorGift: false,
+          priorDeductionUsed: 0, marriageBirth: "미적용",
         },
       },
       {
         label: "조정 2주택 함정 (12억 · 채무 4억)",
         summary: "양도 +20%p 중과·장특공 0% + 무상취득세 12.4% 동시 발동",
         values: {
-          assetType: "주택",
-          marketPrice: 1_200_000_000,
-          assessedValue: 840_000_000,
-          acqPrice: 600_000_000,
-          expenses: 20_000_000,
-          debt: 400_000_000,
-          holdingYears: 8,
-          residenceYears: 0,
-          over85Sqm: false,
-          regulatedArea: true,
-          donorHomes: 2,
-          doneePriorHomes: 0,
-          relationship: "성년직계비속",
-          priorGiftAmount: 0,
-          priorGiftTax: 0,
-          marriageBirthDeduction: false,
-          heavyTaxExempt: false,
-          futureSalePrice: 1_500_000_000,
-          donorDeceasedAtSale: false,
-          doneeHoldingYears: 3,
+          timing: T, assetType: "주택", marketPrice: 1_200_000_000, acqPrice: 600_000_000, expenses: 20_000_000,
+          debt: 400_000_000, relationship: "성년직계비속", holdingYears: 8, residenceYears: 0, donorHomes: 2,
+          regulatedArea: true, heavyTaxExempt: false, assessedValue: 840_000_000, doneePriorHomes: 0,
+          over85Sqm: false, debtAssumptionProven: true, acqPayProven: "예", hasPriorGift: false,
+          priorDeductionUsed: 0, marriageBirth: "미적용",
         },
       },
       {
         label: "비조정 상가 (10억 · 채무 4억)",
         summary: "보유 10년 장특공 20% · 유상 4.6% / 무상 4.0% 분할",
         values: {
-          assetType: "상가·토지",
-          marketPrice: 1_000_000_000,
-          assessedValue: 700_000_000,
-          acqPrice: 500_000_000,
-          expenses: 20_000_000,
-          debt: 400_000_000,
-          holdingYears: 10,
-          residenceYears: 0,
-          over85Sqm: true,
-          regulatedArea: false,
-          donorHomes: 0,
-          doneePriorHomes: 0,
-          relationship: "성년직계비속",
-          priorGiftAmount: 0,
-          priorGiftTax: 0,
-          marriageBirthDeduction: false,
-          heavyTaxExempt: false,
-          futureSalePrice: 1_300_000_000,
-          donorDeceasedAtSale: false,
-          doneeHoldingYears: 3,
+          timing: T, assetType: "상가·토지", marketPrice: 1_000_000_000, acqPrice: 500_000_000, expenses: 20_000_000,
+          debt: 400_000_000, relationship: "성년직계비속", holdingYears: 10,
+          debtAssumptionProven: true, acqPayProven: "예", hasPriorGift: false,
+          priorDeductionUsed: 0, marriageBirth: "미적용",
         },
       },
     ],
@@ -329,92 +302,44 @@ export const TABS = [
     code: "02",
     shortName: "개인 → 법인전환 손익분기",
     title: "개인사업자 법인전환 세무·4대보험·손익분기 시뮬레이터",
-    subtitle: "2026 법인세(+1%p)·소규모 임대법인 단일 20%·2026 확정 건보 7.19%/연금 9.5%·취득세 50% 감면/과밀 9.4%를 반영한 5년 Payback 분석입니다.",
-    lawShort: "법인세법 §27조의2·§55① · 법인령 §42② · 조특법 §32 · 지특법 §57조의2④ · 건보령 §44",
+    subtitle: "2026 법인세(+1%p)·소규모 임대법인 단일 20%·2026 확정 건보 7.19%/연금 9.5%·취득세 50% 감면을 반영한 손익분기 분석입니다. 과밀억제권역으로 부동산을 옮기는 경우의 초기비용은 계산하지 않고 상담으로 안내합니다.",
+    lawShort: "법인세법 §27조의2·§55① · 법인령 §42② · 조특법 §32 · 지특법 §57조의2④ · 건보법 §6② · 건보령 §44",
     relatedColumns: [RELATED_COLUMNS.multiHomeAcq, RELATED_COLUMNS.burdenedGift, RELATED_COLUMNS.auditCheck],
     presets: [
       {
         label: "일반 제조·서비스 (영업이익 3억 · 비과밀)",
-        summary: "상가 10억 50% 감면(2.7%) · 직원 6명 · 손익분기 0.64년",
+        summary: "상가 10억 50% 감면(2.7%) · 근로자 없는 지역가입자 전제 · 손익분기 0.64년",
         values: {
-          businessType: "일반",
-          operatingProfit: 300_000_000,
-          ceoSalary: 100_000_000,
-          ceoDividend: 20_000_000,
-          controllingShareRatio: 1.0,
-          passiveIncomeRatio: 0,
-          nonFamilyEmployees: 6,
-          overcrowdedZone: false,
-          metroExemptBusiness: false,
-          propertyType: "상가·토지",
-          propertyMarketValue: 1_000_000_000,
-          propertyAcqValue: 600_000_000,
-          capital: 300_000_000,
-          setupCosts: 15_000_000,
-          carAcqPrice: 60_000_000,
-          carAnnualExpense: 18_000_000,
-          carLogKept: false,
-          greenPlateAttached: true,
-          personalDeduction: 1_500_000,
-          regionalPropertyBase: 300_000_000,
-          carIncludesDepr: true,
-          sincereFilingSubject: false,
+          timing: T, businessType: "일반", operatingProfit: 300_000_000, ceoHealthType: "지역가입자", nonFamilyEmployees: 0,
+          personalDeduction: 1_500_000, regionalPropertyBase: 300_000_000, ceoSalary: 100_000_000,
+          ceoDividend: 20_000_000, controllingShareRatio: 1.0, passiveIncomeRatio: 0, carCount: "1대",
+          carAcqPrice: 60_000_000, carAnnualExpense: 18_000_000, carBizInsurance: "전기간", carLogKept: false, carIncludesDepr: true,
+          propertyType: "상가·토지", propertyMarketValue: 1_000_000_000, overcrowdedZone: false,
+          acqReliefQualified: "충족", capital: 300_000_000, setupCosts: 15_000_000, sincereFilingSubject: false,
         },
       },
       {
-        label: "부동산임대 · 과밀 함정 (영업이익 3억 · 1인)",
-        summary: "소규모 임대법인 20% 단일 + 과밀 취득세 9.4% + 차량 500/400",
+        label: "부동산임대 · 과밀 (영업이익 3억 · 1인)",
+        summary: "소규모 임대법인 20% 단일 + 차량 500/400 · 과밀 취득세·손익분기는 계산 범위 밖",
         values: {
-          businessType: "부동산임대업",
-          operatingProfit: 300_000_000,
-          ceoSalary: 80_000_000,
-          ceoDividend: 20_000_000,
-          controllingShareRatio: 1.0,
-          passiveIncomeRatio: 1.0,
-          nonFamilyEmployees: 1,
-          overcrowdedZone: true,
-          metroExemptBusiness: false,
-          propertyType: "상가·토지",
-          propertyMarketValue: 1_500_000_000,
-          propertyAcqValue: 900_000_000,
-          capital: 500_000_000,
-          setupCosts: 20_000_000,
-          carAcqPrice: 70_000_000,
-          carAnnualExpense: 15_000_000,
-          carLogKept: false,
-          greenPlateAttached: true,
-          personalDeduction: 1_500_000,
-          regionalPropertyBase: 500_000_000,
-          carIncludesDepr: true,
-          sincereFilingSubject: true,
+          timing: T, businessType: "부동산임대업", operatingProfit: 300_000_000, ceoHealthType: "지역가입자", nonFamilyEmployees: 0,
+          personalDeduction: 1_500_000, regionalPropertyBase: 500_000_000, ceoSalary: 80_000_000,
+          ceoDividend: 20_000_000, controllingShareRatio: 1.0, carCount: "1대",
+          carAcqPrice: 70_000_000, carAnnualExpense: 15_000_000, carBizInsurance: "전기간", carLogKept: false, carIncludesDepr: true,
+          propertyType: "상가·토지", propertyMarketValue: 1_500_000_000, overcrowdedZone: true,
+          capital: 500_000_000, setupCosts: 20_000_000, sincereFilingSubject: true,
         },
       },
       {
         label: "IT·컨설팅 무부동산 (영업이익 5억 · SW)",
-        summary: "이전 부동산 없음 · 대도시 중과 제외 · 손익분기 0.05년",
+        summary: "이전 부동산 없음 · 대도시 중과 제외 업종 · 손익분기 0.05년",
         values: {
-          businessType: "일반",
-          operatingProfit: 500_000_000,
-          ceoSalary: 150_000_000,
-          ceoDividend: 20_000_000,
-          controllingShareRatio: 1.0,
-          passiveIncomeRatio: 0,
-          nonFamilyEmployees: 4,
-          overcrowdedZone: true,
-          metroExemptBusiness: true,
-          propertyType: "없음",
-          propertyMarketValue: 0,
-          propertyAcqValue: 0,
-          capital: 100_000_000,
-          setupCosts: 5_000_000,
-          carAcqPrice: 60_000_000,
-          carAnnualExpense: 15_000_000,
-          carLogKept: false,
-          greenPlateAttached: true,
-          personalDeduction: 1_500_000,
-          regionalPropertyBase: 200_000_000,
-          carIncludesDepr: true,
-          sincereFilingSubject: true,
+          timing: T, businessType: "일반", operatingProfit: 500_000_000, ceoHealthType: "지역가입자", nonFamilyEmployees: 0,
+          personalDeduction: 1_500_000, regionalPropertyBase: 200_000_000, ceoSalary: 150_000_000,
+          ceoDividend: 20_000_000, controllingShareRatio: 1.0, passiveIncomeRatio: 0, carCount: "1대",
+          carAcqPrice: 60_000_000, carAnnualExpense: 15_000_000, carBizInsurance: "전기간", carLogKept: false, carIncludesDepr: true,
+          propertyType: "없음", overcrowdedZone: true, metroExemptBusiness: true,
+          capital: 100_000_000, setupCosts: 5_000_000, sincereFilingSubject: true,
         },
       },
     ],
@@ -424,47 +349,23 @@ export const TABS = [
     code: "03",
     shortName: "비상장주식 평가 · 이익소각 · 상속",
     title: "비상장주식 보충적 평가(2026.2.27 개정) · 이익소각 · 상속분할",
-    subtitle: "부동산·주식 80%↑ 법인 2026 개정 평가, 자기주식 의제배당 vs 양도 vs 배우자증여 비교, 상속세 배우자 분할 및 연부연납(연 3.1%)을 산출합니다.",
-    lawShort: "상증세법 §19·§21②·§23조의2·§24·§63③·§71 · 상증령 §54④(2026.2.27) · 국기규칙 §19조의3",
+    subtitle: "부동산·주식 80%↑ 법인 2026 개정 평가, 자기주식 의제배당 vs 양도 vs 배우자증여 비교, 상속세 배우자 분할 및 연부연납(연 3.1%)을 산출합니다. 사전증여는 수증자별 1회 증여만 받습니다.",
+    lawShort: "상증세법 §19·§21②·§23조의2·§24·§25②·§28·§63③·§71 · 상증령 §54④(2026.2.27) · 국기규칙 §19조의3",
     relatedColumns: [RELATED_COLUMNS.burdenedGift, RELATED_COLUMNS.multiHomeAcq, RELATED_COLUMNS.auditCheck],
     presets: [
       {
         label: "일반 중소제조 + 1만주 소각 + 상속 35억",
         summary: "1주당 47,998원 · 의제배당 vs 처분양도 · 배우자+자녀2 동거주택",
         values: {
-          netIncome1: 600_000_000,
-          netIncome2: 500_000_000,
-          netIncome3: 400_000_000,
-          totalShares: 100_000,
-          heldShares: 50_000,
-          netAssetValue: 4_000_000_000,
-          totalAssetValue: 8_000_000_000,
-          realEstateValue: 2_000_000_000,
-          otherStockValue: 0,
-          under3YearsOrLiquidating: false,
-          isMajorShareholder: true,
-          isSmeOrMidsize: true,
-          tradeShares: 10_000,
-          acqPricePerShare: 5_000,
-          otherIncomeBase: 100_000_000,
-          isLargeStockholder: true,
-          spousePriorGift10yr: 0,
-          estateTotal: 3_500_000_000,
-          debtsAndFuneral: 200_000_000,
-          cohabitingHouseValue: 1_000_000_000,
-          cohabitingHouseDebt: 100_000_000,
-          cohabitingEligible: true,
-          netFinancialAssets: 600_000_000,
-          priorGiftHeirs10yr: 500_000_000,
-          priorGiftSpouseBase: 0,
-          priorGiftTotalBase: 450_000_000,
-          // 상증법 §28①: 증여 당시 산출세액(과표 4.5억 × 20% − 1,000만). 신고세액공제 후 납부세액(7,760만)이 아니다.
-          priorGiftPaidTax: 80_000_000,
-          priorGiftNonHeir5yr: 0,
-          spouseAlive: true,
-          childrenCount: 2,
-          spouseActualShare: 1_200_000_000,
-          spouseDividedInTime: true,
+          timing: T, netIncome1: 600_000_000, netIncome2: 500_000_000, netIncome3: 400_000_000,
+          totalShares: 100_000, heldShares: 50_000, netAssetValue: 4_000_000_000, totalAssetValue: 8_000_000_000,
+          realEstateValue: 2_000_000_000, otherStockValue: 0, under3YearsOrLiquidating: false, companySize: "중소",
+          tradeShares: 10_000, acqPricePerShare: 5_000, otherIncomeBase: 100_000_000, isLargeStockholder: true,
+          spousePriorGift: false, estateTotal: 3_500_000_000, debtsAndTaxes: 195_000_000, funeralExpense: 5_000_000, bequestToNonHeir: 0,
+          spouseAlive: true, childrenCount: 2, hasPredeceasedChild: false, hasOtherPersonalDed: false, spouseActualShare: 1_200_000_000,
+          spouseDividedInTime: true, netFinancialAssets: 600_000_000, cohabitingApply: true,
+          cohabitingHouseValue: 1_000_000_000, cohabitingHouseDebt: 100_000_000, cohabitingHeirConfirmed: true,
+          hasPriorGifts: true, priorGifts: [{ relation: "성년자녀", amount: 500_000_000 }], priorGiftSpecial: false,
           installmentType: "일반(10년)",
         },
       },
@@ -472,78 +373,29 @@ export const TABS = [
         label: "부동산 82% 보유 법인 (2026.2.27 개정 직격)",
         summary: "구법 50,000원 → 현행 72,668원/주 (+45.3%) · 1만주 소각 비교",
         values: {
-          netIncome1: 1_200_000_000,
-          netIncome2: 1_000_000_000,
-          netIncome3: 800_000_000,
-          totalShares: 100_000,
-          heldShares: 60_000,
-          netAssetValue: 5_000_000_000,
-          totalAssetValue: 10_000_000_000,
-          realEstateValue: 8_200_000_000,
-          otherStockValue: 0,
-          under3YearsOrLiquidating: false,
-          isMajorShareholder: true,
-          isSmeOrMidsize: true,
-          tradeShares: 10_000,
-          acqPricePerShare: 5_000,
-          otherIncomeBase: 100_000_000,
-          isLargeStockholder: true,
-          spousePriorGift10yr: 0,
-          estateTotal: 5_000_000_000,
-          debtsAndFuneral: 300_000_000,
-          cohabitingHouseValue: 0,
-          cohabitingHouseDebt: 0,
-          cohabitingEligible: false,
-          netFinancialAssets: 400_000_000,
-          priorGiftHeirs10yr: 0,
-          priorGiftSpouseBase: 0,
-          priorGiftTotalBase: 0,
-          priorGiftPaidTax: 0,
-          priorGiftNonHeir5yr: 0,
-          spouseAlive: true,
-          childrenCount: 2,
-          spouseActualShare: 1_800_000_000,
-          spouseDividedInTime: true,
-          installmentType: "일반(10년)",
+          timing: T, netIncome1: 1_200_000_000, netIncome2: 1_000_000_000, netIncome3: 800_000_000,
+          totalShares: 100_000, heldShares: 60_000, netAssetValue: 5_000_000_000, totalAssetValue: 10_000_000_000,
+          realEstateValue: 8_200_000_000, otherStockValue: 0, under3YearsOrLiquidating: false, companySize: "중소",
+          tradeShares: 10_000, acqPricePerShare: 5_000, otherIncomeBase: 100_000_000, isLargeStockholder: true,
+          spousePriorGift: false, estateTotal: 5_000_000_000, debtsAndTaxes: 295_000_000, funeralExpense: 5_000_000, bequestToNonHeir: 0,
+          spouseAlive: true, childrenCount: 2, hasPredeceasedChild: false, hasOtherPersonalDed: false, spouseActualShare: 1_800_000_000,
+          spouseDividedInTime: true, netFinancialAssets: 400_000_000, cohabitingApply: false,
+          hasPriorGifts: false, priorGiftSpecial: false, installmentType: "일반(10년)",
         },
       },
       {
         label: "상속인이 배우자뿐 (자녀·직계존속 없음 · 가업 20년)",
-        summary: "일괄공제 5억 배제(기초 2억만) 경보 · 가업 20년 연부연납",
+        summary: "일괄공제 5억 배제(기초 2억만) · 순재산 38.05억 단독상속(장례비 미차감 · 공제 상한 30억) · 20년 분납 회당 한도 점검",
         values: {
-          netIncome1: 800_000_000,
-          netIncome2: 700_000_000,
-          netIncome3: 600_000_000,
-          totalShares: 100_000,
-          heldShares: 80_000,
-          netAssetValue: 3_000_000_000,
-          totalAssetValue: 6_000_000_000,
-          realEstateValue: 1_500_000_000,
-          otherStockValue: 0,
-          under3YearsOrLiquidating: false,
-          isMajorShareholder: true,
-          isSmeOrMidsize: true,
-          tradeShares: 10_000,
-          acqPricePerShare: 10_000,
-          otherIncomeBase: 150_000_000,
-          isLargeStockholder: true,
-          spousePriorGift10yr: 0,
-          estateTotal: 4_000_000_000,
-          debtsAndFuneral: 200_000_000,
-          cohabitingHouseValue: 0,
-          cohabitingHouseDebt: 0,
-          cohabitingEligible: false,
-          netFinancialAssets: 500_000_000,
-          priorGiftHeirs10yr: 0,
-          priorGiftSpouseBase: 0,
-          priorGiftTotalBase: 0,
-          priorGiftPaidTax: 0,
-          priorGiftNonHeir5yr: 0,
-          spouseAlive: true,
-          childrenCount: 0,
-          spouseActualShare: 2_500_000_000,
-          spouseDividedInTime: true,
-          installmentType: "가업(20년)",
+          timing: T, netIncome1: 800_000_000, netIncome2: 700_000_000, netIncome3: 600_000_000,
+          totalShares: 100_000, heldShares: 80_000, netAssetValue: 3_000_000_000, totalAssetValue: 6_000_000_000,
+          realEstateValue: 1_500_000_000, otherStockValue: 0, under3YearsOrLiquidating: false, companySize: "중소",
+          tradeShares: 10_000, acqPricePerShare: 10_000, otherIncomeBase: 150_000_000, isLargeStockholder: true,
+          spousePriorGift: false, estateTotal: 4_000_000_000, debtsAndTaxes: 195_000_000, funeralExpense: 5_000_000, bequestToNonHeir: 0,
+          spouseAlive: true, childrenCount: 0, hasPredeceasedChild: false, ascendantsCount: 0, hasOtherPersonalDed: false,
+          spouseDividedInTime: true, netFinancialAssets: 500_000_000,
+          hasPriorGifts: false, priorGiftSpecial: false, installmentType: "가업(20년)",
+          familyBizInstallmentQualified: "충족", familyBizAssetValue: 3_500_000_000,
         },
       },
     ],
@@ -568,1819 +420,1880 @@ export function buildContactUrl(tabId, extra = {}) {
   params.set("topic", "세무 상담");
   params.set("tab", safeTab);
   params.set("utm_source", extra.utmSource || "taxcheck");
-  if (extra.utmCampaign) {
-    params.set("utm_campaign", String(extra.utmCampaign).slice(0, 64));
-  }
+  if (extra.utmCampaign) params.set("utm_campaign", String(extra.utmCampaign).slice(0, 64));
   return `/contact/apply/?${params.toString()}`;
 }
 
+/** 프리셋 값의 깊은 복사(행 배열 포함). 화면이 값을 고쳐도 프리셋 원본이 바뀌지 않는다. */
+export function clonePresetValues(tabId, presetIdx = 0) {
+  return JSON.parse(JSON.stringify(TAB_MAP[normalizeTabId(tabId)].presets[presetIdx].values));
+}
+
 /* ==========================================================================
- * 입력 검증 유틸리티
+ * 입력 칸 명세 (종류 · 필수 · 활성 조건) — 화면과 엔진이 같이 쓴다
  * ========================================================================== */
 
-function parseNumberField(
-  raw,
-  {
-    label,
-    defaultValue = 0,
-    min = 0,
-    max = MAX_WON,
-    integer = false,
-  }
-) {
-  if (raw === null || raw === undefined || raw === "") {
-    return { ok: true, value: defaultValue };
-  }
-  if (typeof raw === "boolean") {
-    return { ok: false, error: `${label}에는 숫자만 입력해 주세요.` };
-  }
+const YES_NO = [
+  { value: true, label: "예" },
+  { value: false, label: "아니오" },
+];
+const yesno = (name, label, extra = {}) => ({ name, kind: "yesno", label, options: YES_NO, ...extra });
+const money = (name, label, extra = {}) => ({ name, kind: "money", label, ...extra });
+const int = (name, label, extra = {}) => ({ name, kind: "int", label, min: 0, max: 100, ...extra });
+const decimal = (name, label, extra = {}) => ({ name, kind: "decimal", label, min: 0, max: 100_000, ...extra });
+const choice = (name, label, options, extra = {}) => ({
+  name,
+  kind: "choice",
+  label,
+  options: options.map((o) => (typeof o === "string" ? { value: o, label: o } : o)),
+  ...extra,
+});
+
+const TIMING_FIELD = choice("timing", "거래 시점", [
+  { value: "기준일", label: `기준일(${AS_OF_DATE}) 현재 거래로 가정` },
+  { value: "2026지난날짜", label: "2026년 중 이미 지난 날짜의 거래" },
+  { value: "2027이후", label: "2027년 이후 거래" },
+]);
+
+const isImmediateFamily = (rel) =>
+  rel === "배우자" || rel === "성년직계비속" || rel === "미성년직계비속" || rel === "직계존속";
+const isDescendantRel = (rel) => rel === "성년직계비속" || rel === "미성년직계비속";
+const isHouse = (v) => v.assetType === "주택";
+const isPaidAcqHeavyCandidate = (v) =>
+  isHouse(v) &&
+  typeof v.doneePriorHomes === "number" &&
+  ((v.regulatedArea === true && v.doneePriorHomes >= 1) || (v.regulatedArea === false && v.doneePriorHomes >= 2));
+const isSoleSpouse = (v) =>
+  v.spouseAlive === true && v.childrenCount === 0 && v.hasPredeceasedChild === false && v.ascendantsCount === 0;
+
+export const PRIOR_GIFT_RELATIONS = [
+  { value: "배우자", label: "배우자 (공제 6억)", deduction: GIFT_DEDUCTIONS.배우자 },
+  { value: "성년자녀", label: "성년 자녀 (공제 5천만)", deduction: GIFT_DEDUCTIONS.성년직계비속 },
+  { value: "미성년자녀", label: "증여 당시 미성년 자녀 (공제 2천만)", deduction: GIFT_DEDUCTIONS.미성년직계비속 },
+  // 상증세법 §53 3호 · 민법 §1000①2호: 자녀 없을 때 공동상속인이 되는 직계존속(부모·조부모)
+  { value: "직계존속", label: "상속인인 직계존속 — 부모·조부모 (공제 5천만)", deduction: GIFT_DEDUCTIONS.직계존속 },
+];
+export const PRIOR_GIFT_MAX_ROWS = 3;
+
+export const FIELD_SPECS = {
+  "burdened-gift": [
+    TIMING_FIELD,
+    choice("assetType", "자산 유형", [
+      { value: "주택", label: "주택 (아파트·단독·다가구)" },
+      { value: "상가·토지", label: "상가 · 토지 · 비주거용" },
+    ]),
+    money("marketPrice", "증여·양도 시가 (평가액)"),
+    money("acqPrice", "증여자 당초 취득가액"),
+    money("expenses", "증여자 필요경비 합계"),
+    money("debt", "인수 채무액 (대출·전세보증금)"),
+    choice("relationship", "증여자 → 수증자 관계", [
+      { value: "성년직계비속", label: "성년 자녀 (5천만)" },
+      { value: "미성년직계비속", label: "미성년 자녀 (2천만)" },
+      { value: "배우자", label: "배우자 (6억)" },
+      { value: "직계존속", label: "직계존속 (5천만)" },
+      { value: "기타친족", label: "기타친족 (1천만)" },
+    ]),
+    int("holdingYears", "증여자 보유기간 (만 연수, 개월은 버림)"),
+    int("residenceYears", "증여자 거주기간 (만 연수)", { when: isHouse }),
+    // 소득세법 §89①3호·§104⑦, 지방세법 §13조의2② 모두 개인이 아닌 1세대 기준
+    int("donorHomes", "증여자 1세대 보유 주택 수 (배우자·동일세대 합산 · 이 주택 포함)", { when: isHouse, max: 99 }),
+    yesno("regulatedAtAcquisition", "취득 당시 조정대상지역이었나요", {
+      when: (v) => isHouse(v) && v.donorHomes === 1,
+    }),
+    yesno("regulatedArea", "지금 조정대상지역인가요", { when: isHouse }),
+    yesno("heavyTaxExempt", "다주택 양도세 중과배제 특례 해당 (민간매입임대 등)", {
+      when: (v) => isHouse(v) && v.regulatedArea === true && v.donorHomes >= 2,
+    }),
+    money("assessedValue", "시가표준액 (공시가격)", { when: (v) => isHouse(v) && v.regulatedArea === true }),
+    // 지방세법 §13조의2① · 시행령 §28조의3: 수증자 1세대 기준(이 주택 제외)
+    int("doneePriorHomes", "수증자 1세대의 취득 전 보유 주택 수 (이 주택 제외 · 배우자·동일세대 합산)", { when: isHouse, max: 99 }),
+    // 지방세법 §13조의2①2호 · 시행령 §28조의2·§28조의5: 일시적 2주택 및 중과 제외 특례 확인
+    choice(
+      "acqPaidHeavyExempt",
+      "수증자 유상취득세 중과 제외 특례 해당 여부 (일시적 2주택 · 저가주택 등)",
+      [
+        { value: "해당없음", label: "해당 없음 (다주택 중과 8·12% 적용)" },
+        { value: "일시적2주택", label: "일시적 2주택 해당 (기한 내 종전주택 처분 → 일반세율 1~3%)" },
+        { value: "기타제외", label: "그 밖의 중과 제외 특례 해당 또는 불확실 (시가표준액 1억·2억 이하·농어촌·소형 비아파트 등)" },
+      ],
+      { when: isPaidAcqHeavyCandidate }
+    ),
+    yesno("over85Sqm", "전용면적 85㎡ 초과", { when: isHouse }),
+    yesno("debtAssumptionProven", "채무 인수를 객관적 자료로 증명할 수 있나요", {
+      when: (v) => v.debt > 0 && isImmediateFamily(v.relationship),
+    }),
+    choice(
+      "acqPayProven",
+      "수증자가 자기 소득·재산으로 채무를 갚는 것을 증명할 수 있나요 (취득세)",
+      [
+        { value: "예", label: "예 (전부 증명)" },
+        { value: "아니오", label: "아니오" },
+        { value: "일부", label: "일부만 증명" },
+      ],
+      { when: (v) => v.debt > 0 && isImmediateFamily(v.relationship) && v.debtAssumptionProven === true }
+    ),
+    yesno("hasPriorGift", "10년 안에 같은 증여자(직계존속이면 그 배우자 포함)에게서 받은 증여가 있나요"),
+    // 상증세법 §53: 동일 증여자 합산(§47②)과 별개로 같은 친족 그룹(조부모·다른 자녀·다른 친족 등) 10년 공제 한도 차감
+    money("priorDeductionUsed", "10년 내 같은 친족 그룹에서 이미 사용한 증여재산공제액 (없으면 0)", {
+      when: (v) => v.hasPriorGift === false,
+    }),
+    choice(
+      "marriageBirth",
+      "혼인·출산 증여재산공제 1억 원 (상증세법 §53조의2)",
+      [
+        { value: "미적용", label: "적용 안 함" },
+        { value: "전액적용", label: "적용 (요건 충족·처음 사용)" },
+        { value: "일부사용", label: "이미 일부 썼거나 요건 불확실" },
+      ],
+      { when: (v) => isDescendantRel(v.relationship) }
+    ),
+  ],
+  "corp-conversion": [
+    TIMING_FIELD,
+    choice("businessType", "업종 구분", [
+      { value: "일반", label: "일반 (제조·도소매·서비스·IT 등)" },
+      { value: "부동산임대업", label: "부동산임대업" },
+    ]),
+    money("operatingProfit", "연간 영업이익 (대표 급여 차감 전)"),
+    // 국민건강보험법 §6② · 시행령 §9 1·4호: 비상근 근로자·월 60시간 미만 단시간근로자만 고용한 사업주는 지역가입자
+    choice("ceoHealthType", "현재 개인사업자 대표의 건강보험 가입 유형", [
+      { value: "지역가입자", label: "지역가입자 (상근·월 60시간 이상 근로자 없음 — 비상근·60시간 미만만 고용 포함)" },
+      { value: "직장가입자", label: "직장가입자 (상근·월 60시간 이상 근로자 1명 이상 고용 — 친족·단기 포함)" },
+      { value: "기타", label: "다른 직장 겸업 · 피부양자 등 기타" },
+    ]),
+    // 국민건강보험법 시행령 §38③1호: 직장가입 개인사업장 대표 보수월액 하한 = 사업장 최고 보수월액 근로자의 보수월액
+    money("maxEmployeeMonthlyWage", "사업장 근로자 중 최고 보수월액 (월 급여, 건보령 §38③1호)", {
+      when: (v) => v.ceoHealthType === "직장가입자",
+    }),
+    money("personalDeduction", "개인 종합소득 인적공제 등"),
+    money("regionalPropertyBase", "[추정] 지역건보 재산과표 (1억 공제 후)", { when: (v) => v.ceoHealthType === "지역가입자" }),
+    money("ceoSalary", "법인전환 시 대표자 연 급여"),
+    money("ceoDividend", "법인전환 시 대표자 연 배당금"),
+    // 법인세법 시행령 §42②3호·④·⑤ · 조특령 §26조의4③: 매월 말 상시근로자 수 평균(소수 허용, 0.01 미만 버림; 연속 갱신 총 1년↑ 포함)
+    decimal("nonFamilyEmployees", "법인전환 후 비친족 월평균 상시근로자 수 (소규모 임대법인 판정용)", { max: 100_000 }),
+    { name: "controllingShareRatio", kind: "ratio", label: "지배주주 등 지분율 합계" },
+    { name: "passiveIncomeRatio", kind: "ratio", label: "임대·이자·배당 매출 비중", when: (v) => v.businessType === "일반" },
+    choice("carCount", "업무용승용차 대수", ["없음", "1대", "2대 이상"]),
+    money("carAcqPrice", "업무용승용차 취득가액", { when: (v) => v.carCount === "1대" }),
+    money("carAnnualExpense", "업무용승용차 연간 유지비 (감가 포함)", { when: (v) => v.carCount === "1대" }),
+    // 법인세법 시행령 §50조의2④·⑨: 전 기간 가입 / 일부 기간 가입(일수 안분 → 상담) / 전 기간 미가입(전액 불산입)
+    choice(
+      "carBizInsurance",
+      "업무전용자동차보험 가입 여부 (법인령 §50조의2④·⑨)",
+      [
+        { value: "전기간", label: "예 — 사업연도 전체 기간 가입" },
+        { value: "일부기간", label: "일부 기간만 가입 (중도 가입 · 공백 있음 → 일수 안분 필요)" },
+        { value: "미가입", label: "아니오 — 전 기간 미가입 (전액 손금불산입)" },
+      ],
+      { when: (v) => v.carCount === "1대" }
+    ),
+    yesno("carLogKept", "차량 운행기록부를 작성하나요", { when: (v) => v.carCount === "1대" }),
+    // 법인세법 시행령 §50조의2④·⑤: 운행기록부 작성 시 실제 업무사용비율(사적 사용분 불산입)
+    { name: "carBizUseRatio", kind: "ratio", label: "운행기록부상 업무사용비율 (총 주행거리 중 업무용)", when: (v) => v.carCount === "1대" && v.carBizInsurance === "전기간" && v.carLogKept === true },
+    yesno("carIncludesDepr", "감가상각비(5년 정액) 한도 초과분도 점검할까요", { when: (v) => v.carCount === "1대" }),
+    yesno("greenPlateAttached", "연두색 번호판을 부착하나요 (취득가 8,000만 원 이상)", {
+      when: (v) => v.carCount === "1대" && typeof v.carAcqPrice === "number" && v.carAcqPrice >= RATES_2026.greenPlateThreshold,
+    }),
+    choice("propertyType", "법인으로 옮기는 부동산", [
+      { value: "없음", label: "없음" },
+      { value: "상가·토지", label: "상가·토지 1건" },
+      { value: "주택", label: "주택" },
+      { value: "여러건", label: "여러 건 · 유형 혼재" },
+    ]),
+    money("propertyMarketValue", "이전 부동산 시가 (취득세 과세표준)", { when: (v) => v.propertyType === "상가·토지" }),
+    yesno("overcrowdedZone", "수도권 과밀억제권역(대도시)인가요"),
+    yesno("metroExemptBusiness", "대도시 중과 제외 업종인가요 (지방세법 시행령 §26① 각 호)", {
+      when: (v) => v.overcrowdedZone === true && v.propertyType === "없음" && v.businessType === "일반",
+    }),
+    // 지방세특례제한법 §57조의2④ · 조세특례제한법 §32: 부동산 임대·공급업 및 소비성서비스업 제외, 순자산가액 이상 출자 요건 확인
+    choice(
+      "acqReliefQualified",
+      "취득세 50% 감면 요건을 모두 충족하나요 (조특법 §32 · 지특법 §57조의2④)",
+      [
+        { value: "충족", label: "예 — 현물출자·포괄양수도 요건 충족 (순자산↑ 출자 · 부동산 공급업·소비성서비스업 아님) → 2.7%" },
+        { value: "미충족", label: "아니오 — 부동산 공급업·소비성서비스업이거나 조특법 §32 요건 미충족 → 일반 4.6%" },
+        { value: "불확실", label: "모름 · 요건 확인 필요" },
+      ],
+      { when: (v) => v.propertyType === "상가·토지" && v.overcrowdedZone === false && v.businessType === "일반" }
+    ),
+    money("capital", "신설 법인 납입 자본금"),
+    money("setupCosts", "설립·감정평가·법무·회계 비용"),
+    yesno("sincereFilingSubject", "전환 전 성실신고확인대상자인가요 (안내용, 세액과 무관)", { required: false }),
+  ],
+  "unlisted-stock": [
+    TIMING_FIELD,
+    // 상증세법 시행령 §54④ 1·2·6호: 청산·사업개시 3년 미만·휴폐업·정관상 잔여 존속기한 3년 이내 법인(순손익 칸 활성 조건보다 먼저 읽어야 함)
+    yesno("under3YearsOrLiquidating", "사업개시 3년 미만 · 청산 진행 · 휴폐업 · 정관상 잔여 존속기한 3년 이내 법인인가요"),
+    // 순자산 100% 단독평가 법인은 과거 3년 순손익액이 없거나 사용하지 않으므로 비활성
+    money("netIncome1", "직전 1차연도(N-1) 순손익액", { allowNegative: true, when: (v) => v.under3YearsOrLiquidating !== true }),
+    money("netIncome2", "직전 2차연도(N-2) 순손익액", { allowNegative: true, when: (v) => v.under3YearsOrLiquidating !== true }),
+    money("netIncome3", "직전 3차연도(N-3) 순손익액", { allowNegative: true, when: (v) => v.under3YearsOrLiquidating !== true }),
+    int("totalShares", "발행주식총수", { min: 1, max: MAX_SHARES }),
+    int("heldShares", "평가대상 보유주식수", { max: MAX_SHARES }),
+    money("netAssetValue", "법인 순자산가액 (시가 평가차액 반영)", { allowNegative: true }),
+    money("totalAssetValue", "법인 총자산가액 (상증세법 평가기준)"),
+    money("realEstateValue", "보유 부동산 등 가액"),
+    money("otherStockValue", "보유 타법인 주식등 가액"),
+    choice("companySize", "기업 규모", [
+      { value: "중소", label: "중소기업" },
+      { value: "중견", label: "중견기업 (직전 3년 평균 매출 5천억 원 미만)" },
+      { value: "일반", label: "그 밖의 기업" },
+    ]),
+    yesno("isMajorShareholder", "최대주주 및 특수관계인 보유 주식인가요 (20% 할증)", {
+      when: (v) => v.companySize === "일반",
+    }),
+    // 상증세법 시행령 §53⑧ 1·5·6호 등: 3년 계속 법인세법상 결손, 신고기한 내 청산 확정 등 최대주주 할증 배제
+    choice(
+      "majorPremiumExempt",
+      "최대주주 20% 할증 배제 사유에 해당하나요 (상증령 §53⑧ — 3년 계속 세법상 결손 · 신고기한 내 청산 확정 등)",
+      [
+        { value: "해당없음", label: "해당 없음 (20% 할증 적용)" },
+        { value: "배제해당", label: "할증 배제 해당 (3년 계속 법인세법상 결손 · 신고기한 내 청산 확정 등 → 할증 없음)" },
+        { value: "불확실", label: "모름 · 법인세법상 결손금/청산 확정 여부 확인 필요" },
+      ],
+      { when: (v) => v.companySize === "일반" && v.isMajorShareholder === true }
+    ),
+    int("tradeShares", "거래(소각·양도·증여) 대상 주식수 (없으면 0)", { max: MAX_SHARES }),
+    money("acqPricePerShare", "1주당 당초 취득가액", { when: (v) => v.tradeShares > 0 }),
+    money("otherIncomeBase", "주주의 타 종합소득 과세표준", { when: (v) => v.tradeShares > 0 }),
+    yesno("isLargeStockholder", "비상장 대주주인가요 (지분 4% 이상 또는 시가총액 10억 원 이상, 벤처기업 40억 원)", {
+      when: (v) => v.tradeShares > 0,
+    }),
+    yesno("heldOverOneYear", "이 주식을 1년 이상 보유했나요", {
+      when: (v) => v.tradeShares > 0 && v.isLargeStockholder === true && (v.companySize === "중견" || v.companySize === "일반"),
+    }),
+    yesno("spousePriorGift", "10년 안에 배우자에게 증여한 재산이 있나요", { when: (v) => v.tradeShares > 0 }),
+    money("estateTotal", "상속재산 총액 (부동산·주식·금융, 유증 재산 포함)"),
+    // 상증세법 §14 · 시행령 §9②·§17①2호: 공과금·채무와 장례비용 분리(배우자 법정상속분 한도에서 장례비 미차감, 장례비 최저 500만)
+    money("debtsAndTaxes", "공과금 · 채무 합계 (장례비 제외 · 동거주택 담보채무 포함)"),
+    money("funeralExpense", "장례비용 공제액 (최소 500만 · 최대 1,500만 원, 상증령 §9②)"),
+    money("bequestToNonHeir", "상속인이 아닌 사람에게 유증·사인증여한 재산"),
+    yesno("spouseAlive", "배우자가 살아 있나요"),
+    int("childrenCount", "자녀 수 (상속을 포기한 자녀 포함)", { max: 50 }),
+    yesno("hasPredeceasedChild", "먼저 사망했거나 상속결격인 자녀가 있나요 (대습상속)"),
+    int("ascendantsCount", "상속인이 되는 직계존속 수 (촌수가 가장 가까운 분만)", {
+      max: 8,
+      when: (v) => v.childrenCount === 0 && v.hasPredeceasedChild === false,
+    }),
+    // 상증세법 §20① · §21①②: 미성년자·65세 이상(배우자 제외)·장애인 추가 인적공제 반영
+    yesno("hasOtherPersonalDed", "상속인·동거가족 중 미성년자·65세 이상(배우자 제외)·장애인이 있나요 (상증세법 §20①)"),
+    money("otherPersonalDedAmount", "미성년자·연로자·장애인 추가 인적공제 합계액 (자녀 기본공제 5천만/명 제외)", {
+      when: (v) => v.hasOtherPersonalDed === true,
+    }),
+    // 배우자 단독상속이면 공동상속인이 없어 순재산(유증 제외) 전액이 배우자 몫이므로 분할액 칸을 숨긴다
+    money("spouseActualShare", "배우자 실제 분할상속액", { when: (v) => v.spouseAlive === true && !isSoleSpouse(v) }),
+    yesno("spouseDividedInTime", "배우자 분할기한 안에 등기·신고를 마치나요", { when: (v) => v.spouseAlive === true }),
+    // 상증세법 §22②: 최대주주·최대출자자 보유주식 제외 명시
+    money("netFinancialAssets", "순금융재산가액 (금융자산 − 금융채무 · 최대주주 보유주식 제외)"),
+    // 상증세법 §23조의2①1·3호: 미성년 동거기간 제외 10년 이상, 무주택 또는 피상속인과 공동 1세대 1주택 직계비속
+    yesno("cohabitingApply", "동거주택 상속공제를 적용하나요 (미성년 기간 제외 10년 이상 1세대 1주택 동거 · 무주택 또는 공동소유 직계비속)", {
+      when: (v) => v.childrenCount >= 1,
+    }),
+    money("cohabitingHouseValue", "동거 상속주택가액 (공동소유 시 피상속인 지분가액만 입력)", { when: (v) => v.cohabitingApply === true }),
+    money("cohabitingHouseDebt", "동거주택 담보채무 (공동소유 시 피상속인 부담분만 입력)", { when: (v) => v.cohabitingApply === true }),
+    yesno("cohabitingHeirConfirmed", "그 주택을 요건을 갖춘 직계비속(무주택자 또는 피상속인과 공동 1세대 1주택 보유자, 미성년 제외 10년 동거)이 상속받나요", {
+      when: (v) => v.cohabitingApply === true,
+    }),
+    yesno("hasPriorGifts", "10년 안에 상속인(배우자·자녀·상속인인 직계존속)에게 증여한 재산이 있나요"),
+    { name: "priorGifts", kind: "rows", label: "사전증여 (수증자별 1회 증여)", when: (v) => v.hasPriorGifts === true },
+    yesno(
+      "priorGiftSpecial",
+      "다음 중 하나라도 해당하나요: 같은 사람이 10년 안에 두 번 이상 받음 · 다른 증여로 증여재산공제를 이미 씀 · 손자녀 등 세대를 건너뛴 증여 · 창업자금·가업승계·혼인출산 등 특례 증여 · 수증자 4명 이상 · 상속인이 아닌 사람에게 5년 안에 증여"
+    ),
+    choice("installmentType", "연부연납 기간 구분", ["일반(10년)", "가업(20년)"]),
+    // 상증세법 §71②1호가목 · 시행령 §68②~④: 가업상속공제(§18조의2) 적용과 단순 연부연납 요건 미확인을 분리한다
+    choice(
+      "familyBizInstallmentQualified",
+      "가업상속공제 적용 및 20년 연부연납 요건 (상증세법 §18조의2 · 시행령 §68③)",
+      [
+        { value: "충족", label: "가업상속공제 없이 중소·중견 20년 연부연납 요건 충족" },
+        { value: "요건미확인", label: "가업상속공제 미적용 · 20년 연부연납 요건 미충족 또는 확인 필요" },
+        { value: "가업상속공제적용", label: "가업상속공제(§18조의2)를 함께 적용 예정 (상속세·연부연납 별도 산정)" },
+      ],
+      { when: (v) => v.installmentType === "가업(20년)" }
+    ),
+    money("familyBizAssetValue", "가업 20년 연부연납 적격 기업상속재산가액 (사업무관자산 제외, 상증령 §68④)", {
+      when: (v) => v.installmentType === "가업(20년)" && v.familyBizInstallmentQualified === "충족",
+    }),
+  ],
+};
+
+const LABELS = Object.fromEntries(
+  Object.entries(FIELD_SPECS).map(([tab, specs]) => [tab, Object.fromEntries(specs.map((s) => [s.name, s.label]))])
+);
+
+function parseNumber(raw, spec) {
+  if (raw === null || raw === undefined || raw === "") return { missing: true };
   let n;
   if (typeof raw === "string") {
     const cleaned = raw.replace(/[,\s_]/g, "");
-    if (cleaned === "") return { ok: true, value: defaultValue };
+    if (cleaned === "") return { missing: true };
     n = Number(cleaned);
   } else if (typeof raw === "number") {
     n = raw;
   } else {
-    return { ok: false, error: `${label}에는 숫자만 입력해 주세요.` };
+    return { error: `${spec.label}에는 숫자만 입력해 주세요.` };
   }
-
-  if (!Number.isFinite(n)) {
-    return { ok: false, error: `${label}에 올바른 숫자를 입력해 주세요.` };
+  if (!Number.isFinite(n)) return { error: `${spec.label}에 올바른 숫자를 입력해 주세요.` };
+  let min = 0;
+  let max = MAX_WON;
+  if (spec.kind === "money") min = spec.allowNegative ? -MAX_WON : 0;
+  if (spec.kind === "int" || spec.kind === "decimal") {
+    min = spec.min ?? 0;
+    max = spec.max ?? 100;
   }
+  if (spec.kind === "ratio") max = 1;
   if (n < min) {
-    return {
-      ok: false,
-      error:
-        min === 0
-          ? `${label}은(는) 0 이상으로 입력해 주세요.`
-          : `${label}은(는) ${min.toLocaleString("ko-KR")} 이상으로 입력해 주세요.`,
-    };
+    return { error: `${spec.label}은(는) ${min === 0 ? "0" : min.toLocaleString("ko-KR")} 이상으로 입력해 주세요.` };
   }
-  if (n > max) {
-    return {
-      ok: false,
-      error: `${label}은(는) ${max.toLocaleString("ko-KR")} 이하로 입력해 주세요.`,
-    };
-  }
-  if (integer && !Number.isInteger(n)) {
-    return { ok: false, error: `${label}은(는) 정수로 입력해 주세요.` };
-  }
-  return { ok: true, value: n };
+  if (n > max) return { error: `${spec.label}은(는) ${max.toLocaleString("ko-KR")} 이하로 입력해 주세요.` };
+  if (spec.kind === "int" && !Number.isInteger(n)) return { error: `${spec.label}은(는) 정수로 입력해 주세요.` };
+  return { value: n };
 }
 
-function parseBoolField(raw, defaultValue = false) {
-  if (typeof raw === "boolean") return raw;
-  if (raw === "예" || raw === "true" || raw === "1" || raw === 1) return true;
-  if (raw === "아니오" || raw === "false" || raw === "0" || raw === 0) return false;
-  return defaultValue;
+function parseField(spec, raw) {
+  if (spec.kind === "yesno") {
+    if (raw === true || raw === "예") return { value: true };
+    if (raw === false || raw === "아니오") return { value: false };
+    return { missing: true };
+  }
+  if (spec.kind === "choice") {
+    return spec.options.some((o) => o.value === raw) ? { value: raw } : { missing: true };
+  }
+  if (spec.kind === "rows") {
+    if (!Array.isArray(raw) || raw.length === 0) return { missing: true };
+    const rows = [];
+    for (const r of raw) {
+      const rel = r && PRIOR_GIFT_RELATIONS.find((o) => o.value === r.relation);
+      const amt = parseNumber(r ? r.amount : null, { kind: "money", label: "사전증여 가액" });
+      if (amt.error) return { error: amt.error };
+      if (!rel || amt.missing) return { missing: true };
+      rows.push({ relation: rel.value, amount: amt.value });
+    }
+    return { value: rows };
+  }
+  return parseNumber(raw, spec);
 }
 
-function invalidResult(tabId, errors) {
+function readInputs(tabId, raw) {
+  const v = {};
+  const missing = new Set();
+  const errors = [];
+  const active = [];
+  const src = raw && typeof raw === "object" ? raw : {};
+  for (const spec of FIELD_SPECS[tabId]) {
+    if (spec.when && !spec.when(v)) {
+      v[spec.name] = undefined; // 해당없음: 화면에 없는 칸의 값은 읽지 않는다
+      continue;
+    }
+    active.push(spec.name);
+    const r = parseField(spec, src[spec.name]);
+    if (r.error) {
+      errors.push(r.error);
+      v[spec.name] = null;
+    } else if (r.missing) {
+      v[spec.name] = null;
+      if (spec.required !== false) missing.add(spec.name);
+    } else {
+      v[spec.name] = r.value;
+    }
+  }
+  return { v, missing, errors, active };
+}
+
+/** 지금 입력값에서 화면에 보여야 하는(계산에 쓰이는) 칸 이름 목록 */
+export function activeFieldNames(tabId, raw) {
+  return readInputs(normalizeTabId(tabId), raw).active;
+}
+
+/* ==========================================================================
+ * 항목 실행기: 선행 항목이 모두 ok일 때만 산식을 실행한다
+ * ========================================================================== */
+
+const RANK = { need_input: 3, out_of_scope: 2, na: 1 };
+const needInput = (reason) => ({ status: "need_input", reason });
+const outOfScope = (reason) => ({ status: "out_of_scope", reason });
+const notApplicable = (reason) => ({ status: "na", reason });
+
+function createRun(tabId, missing) {
+  const items = {};
+  const order = [];
+  const labels = LABELS[tabId];
+  function put(id, label, obj) {
+    items[id] = { id, label, reason: "", ...obj };
+    order.push(id);
+    return items[id];
+  }
+  /** 필수 칸이 비었으면 need_input 판정을 돌려준다 */
+  function req(names) {
+    const lack = names.filter((n) => missing.has(n));
+    return lack.length ? needInput(`입력 필요: ${lack.map((n) => labels[n]).join(", ")}`) : null;
+  }
+  function inherit(deps, naOk) {
+    let worst = null;
+    for (const d of deps) {
+      const it = items[d];
+      if (!it) throw new Error(`정의되지 않은 선행 항목: ${d}`);
+      if (it.status === "ok") continue;
+      if (it.status === "na" && naOk.includes(d)) continue;
+      if (!worst || RANK[it.status] > RANK[worst.status]) worst = it;
+    }
+    return worst;
+  }
+  /** 판정 항목: fn 이 need_input/out_of_scope/na 를 돌려주면 그 상태, 아니면 ok */
+  function gate(id, label, deps, fn) {
+    const worst = inherit(deps, []);
+    if (worst) return put(id, label, { status: worst.status, reason: worst.reason, cause: worst.cause || worst.id });
+    const r = fn();
+    if (r && r.status && r.status !== "ok") return put(id, label, { status: r.status, reason: r.reason || "" });
+    return put(id, label, { status: "ok", value: true });
+  }
+  /** 계산 항목: 선행이 모두 ok 일 때만 fn 을 부른다(naOk 로 지정한 선행은 na 여도 건너뛴다) */
+  function calc(id, label, deps, fn, { naOk = [] } = {}) {
+    const worst = inherit(deps, naOk);
+    if (worst) return put(id, label, { status: worst.status, reason: worst.reason, cause: worst.cause || worst.id });
+    const get = (d) => (items[d].status === "ok" ? items[d].value : undefined);
+    const r = fn(get);
+    if (r && typeof r === "object" && r.status && r.status !== "ok" && RANK[r.status]) {
+      return put(id, label, { status: r.status, reason: r.reason || "" });
+    }
+    return put(id, label, { status: "ok", value: r });
+  }
+  return { items, order, req, gate, calc };
+}
+
+function timingCheck(run, v) {
+  const m = run.req(["timing"]);
+  if (m) return m;
+  if (v.timing === "2027이후") {
+    return outOfScope("2027년 이후 거래는 달라지는 규정(배당 Gross-up 11%, 국민연금 요율 등)을 반영하지 않아 계산하지 않습니다.");
+  }
+  if (v.timing !== "기준일") {
+    return outOfScope("2026년 중 이미 지난 날짜의 거래는 그 날짜에 시행되던 규정(2026.2.27 평가 개정, 2026.5.9 중과 유예 종료 전후)을 가려야 해 계산하지 않습니다.");
+  }
+  return null;
+}
+
+/* 표시 도구: ok 가 아닌 항목은 금액 대신 상태 문구만 낸다 */
+function viewTools(items) {
+  const ok = (...ids) => ids.every((id) => items[id] && items[id].status === "ok");
+  const val = (id) => items[id].value;
+  const txt = (id, fmt) => (ok(id) ? fmt(val(id)) : STATUS_TEXT[items[id].status]);
+  const krw = (id, pick = (x) => x) => txt(id, (x) => formatKrw(pick(x)));
+  const note = (ids, fn) => (ok(...ids) ? fn(...ids.map(val)) : "");
+  const blocked = (ids) => {
+    const out = [];
+    const seen = new Set();
+    for (const id of ids) {
+      const it = items[id];
+      if (!it || it.status === "ok") continue;
+      const key = `${it.status}|${it.reason}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ id, label: it.label, status: it.status, statusText: STATUS_TEXT[it.status], reason: it.reason });
+    }
+    return out;
+  };
+  return { ok, val, txt, krw, note, blocked };
+}
+
+function finish(tabId, v, run, view, keyIds, statutes, cautions) {
+  const tab = TAB_MAP[tabId];
+  const okCount = keyIds.filter((id) => run.items[id].status === "ok").length;
+  const status = okCount === keyIds.length ? "ok" : okCount === 0 ? "blocked" : "partial";
+  if (status !== "ok" && !view.badge) view.badge = { text: status === "blocked" ? "계산하지 않음" : "일부 항목만 계산", tone: "warn" };
+  return {
+    valid: true,
+    schemaVersion: SCHEMA_VERSION,
+    tabId,
+    tabTitle: tab.title,
+    asOfDate: AS_OF_DATE,
+    basisLabel: BASIS_LABEL,
+    status,
+    input: v,
+    items: run.items,
+    order: run.order,
+    view,
+    alerts: view.alerts,
+    statutes,
+    cautions,
+    relatedColumns: tab.relatedColumns,
+    contactUrl: buildContactUrl(tabId),
+  };
+}
+
+function invalidResult(tabId, errors, status = "invalid") {
   const tab = TAB_MAP[normalizeTabId(tabId)];
   return {
     valid: false,
+    schemaVersion: SCHEMA_VERSION,
     tabId: tab.id,
     tabTitle: tab.title,
     asOfDate: AS_OF_DATE,
+    basisLabel: BASIS_LABEL,
+    status,
     errors,
     contactUrl: buildContactUrl(tab.id),
     relatedColumns: tab.relatedColumns,
   };
 }
 
+const row = (cells, rowClass) => ({ cells, rowClass });
+
 /* ==========================================================================
- * 시뮬레이터 01: 부담부증여 vs 단순증여 vs 일반양도 3세목 비교
+ * 시뮬레이터 01: 부담부증여 vs 단순증여 vs 일반양도
  * ========================================================================== */
 
-export function evaluateBurdenedGift(raw = {}) {
-  const errors = [];
-  const assetType = raw.assetType === "상가·토지" ? "상가·토지" : "주택";
-  const relationship = Object.prototype.hasOwnProperty.call(GIFT_DEDUCTIONS, raw.relationship)
-    ? raw.relationship
-    : "성년직계비속";
+function evaluateBurdenedGift(v, missing) {
+  const run = createRun("burdened-gift", missing);
+  const { gate, calc, req, items } = run;
+  const house = v.assetType === "주택";
+  const immediate = isImmediateFamily(v.relationship);
 
-  const fMarket = parseNumberField(raw.marketPrice, { label: "증여·양도 시가", defaultValue: 0 });
-  const fAssessed = parseNumberField(raw.assessedValue, { label: "시가표준액(공시가격)", defaultValue: 0 });
-  const fAcq = parseNumberField(raw.acqPrice, { label: "증여자 당초 취득가액", defaultValue: 0 });
-  const fExp = parseNumberField(raw.expenses, { label: "증여자 필요경비 합계", defaultValue: 0 });
-  const fDebt = parseNumberField(raw.debt, { label: "인수 채무액", defaultValue: 0 });
-  const fHold = parseNumberField(raw.holdingYears, { label: "증여자 보유기간", defaultValue: 0, max: 100, integer: true });
-  const fRes = parseNumberField(raw.residenceYears, { label: "증여자 거주기간", defaultValue: 0, max: 100, integer: true });
-  const fDonorHomes = parseNumberField(raw.donorHomes, { label: "증여자 보유 주택 수", defaultValue: 1, max: 99, integer: true });
-  const fDoneeHomes = parseNumberField(raw.doneePriorHomes, { label: "수증자 취득 전 주택 수", defaultValue: 0, max: 99, integer: true });
-  const fPriorAmt = parseNumberField(raw.priorGiftAmount, { label: "10년 내 기증여 과세가액", defaultValue: 0 });
-  const fPriorTax = parseNumberField(raw.priorGiftTax, { label: "기납부 증여세 산출세액", defaultValue: 0 });
-  const fFutureSale = parseNumberField(raw.futureSalePrice, { label: "10년 내 예상 양도가액", defaultValue: 0 });
-  const fDoneeHold = parseNumberField(raw.doneeHoldingYears, { label: "수증자 보유기간", defaultValue: 3, max: 100, integer: true });
+  gate("g.base", "기본 입력", [], () => {
+    const t = timingCheck(run, v);
+    if (t) return t;
+    const m = req(["assetType", "marketPrice", "acqPrice", "expenses", "debt", "relationship", "holdingYears"]);
+    if (m) return m;
+    if (v.marketPrice <= 0) return needInput("증여·양도 시가는 0보다 커야 합니다.");
+    if (v.debt > v.marketPrice) return needInput("인수 채무액은 증여·양도 시가 이하로 입력해 주세요.");
+    return null;
+  });
 
-  for (const r of [
-    fMarket, fAssessed, fAcq, fExp, fDebt, fHold, fRes,
-    fDonorHomes, fDoneeHomes, fPriorAmt, fPriorTax, fFutureSale, fDoneeHold,
-  ]) {
-    if (!r.ok) errors.push(r.error);
-  }
-  if (errors.length > 0) return invalidResult("burdened-gift", errors);
+  gate("g.transfer", "양도소득세 계산 조건", ["g.base"], () => {
+    if (!house) return null;
+    const m = req(["residenceYears", "donorHomes", "regulatedArea", "regulatedAtAcquisition", "heavyTaxExempt"]);
+    if (m) return m;
+    if (v.donorHomes < 1) return needInput("주택을 증여·양도하므로 증여자 보유 주택 수는 이 주택을 포함해 1 이상이어야 합니다.");
+    if (v.residenceYears > v.holdingYears) return needInput("거주기간이 보유기간보다 깁니다. 두 기간을 다시 확인해 주세요.");
+    return null;
+  });
 
-  const marketPrice = fMarket.value;
-  const assessedValue = fAssessed.value;
-  const acqPrice = fAcq.value;
-  const expenses = fExp.value;
-  const debt = fDebt.value;
-  const holdingYears = fHold.value;
-  const residenceYears = fRes.value;
-  const donorHomes = fDonorHomes.value;
-  const doneePriorHomes = fDoneeHomes.value;
-  const priorGiftAmount = fPriorAmt.value;
-  const priorGiftTax = fPriorTax.value;
-  const futureSalePrice = fFutureSale.value;
-  const doneeHoldingYears = fDoneeHold.value;
-
-  const over85Sqm = parseBoolField(raw.over85Sqm, false);
-  const regulatedArea = parseBoolField(raw.regulatedArea, true);
-  const marriageBirthDeduction = parseBoolField(raw.marriageBirthDeduction, false);
-  const heavyTaxExempt = parseBoolField(raw.heavyTaxExempt, false);
-  const donorDeceasedAtSale = parseBoolField(raw.donorDeceasedAtSale, false);
-
-  if (debt > marketPrice) {
-    return invalidResult("burdened-gift", [
-      "인수 채무액은 증여·양도 시가 이하로 입력해 주세요.",
-    ]);
-  }
-
-  // 시트 1: 자동 검산 항목
-  const netGift = Math.max(0, marketPrice - debt);
-  const debtRatio = marketPrice > 0 ? debt / marketPrice : 0;
-  const doneeAfterHomes = assetType === "주택" ? doneePriorHomes + 1 : doneePriorHomes;
-
-  // 시트 2: 양도소득세 (채무안분 vs 일반양도 전액)
-  const oneHomeExempt =
-    assetType === "주택" &&
-    donorHomes === 1 &&
-    holdingYears >= 2 &&
-    (!regulatedArea || residenceYears >= 2);
-
-  const highPriceTaxRatio = oneHomeExempt
-    ? marketPrice <= RATES_2026.oneHomeHighPriceThreshold
-      ? 0
-      : (marketPrice - RATES_2026.oneHomeHighPriceThreshold) / marketPrice
-    : 1;
-
-  const heavyApplied =
-    assetType === "주택" && regulatedArea && donorHomes >= 2 && !heavyTaxExempt;
-
-  const heavyAddRate = heavyApplied ? (donorHomes >= 3 ? 0.3 : 0.2) : 0;
-
-  let ltRate = 0;
-  if (!heavyApplied && holdingYears >= 3) {
-    if (assetType === "주택" && donorHomes === 1 && residenceYears >= 2) {
-      ltRate = Math.min(0.4, holdingYears * 0.04) + Math.min(0.4, residenceYears * 0.04);
-    } else {
-      ltRate = Math.min(0.3, holdingYears * 0.02);
+  gate("g.debt", "부담부증여(채무 인수) 성립", ["g.base"], () => {
+    if (v.debt === 0) return notApplicable("인수 채무가 0이면 부담부증여는 단순증여와 같습니다.");
+    if (!immediate) return null;
+    const m = req(["debtAssumptionProven"]);
+    if (m) return m;
+    if (v.debtAssumptionProven === false) {
+      return notApplicable("배우자·직계존비속 사이에서는 채무 인수를 객관적 자료로 증명하지 못하면 채무를 빼지 않고 전체를 증여로 봅니다(상증세법 §47③). 단순증여 안을 보세요.");
     }
-  }
+    return null;
+  });
 
-  function calcTransfer(isFullSale) {
-    const ratio = isFullSale ? 1 : debtRatio;
-    const saleAmount = isFullSale ? marketPrice : debt;
-    const acqPart = isFullSale ? acqPrice : excelRound(acqPrice * ratio, 0);
-    const expPart = isFullSale ? expenses : excelRound(expenses * ratio, 0);
+  gate("g.gift", "증여세 계산 조건", ["g.base"], () => {
+    const m = req(["hasPriorGift", "priorDeductionUsed", "marriageBirth"]);
+    if (m) return m;
+    if (v.hasPriorGift === true) {
+      return outOfScope("10년 안에 같은 증여자에게서 받은 증여가 있으면 합산과세와 기납부세액공제(상증세법 §47②·§58)를 증여 건별 자료로 계산해야 합니다.");
+    }
+    const groupLimit = GIFT_DEDUCTIONS[v.relationship];
+    if (v.priorDeductionUsed > groupLimit) {
+      return needInput(`10년 내 같은 친족 그룹에서 이미 사용한 증여재산공제액이 이 관계의 법정 공제 한도(${formatKrw(groupLimit)}, 상증세법 §53)를 넘습니다. 혼인·출산 공제는 제외하고 입력해 주세요.`);
+    }
+    if (v.marriageBirth === "일부사용") {
+      return outOfScope("혼인·출산 증여재산공제를 이미 일부 썼거나 요건이 불확실하면 남은 공제액을 확인해야 합니다.");
+    }
+    return null;
+  });
+
+  gate("g.acq", "취득세 계산 조건", ["g.base"], () => {
+    if (!house) return null;
+    const m = req(["regulatedArea", "donorHomes", "doneePriorHomes", "over85Sqm", "assessedValue"]);
+    if (m) return m;
+    if (v.donorHomes < 1) return needInput("주택을 증여·양도하므로 증여자 1세대 보유 주택 수는 이 주택을 포함해 1 이상이어야 합니다.");
+    if (v.regulatedArea === true && v.assessedValue <= 0) return needInput("조정대상지역 주택은 시가표준액(공시가격)이 무상취득세 중과 판정에 쓰입니다. 0보다 큰 값을 입력해 주세요.");
+    return null;
+  });
+
+  // 지방세법 §13조의2① · 시행령 §28조의2·§28조의5: 다주택 유상취득 중과 제외(일시적 2주택 등) 판정
+  gate("g.acqPaid", "유상취득세 중과 제외 조건", ["g.acq"], () => {
+    if (!isPaidAcqHeavyCandidate(v)) return null;
+    const m = req(["acqPaidHeavyExempt"]);
+    if (m) return m;
+    if (v.acqPaidHeavyExempt === "일시적2주택" && !(v.regulatedArea === true && v.doneePriorHomes === 1)) {
+      return needInput("일시적 2주택 중과 제외(지방세법 시행령 §28조의5)는 수증자 1세대가 기존 1주택을 보유한 상태에서 조정대상지역 주택을 추가 취득할 때만 해당합니다. 기존 2주택 이상이면 '해당 없음' 또는 '그 밖의 중과 제외'를 선택해 주세요.");
+    }
+    if (v.acqPaidHeavyExempt === "기타제외") {
+      return outOfScope("일시적 2주택 외의 취득세 중과 제외 특례(지방세법 시행령 §28조의2·§28조의4 저가주택·농어촌·소형 비아파트 등)는 개별 물건 요건을 확인해야 해 유상취득세를 계산하지 않습니다.");
+    }
+    return null;
+  });
+
+  gate("g.acqPay", "채무분 유상취득 인정", ["g.base", "g.debt"], () => {
+    if (!immediate) return null;
+    const m = req(["acqPayProven"]);
+    if (m) return m;
+    if (v.acqPayProven === "일부") {
+      return outOfScope("대가 지급을 일부만 증명하면 증명된 금액만 유상취득으로 보므로(지방세법 §7⑪⑫) 금액별 자료가 필요합니다.");
+    }
+    return null;
+  });
+
+  // ---- 양도소득세 ----
+  const transferCalc = (isFullSale) => () => {
+    const oneHomeExempt =
+      house && v.donorHomes === 1 && v.holdingYears >= 2 && (!v.regulatedAtAcquisition || v.residenceYears >= 2);
+    const highPriceTaxRatio = oneHomeExempt
+      ? v.marketPrice <= RATES_2026.oneHomeHighPriceThreshold
+        ? 0
+        : (v.marketPrice - RATES_2026.oneHomeHighPriceThreshold) / v.marketPrice
+      : 1;
+    const heavyApplied = house && v.regulatedArea === true && v.donorHomes >= 2 && v.heavyTaxExempt !== true;
+    const heavyAddRate = heavyApplied ? (v.donorHomes >= 3 ? 0.3 : 0.2) : 0;
+    let ltRate = 0;
+    if (!heavyApplied && v.holdingYears >= 3) {
+      ltRate =
+        house && v.donorHomes === 1 && v.residenceYears >= 2
+          ? Math.min(0.4, v.holdingYears * 0.04) + Math.min(0.4, v.residenceYears * 0.04)
+          : Math.min(0.3, v.holdingYears * 0.02);
+    }
+    const shortTermRate = shortTermRateFor(v.holdingYears, house);
+    const ratio = isFullSale ? 1 : v.debt / v.marketPrice;
+    const saleAmount = isFullSale ? v.marketPrice : v.debt;
+    const acqPart = isFullSale ? v.acqPrice : excelRound(v.acqPrice * ratio, 0);
+    const expPart = isFullSale ? v.expenses : excelRound(v.expenses * ratio, 0);
     const totalGain = Math.max(0, saleAmount - acqPart - expPart);
     const taxableGain = excelRound(totalGain * highPriceTaxRatio, 0);
     const ltDeduction = excelRound(taxableGain * ltRate, 0);
     const incomeAmount = Math.max(0, taxableGain - ltDeduction);
-    const basicDeduction =
-      incomeAmount > 0 ? Math.min(incomeAmount, RATES_2026.transferBasicDeduction) : 0;
+    const basicDeduction = incomeAmount > 0 ? Math.min(incomeAmount, RATES_2026.transferBasicDeduction) : 0;
     const taxBase = Math.max(0, incomeAmount - basicDeduction);
     const basic = calcIncomeTax(taxBase);
     const heavyTax = excelRound(taxBase * heavyAddRate, 0);
-    const nationalTax = basic.tax + heavyTax;
+    const progressiveTax = basic.tax + heavyTax;
+    // 소득세법 §104① 후단·⑦ 후단: 단기세율 산출세액과 기본세율(+중과) 산출세액 중 큰 금액
+    const shortTermTax = excelRound(taxBase * shortTermRate, 0);
+    const shortTermApplied = shortTermTax > progressiveTax;
+    const nationalTax = Math.max(progressiveTax, shortTermTax);
     const localTax = excelRound(nationalTax * RATES_2026.localIncomeTaxRate, 0);
-    const totalTax = nationalTax + localTax;
-
     return {
-      ratio,
-      saleAmount,
-      acqPart,
-      expPart,
-      totalGain,
-      taxableGain,
-      ltRate,
-      ltDeduction,
-      incomeAmount,
-      basicDeduction,
-      taxBase,
-      marginalRate: basic.rate,
-      basicTax: basic.tax,
-      heavyAddRate,
-      heavyTax,
-      nationalTax,
-      localTax,
-      totalTax,
+      oneHomeExempt, highPriceTaxRatio, heavyApplied, heavyAddRate, ltRate, shortTermRate, shortTermApplied,
+      saleAmount, acqPart, expPart, totalGain, taxableGain, ltDeduction, taxBase,
+      nationalTax, localTax, totalTax: nationalTax + localTax,
     };
+  };
+  calc("xfer.burdened", "부담부증여 채무분 양도소득세", ["g.transfer", "g.debt"], transferCalc(false));
+  calc("xfer.sale", "일반양도 양도소득세", ["g.transfer"], transferCalc(true));
+
+  // ---- 증여세 (동일 증여자 10년 내 기증여 없음, 같은 친족 그룹 기사용 공제 차감 — 상증세법 §53) ----
+  const giftCalc = (isBurdened) => () => {
+    const netGiftValue = Math.max(0, v.marketPrice - (isBurdened ? v.debt : 0));
+    const remainingGroupDed = Math.max(0, GIFT_DEDUCTIONS[v.relationship] - v.priorDeductionUsed);
+    const marriageBirthDed = v.marriageBirth === "전액적용" ? RATES_2026.marriageBirthDeduction : 0;
+    const totalDeduction = Math.min(netGiftValue, remainingGroupDed + marriageBirthDed);
+    const taxBase = Math.max(0, netGiftValue - totalDeduction);
+    const c = calcGiftInheritanceTax(taxBase);
+    const reportCredit = excelRound(c.tax * RATES_2026.reportCreditRate, 0);
+    return { netGiftValue, remainingGroupDed, totalDeduction, taxBase, calculatedTax: c.tax, belowFloor: c.belowFloor, reportCredit, finalTax: Math.max(0, c.tax - reportCredit) };
+  };
+  calc("gift.burdened", "부담부증여 증여세", ["g.gift", "g.debt"], giftCalc(true));
+  calc("gift.simple", "단순증여 증여세", ["g.gift"], giftCalc(false));
+
+  // ---- 취득세 (무상취득세율과 유상취득세율을 분리해 유상 특례 차단이 단순증여를 막지 않게 한다) ----
+  const taxOn = (base, r, kind) =>
+    excelRound(base * r[`${kind}BaseRate`], 0) + excelRound(base * r[`${kind}EduRate`], 0) + excelRound(base * r[`${kind}AgriRate`], 0);
+
+  calc("acq.freeRates", "무상취득세율", ["g.acq"], () => {
+    // 지방세법 §13조의2②: 조정대상지역 시가표준액 3억 이상 주택 무상취득 12%(단, 1세대 1주택자 → 배우자·직계존비속 제외)
+    const freeHeavy = house && v.regulatedArea === true && v.assessedValue >= 300_000_000 && !(v.donorHomes === 1 && immediate);
+    const freeBaseRate = freeHeavy ? 0.12 : 0.035;
+    const freeEduRate = freeBaseRate >= 0.12 ? 0.004 : 0.003;
+    const freeAgriRate = !house ? 0.002 : !v.over85Sqm ? 0 : freeBaseRate >= 0.12 ? 0.01 : 0.002;
+    return { freeHeavy, freeBaseRate, freeEduRate, freeAgriRate, freeEffectiveRate: freeBaseRate + freeEduRate + freeAgriRate };
+  });
+
+  calc("acq.paidRates", "유상취득세율", ["g.acqPaid"], () => {
+    const doneeAfterHomes = house ? v.doneePriorHomes + 1 : 0;
+    const tempTwoHome = isPaidAcqHeavyCandidate(v) && v.acqPaidHeavyExempt === "일시적2주택";
+    let paidBaseRate;
+    if (!house) paidBaseRate = 0.04;
+    else if (!tempTwoHome && ((v.regulatedArea && doneeAfterHomes >= 3) || (!v.regulatedArea && doneeAfterHomes >= 4))) paidBaseRate = 0.12;
+    else if (!tempTwoHome && ((v.regulatedArea && doneeAfterHomes === 2) || (!v.regulatedArea && doneeAfterHomes === 3))) paidBaseRate = 0.08;
+    else if (v.marketPrice <= 600_000_000) paidBaseRate = 0.01;
+    else if (v.marketPrice > 900_000_000) paidBaseRate = 0.03;
+    else paidBaseRate = excelRound(((v.marketPrice * 2) / 300_000_000 - 3) / 100, 4);
+    const paidEduRate = !house || paidBaseRate > 0.03 ? 0.004 : excelRound(paidBaseRate * 0.1, 5);
+    let paidAgriRate;
+    if (!house) paidAgriRate = 0.002;
+    else if (!v.over85Sqm) paidAgriRate = 0;
+    else if (paidBaseRate >= 0.12) paidAgriRate = 0.01;
+    else if (paidBaseRate >= 0.08) paidAgriRate = 0.006;
+    else paidAgriRate = 0.002;
+    return { doneeAfterHomes, tempTwoHome, paidBaseRate, paidEduRate, paidAgriRate, paidEffectiveRate: paidBaseRate + paidEduRate + paidAgriRate };
+  });
+
+  calc("acq.burdened", "부담부증여 취득세", ["acq.freeRates", "g.debt", "g.acqPay"], (get) => {
+    const fr = get("acq.freeRates");
+    // 지방세법 §7⑪⑫: 배우자·직계존비속 사이의 채무분은 대가 지급을 증명해야 유상취득으로 본다.
+    // 미증명 시 전체를 하나의 무상취득으로 보므로 분할 반올림하지 않고 전체 시가 단일 과세표준으로 계산한다.
+    const debtIsPaid = !immediate || v.acqPayProven === "예";
+    if (!debtIsPaid) {
+      const total = taxOn(v.marketPrice, fr, "free");
+      return { debtIsPaid: false, paidPart: 0, freePart: total, total };
+    }
+    const paidItem = items["acq.paidRates"];
+    if (paidItem.status !== "ok") return { status: paidItem.status, reason: paidItem.reason };
+    const pr = paidItem.value;
+    const paidPart = taxOn(v.debt, pr, "paid");
+    const freePart = taxOn(v.marketPrice - v.debt, fr, "free");
+    return { debtIsPaid: true, paidPart, freePart, total: paidPart + freePart };
+  });
+  calc("acq.simple", "단순증여 취득세", ["acq.freeRates"], (get) => ({ total: taxOn(v.marketPrice, get("acq.freeRates"), "free") }));
+  calc("acq.sale", "일반양도 취득세", ["acq.paidRates"], (get) => ({ total: taxOn(v.marketPrice, get("acq.paidRates"), "paid") }));
+
+  // ---- 3안 합계 · 비교 ----
+  const totalOf = (label, xfer, gift, acq) => (get) => {
+    const transfer = xfer ? get(xfer).totalTax : 0;
+    const giftTax = gift ? get(gift).finalTax : 0;
+    const acqTax = get(acq).total;
+    const total = transfer + giftTax + acqTax;
+    return { label, total, effRate: total / v.marketPrice, doneeCash: giftTax + acqTax };
+  };
+  calc("total.burdened", "① 부담부증여 총 세부담", ["xfer.burdened", "gift.burdened", "acq.burdened"], totalOf("부담부증여", "xfer.burdened", "gift.burdened", "acq.burdened"));
+  calc("total.simple", "② 단순증여 총 세부담", ["gift.simple", "acq.simple"], totalOf("단순증여", null, "gift.simple", "acq.simple"));
+  calc("total.sale", "③ 일반양도 총 세부담", ["xfer.sale", "acq.sale"], totalOf("일반양도", "xfer.sale", null, "acq.sale"));
+  calc("cmp.saving", "단순증여 대비 부담부증여 절세액", ["total.burdened", "total.simple"], (get) => get("total.simple").total - get("total.burdened").total);
+  calc(
+    "best",
+    "최저 세부담 판정",
+    ["total.burdened", "total.simple", "total.sale"],
+    (get) => {
+      const cands = [
+        ["burdened", get("total.burdened"), "부담부증여 최저"],
+        ["simple", get("total.simple"), "단순증여 최저"],
+        ["sale", get("total.sale"), "일반양도 최저 (자금출처 필수)"],
+      ].filter((c) => c[1]);
+      let pick = cands[0];
+      for (const c of cands) if (c[1].total < pick[1].total) pick = c;
+      return { id: pick[0], label: pick[2], total: pick[1].total };
+    },
+    { naOk: ["total.burdened"] }
+  );
+  gate("carryover", "증여 후 10년 내 양도 시 이월과세 비교", ["g.base"], () =>
+    outOfScope("취득일·증여일·예상 양도일을 날짜로 받기 전까지 이월과세(소득세법 §97조의2) 비교는 계산하지 않습니다. 보유기간을 연 단위로 합치면 단기세율·장기보유특별공제 판정이 달라질 수 있습니다.")
+  );
+
+  // ---- 표시 ----
+  const t = viewTools(items);
+  const best = t.ok("best") ? t.val("best") : null;
+  const tag = (id, key) => (best && best.id === key ? "최저 세부담" : t.note([id], (x) => `실효 ${formatPct(x.effRate, 1)}`));
+  const xferDesc = (x) =>
+    x.shortTermApplied
+      ? `보유 2년 미만 단기세율 ${formatPct(x.shortTermRate, 0)} 적용`
+      : x.heavyApplied
+      ? `조정 다주택 중과 +${formatPct(x.heavyAddRate, 0)}p · 장특공 0%`
+      : `장특공 ${formatPct(x.ltRate, 0)} 적용`;
+  const xferRowNote = () => {
+    const hasB = t.ok("xfer.burdened");
+    const hasS = t.ok("xfer.sale");
+    if (hasB && hasS) {
+      const b = t.val("xfer.burdened");
+      const s = t.val("xfer.sale");
+      if (b.shortTermApplied === s.shortTermApplied && b.heavyApplied === s.heavyApplied && b.ltRate === s.ltRate) {
+        return xferDesc(s);
+      }
+      return `부담부: ${xferDesc(b)} / 일반양도: ${xferDesc(s)}`;
+    }
+    if (hasS) return xferDesc(t.val("xfer.sale"));
+    if (hasB) return xferDesc(t.val("xfer.burdened"));
+    return "";
+  };
+  const giftRowNote = () => {
+    const hasB = t.ok("gift.burdened");
+    const hasS = t.ok("gift.simple");
+    if (hasB && hasS) {
+      const b = t.val("gift.burdened");
+      const s = t.val("gift.simple");
+      if (b.belowFloor && s.belowFloor) return "과세표준 50만 원 미만 — 과세최저한";
+      if (b.belowFloor) return `부담부 과세표준 50만 원 미만(과세최저한) · 단순증여 공제 ${formatKrw(s.totalDeduction)}`;
+      if (b.totalDeduction !== s.totalDeduction) return `부담부 공제 ${formatKrw(b.totalDeduction)} / 단순증여 공제 ${formatKrw(s.totalDeduction)}`;
+      return `공제 합계 ${formatKrw(s.totalDeduction)}`;
+    }
+    if (hasS) {
+      const s = t.val("gift.simple");
+      return s.belowFloor ? "과세표준 50만 원 미만 — 과세최저한" : `공제 합계 ${formatKrw(s.totalDeduction)}`;
+    }
+    return "";
+  };
+  const acqRowNote = () => {
+    const parts = [];
+    if (t.ok("acq.paidRates")) parts.push(`유상 ${formatPct(t.val("acq.paidRates").paidEffectiveRate, 2)}`);
+    if (t.ok("acq.freeRates")) parts.push(`무상 ${formatPct(t.val("acq.freeRates").freeEffectiveRate, 2)}`);
+    return parts.join(" / ");
+  };
+  const giftPremise = t.ok("g.gift")
+    ? v.priorDeductionUsed > 0
+      ? `동일 증여자 10년 내 기증여가 없고, 같은 친족 그룹 기사용 공제 ${formatKrw(v.priorDeductionUsed)}을 차감한 전제입니다.`
+      : "동일 증여자 10년 내 기증여와 같은 친족 그룹 기사용 공제가 없다는 전제입니다."
+    : items["g.gift"].status === "out_of_scope"
+    ? "10년 내 기증여 또는 혼인·출산 공제 확인이 필요해 증여세와 해당 합계는 계산하지 않았습니다."
+    : "증여세 계산 조건 입력이 끝나지 않아 증여세와 해당 합계는 계산하지 않았습니다.";
+  const housePremise = house && t.ok("g.acq") ? ` (증여자 1세대 ${v.donorHomes}주택 · 수증자 1세대 기존 ${v.doneePriorHomes}주택 기준)` : "";
+  const view = {
+    badge: best ? { text: best.label, tone: best.id === "burdened" ? "ok" : "warn" } : null,
+    headline: t.ok("cmp.saving")
+      ? t.val("cmp.saving") > 0
+        ? `부담부증여가 단순증여보다 ${formatKrw(t.val("cmp.saving"))} 절세됩니다`
+        : t.val("cmp.saving") === 0
+        ? "부담부증여와 단순증여의 총 세부담이 같습니다"
+        : `단순증여가 부담부증여보다 ${formatKrw(-t.val("cmp.saving"))} 유리합니다`
+      : best
+      ? `계산된 안 가운데 ${best.label} (${formatKrw(best.total)})`
+      : "일부 항목은 계산하지 않았습니다. 아래 이유를 확인해 주세요.",
+    summary: t.ok("g.base")
+      ? `시가 ${formatKrw(v.marketPrice)} · 인수채무 ${formatKrw(v.debt)}${housePremise} 기준입니다. ${giftPremise} 증여 후 10년 내 양도 시 이월과세는 계산하지 않습니다.`
+      : "",
+    kpis: [
+      { label: "① 부담부증여 총 세부담", value: t.krw("total.burdened", (x) => x.total), tag: tag("total.burdened", "burdened"), tone: best && best.id === "burdened" ? "optimal" : undefined,
+        sub: t.note(["xfer.burdened", "gift.burdened", "acq.burdened"], (a, b, c) => `양도 ${formatManwonShort(a.totalTax)} + 증여 ${formatManwonShort(b.finalTax)} + 취득 ${formatManwonShort(c.total)}`) },
+      { label: "② 단순증여 총 세부담", value: t.krw("total.simple", (x) => x.total), tag: tag("total.simple", "simple"), tone: best && best.id === "simple" ? "optimal" : undefined,
+        sub: t.note(["gift.simple", "acq.simple"], (b, c) => `증여 ${formatManwonShort(b.finalTax)} + 취득 ${formatManwonShort(c.total)}`) },
+      { label: "③ 일반양도(매매) 총 세부담", value: t.krw("total.sale", (x) => x.total), tag: best && best.id === "sale" ? "최저 · 자금출처 필수" : tag("total.sale", "sale"), tone: best && best.id === "sale" ? "highlight" : undefined,
+        sub: t.note(["xfer.sale", "acq.sale"], (a, c) => `양도 ${formatManwonShort(a.totalTax)} + 취득 ${formatManwonShort(c.total)}`) },
+    ],
+    tables: [
+      {
+        title: "거래유형별 3세목 총 세부담 비교",
+        headers: [{ label: "세목 구분" }, { label: "① 부담부증여", num: true }, { label: "② 단순증여", num: true }, { label: "③ 일반양도", num: true }],
+        rows: [
+          row([
+            { text: "증여자 양도소득세 (지방세 포함)", note: xferRowNote() },
+            t.krw("xfer.burdened", (x) => x.totalTax), "해당 없음", t.krw("xfer.sale", (x) => x.totalTax),
+          ]),
+          row([
+            { text: "수증자 증여세 (신고공제 3% 후)", note: giftRowNote() },
+            t.krw("gift.burdened", (x) => x.finalTax), t.krw("gift.simple", (x) => x.finalTax), "해당 없음",
+          ]),
+          row([
+            { text: "수증자 취득세 (교육·농특세 포함)", note: acqRowNote() },
+            t.krw("acq.burdened", (x) => x.total), t.krw("acq.simple", (x) => x.total), t.krw("acq.sale", (x) => x.total),
+          ]),
+          row(["총 세부담 합계", t.krw("total.burdened", (x) => x.total), t.krw("total.simple", (x) => x.total), t.krw("total.sale", (x) => x.total)], "row-total"),
+          row(["시가 대비 실효세부담률", t.txt("total.burdened", (x) => formatPct(x.effRate, 1)), t.txt("total.simple", (x) => formatPct(x.effRate, 1)), t.txt("total.sale", (x) => formatPct(x.effRate, 1))], "row-sub"),
+          row(["수증자 현금 소요 (증여세+취득세)", t.krw("total.burdened", (x) => x.doneeCash), t.krw("total.simple", (x) => x.doneeCash), t.krw("total.sale", (x) => x.doneeCash)], "row-sub"),
+        ],
+      },
+    ],
+    blocked: t.blocked(["total.burdened", "total.simple", "total.sale", "xfer.burdened", "gift.burdened", "acq.burdened", "gift.simple", "acq.simple", "xfer.sale", "acq.sale", "carryover"]),
+    alerts: [],
+    lines: [
+      `최저 세부담 판정: ${t.txt("best", (x) => x.label)}`,
+      `1) 부담부증여 총 세부담: ${t.krw("total.burdened", (x) => x.total)}`,
+      `   - 증여자 양도세: ${t.krw("xfer.burdened", (x) => x.totalTax)} / 수증자 증여세: ${t.krw("gift.burdened", (x) => x.finalTax)} / 수증자 취득세: ${t.krw("acq.burdened", (x) => x.total)}`,
+      `2) 단순증여 총 세부담: ${t.krw("total.simple", (x) => x.total)}`,
+      `3) 일반양도 총 세부담: ${t.krw("total.sale", (x) => x.total)}`,
+      `단순증여 대비 부담부증여 절세액: ${t.txt("cmp.saving", formatSignedKrw)}`,
+      `증여 후 10년 내 양도 시 이월과세 비교: ${STATUS_TEXT[items.carryover.status]}`,
+    ],
+  };
+
+  const al = view.alerts;
+  if (t.ok("xfer.sale") || t.ok("xfer.burdened")) {
+    const xb = t.ok("xfer.burdened") ? t.val("xfer.burdened") : null;
+    const xs = t.ok("xfer.sale") ? t.val("xfer.sale") : null;
+    if (xb && xs && xb.shortTermApplied !== xs.shortTermApplied) {
+      al.push({
+        level: "danger",
+        tag: "경보",
+        title: "안별 양도세 적용 세율이 다릅니다 — 부담부증여 vs 일반양도 (소득세법 §104①·⑦)",
+        body: `보유 2년 미만은 단기세율과 기본세율(다주택 중과 포함) 중 큰 세액을 적용합니다. 과세표준 크기 차이로 부담부증여 채무분은 ${xferDesc(xb)}, 일반양도는 ${xferDesc(xs)}이(가) 선택되었습니다.`,
+      });
+    } else {
+      const x = xs || xb;
+      if (x.shortTermApplied) {
+        al.push({ level: "danger", tag: "경보", title: `보유 2년 미만 단기세율 ${formatPct(x.shortTermRate, 0)} 적용 (소득세법 §104①)`, body: "보유기간이 2년 미만이면 단기세율로 계산한 세액과 기본세율(다주택 중과 포함)로 계산한 세액 중 큰 금액을 냅니다. 보유기간은 만 연수(개월 버림)로 입력해야 합니다." });
+      } else if (x.heavyApplied) {
+        al.push({ level: "danger", tag: "경보", title: "조정대상지역 다주택 양도세 중과 적용", body: `기본세율에 ${formatPct(x.heavyAddRate, 0)}p 가산 및 장기보유특별공제 0%가 적용됩니다(소득세법 §104⑦ · 시행령 §167의3).` });
+      } else {
+        al.push({ level: "ok", tag: "적용", title: x.oneHomeExempt ? "1세대 1주택 비과세 · 12억 초과 안분 적용" : "일반 누진세율(6~45%) 적용", body: x.oneHomeExempt ? `전체 시가 대비 12억 초과 비율(${formatPct(x.highPriceTaxRatio, 1)})만 과세되며, 장기보유특별공제 ${formatPct(x.ltRate, 0)}가 반영되었습니다. 1세대 요건과 거주요건은 따로 확인해야 합니다.` : `장기보유특별공제 ${formatPct(x.ltRate, 0)} 및 일반 누진세율(6~45%)이 적용되었습니다.` });
+      }
+    }
   }
-
-  const transferBurdened = calcTransfer(false);
-  const transferDirectSale = calcTransfer(true);
-
-  // 시트 3: 증여세 (부담부 순증여 vs 단순증여 전액)
-  const baseGiftDeduction = GIFT_DEDUCTIONS[relationship];
-  const marriageBirthDed =
-    marriageBirthDeduction &&
-    (relationship === "성년직계비속" || relationship === "미성년직계비속")
-      ? RATES_2026.marriageBirthDeduction
-      : 0;
-
-  function calcGift(isBurdened) {
-    const deductedDebt = isBurdened ? debt : 0;
-    const netGiftValue = Math.max(0, marketPrice - deductedDebt);
-    const taxableValue = netGiftValue + priorGiftAmount;
-    const totalDeduction = Math.min(taxableValue, baseGiftDeduction + marriageBirthDed);
-    const taxBase = Math.max(0, taxableValue - totalDeduction);
-    const calc = calcGiftInheritanceTax(taxBase);
-    const priorCredit =
-      taxableValue > 0
-        ? Math.min(priorGiftTax, excelRound(calc.tax * (priorGiftAmount / taxableValue), 0))
-        : 0;
-    const reportCredit = excelRound(
-      Math.max(0, calc.tax - priorCredit) * RATES_2026.reportCreditRate,
-      0
-    );
-    const finalTax = Math.max(0, calc.tax - priorCredit - reportCredit);
-
-    return {
-      deductedDebt,
-      netGiftValue,
-      taxableValue,
-      baseGiftDeduction,
-      marriageBirthDed,
-      totalDeduction,
-      taxBase,
-      marginalRate: calc.rate,
-      calculatedTax: calc.tax,
-      priorCredit,
-      reportCredit,
-      finalTax,
-    };
+  if (t.ok("acq.freeRates")) {
+    const fr = t.val("acq.freeRates");
+    if (fr.freeBaseRate >= 0.12) {
+      al.push({ level: "danger", tag: "경보", title: `조정대상지역 무상취득세 12% 중과 (실효 ${formatPct(fr.freeEffectiveRate, 1)})`, body: "조정대상지역 시가표준액 3억 원 이상 주택을 다주택 세대(또는 1세대 1주택자라도 가족 외)가 증여하면 순증여분·단순증여 전액에 12% 중과가 적용됩니다(지방세법 §13조의2②)." });
+    }
   }
-
-  const giftBurdened = calcGift(true);
-  const giftSimple = calcGift(false);
-
-  // 시트 4: 취득세 (유상 + 무상 이원 세율)
-  let paidBaseRate;
-  if (assetType !== "주택") {
-    paidBaseRate = 0.04;
-  } else if (
-    (regulatedArea && doneeAfterHomes >= 3) ||
-    (!regulatedArea && doneeAfterHomes >= 4)
-  ) {
-    paidBaseRate = 0.12;
-  } else if (
-    (regulatedArea && doneeAfterHomes === 2) ||
-    (!regulatedArea && doneeAfterHomes === 3)
-  ) {
-    paidBaseRate = 0.08;
-  } else if (marketPrice <= 600_000_000) {
-    paidBaseRate = 0.01;
-  } else if (marketPrice > 900_000_000) {
-    paidBaseRate = 0.03;
-  } else {
-    paidBaseRate = excelRound((marketPrice * 2 / 300_000_000 - 3) / 100, 4);
+  if (t.ok("acq.paidRates")) {
+    const pr = t.val("acq.paidRates");
+    const burdenedUsesPaid = t.ok("acq.burdened") && t.val("acq.burdened").debtIsPaid;
+    const saleUsesPaid = t.ok("acq.sale");
+    if (pr.paidBaseRate >= 0.08 && (burdenedUsesPaid || saleUsesPaid)) {
+      const targetText =
+        burdenedUsesPaid && saleUsesPaid
+          ? "채무 인수분과 일반매매(③안)"
+          : saleUsesPaid
+          ? "일반매매(③안)"
+          : "채무 인수분";
+      al.push({ level: "danger", tag: "경보", title: `수증자 유상취득세 다주택 중과 (본세 ${formatPct(pr.paidBaseRate, 0)}, 실효 ${formatPct(pr.paidEffectiveRate, 1)})`, body: `수증자 1세대 취득 후 ${pr.doneeAfterHomes}주택 기준으로 ${targetText}에 유상 중과세율이 적용됩니다.` });
+    }
+    if (pr.tempTwoHome && (burdenedUsesPaid || saleUsesPaid)) {
+      al.push({ level: "warn", tag: "처분기한", title: `일시적 2주택 유상취득세 일반세율 적용 (실효 ${formatPct(pr.paidEffectiveRate, 2)}, 지방세법 시행령 §28조의5)`, body: "종전 주택을 취득일부터 3년(종전·신규 모두 조정대상지역이면 2년) 이내에 처분하지 않으면 8% 중과세율과의 차액 및 가산세가 추징됩니다." });
+    }
+    if (house && v.regulatedArea === true && v.assessedValue <= 100_000_000 && v.acqPaidHeavyExempt === "해당없음") {
+      al.push({ level: "info", tag: "확인", title: "시가표준액 1억 원 이하 주택의 유상 중과 제외 여부 확인 (지방세법 시행령 §28조의2 1호)", body: "정비구역·사업시행구역 외의 수도권 시가표준액 1억 원(비수도권 2억 원) 이하 주택은 유상취득 중과에서 제외될 수 있습니다. 해당하면 중과 제외 특례를 '그 밖의 중과 제외'로 선택해 상담받으세요." });
+    }
   }
-
-  let paidEduRate;
-  if (assetType !== "주택") {
-    paidEduRate = 0.004;
-  } else if (paidBaseRate > 0.03) {
-    paidEduRate = 0.004;
-  } else {
-    paidEduRate = excelRound(paidBaseRate * 0.1, 5);
+  if (t.ok("g.acq") && house && v.relationship === "배우자" && v.doneePriorHomes !== v.donorHomes - 1) {
+    al.push({ level: "warn", tag: "세대확인", title: "배우자 간 거래: 1세대 주택 수 일치 여부 확인 (지방세법 시행령 §28조의3①)", body: `배우자는 주민등록 분리 여부와 무관하게 같은 1세대입니다. 오피스텔·저가주택 등 세목별 주택 수 산입 차이가 없다면 수증자 1세대 기존 주택 수는 증여자 1세대 주택 수에서 이 주택을 뺀 ${Math.max(0, v.donorHomes - 1)}주택과 같아야 합니다.` });
   }
-
-  let paidAgriRate;
-  if (assetType !== "주택") {
-    paidAgriRate = 0.002;
-  } else if (!over85Sqm) {
-    paidAgriRate = 0;
-  } else if (paidBaseRate >= 0.12) {
-    paidAgriRate = 0.01;
-  } else if (paidBaseRate >= 0.08) {
-    paidAgriRate = 0.006;
-  } else {
-    paidAgriRate = 0.002;
+  if (t.ok("acq.burdened") && !t.val("acq.burdened").debtIsPaid) {
+    al.push({ level: "warn", tag: "주의", title: "채무분도 증여 취득세율로 계산했습니다", body: "배우자·직계존비속 사이의 부담부증여는 수증자가 자기 소득·재산으로 대가를 지급한 사실을 증명하지 못하면 채무분도 증여로 취득한 것으로 봅니다(지방세법 §7⑪⑫)." });
   }
-  const paidEffectiveRate = paidBaseRate + paidEduRate + paidAgriRate;
-
-  const isImmediateFamily =
-    relationship === "배우자" ||
-    relationship === "성년직계비속" ||
-    relationship === "미성년직계비속" ||
-    relationship === "직계존속";
-
-  const isRegulatedGiftHeavy =
-    assetType === "주택" &&
-    regulatedArea &&
-    assessedValue >= 300_000_000 &&
-    !(donorHomes === 1 && isImmediateFamily);
-
-  const freeBaseRate = isRegulatedGiftHeavy ? 0.12 : 0.035;
-  const freeEduRate = freeBaseRate >= 0.12 ? 0.004 : 0.003;
-  let freeAgriRate;
-  if (assetType !== "주택") {
-    freeAgriRate = 0.002;
-  } else if (!over85Sqm) {
-    freeAgriRate = 0;
-  } else if (freeBaseRate >= 0.12) {
-    freeAgriRate = 0.01;
-  } else {
-    freeAgriRate = 0.002;
+  if (t.ok("g.base") && house && v.debt > 0) {
+    al.push({ level: "warn", tag: "주의", title: "생애최초 주택 취득세 감면 원천 배제 (지특법 §36조의3①)", body: "부담부증여는 명문상 생애최초 취득세 감면(최대 200만 원)이 배제됩니다. 일반 유상매매(③안)에서만 12억 이하 요건 충족 시 감면 검토가 가능합니다." });
   }
-  const freeEffectiveRate = freeBaseRate + freeEduRate + freeAgriRate;
-
-  const acqBurdenedPaidBase = excelRound(debt * paidBaseRate, 0);
-  const acqBurdenedPaidEdu = excelRound(debt * paidEduRate, 0);
-  const acqBurdenedPaidAgri = excelRound(debt * paidAgriRate, 0);
-  const acqBurdenedFreeBase = excelRound(netGift * freeBaseRate, 0);
-  const acqBurdenedFreeEdu = excelRound(netGift * freeEduRate, 0);
-  const acqBurdenedFreeAgri = excelRound(netGift * freeAgriRate, 0);
-  const acqBurdenedTotal =
-    acqBurdenedPaidBase +
-    acqBurdenedPaidEdu +
-    acqBurdenedPaidAgri +
-    acqBurdenedFreeBase +
-    acqBurdenedFreeEdu +
-    acqBurdenedFreeAgri;
-
-  const acqSimpleFreeBase = excelRound(marketPrice * freeBaseRate, 0);
-  const acqSimpleFreeEdu = excelRound(marketPrice * freeEduRate, 0);
-  const acqSimpleFreeAgri = excelRound(marketPrice * freeAgriRate, 0);
-  const acqSimpleTotal = acqSimpleFreeBase + acqSimpleFreeEdu + acqSimpleFreeAgri;
-
-  const acqSalePaidBase = excelRound(marketPrice * paidBaseRate, 0);
-  const acqSalePaidEdu = excelRound(marketPrice * paidEduRate, 0);
-  const acqSalePaidAgri = excelRound(marketPrice * paidAgriRate, 0);
-  const acqSaleTotal = acqSalePaidBase + acqSalePaidEdu + acqSalePaidAgri;
-
-  // 3안 합계
-  const burdenedTotal = transferBurdened.totalTax + giftBurdened.finalTax + acqBurdenedTotal;
-  const simpleTotal = giftSimple.finalTax + acqSimpleTotal;
-  const directSaleTotal = transferDirectSale.totalTax + acqSaleTotal;
-
-  const savingsVsSimple = simpleTotal - burdenedTotal;
-  const burdenedEffRate = marketPrice > 0 ? burdenedTotal / marketPrice : 0;
-  const simpleEffRate = marketPrice > 0 ? simpleTotal / marketPrice : 0;
-  const directSaleEffRate = marketPrice > 0 ? directSaleTotal / marketPrice : 0;
-
-  let optimalId = "burdened";
-  let optimalLabel = "부담부증여 최적";
-  if (burdenedTotal <= simpleTotal && burdenedTotal <= directSaleTotal) {
-    optimalId = "burdened";
-    optimalLabel = "부담부증여 최저";
-  } else if (simpleTotal <= directSaleTotal) {
-    optimalId = "simple";
-    optimalLabel = "단순증여 최저";
-  } else {
-    optimalId = "sale";
-    optimalLabel = "일반양도 최저 (자금출처 필수)";
-  }
-
-  // 시트 5: 10년 이내 양도 시 이월과세 비교
-  const coGiftSale = excelRound(futureSalePrice * (1 - debtRatio), 0);
-  const coGiftAcqA = excelRound(acqPrice * (1 - debtRatio), 0);
-  const coGiftExpA = excelRound(expenses * (1 - debtRatio), 0) + giftBurdened.finalTax;
-  const coGiftGainA = Math.max(0, coGiftSale - coGiftAcqA - coGiftExpA);
-  const coGiftLtRateA =
-    holdingYears + doneeHoldingYears < 3
-      ? 0
-      : Math.min(0.3, (holdingYears + doneeHoldingYears) * 0.02);
-  const coGiftIncA = Math.max(0, coGiftGainA - excelRound(coGiftGainA * coGiftLtRateA, 0));
-
-  const coGiftAcqB = netGift;
-  const coGiftGainB = Math.max(0, coGiftSale - coGiftAcqB);
-  const coGiftLtRateB =
-    doneeHoldingYears < 3 ? 0 : Math.min(0.3, doneeHoldingYears * 0.02);
-  const coGiftIncB = Math.max(0, coGiftGainB - excelRound(coGiftGainB * coGiftLtRateB, 0));
-
-  const coPaidSale = futureSalePrice - coGiftSale;
-  const coPaidGain = Math.max(0, coPaidSale - debt);
-  const coPaidLtRate = coGiftLtRateB;
-  const coPaidInc = Math.max(0, coPaidGain - excelRound(coPaidGain * coPaidLtRate, 0));
-
-  const coSumIncA = coGiftIncA + coPaidInc;
-  const coSumIncB = coGiftIncB + coPaidInc;
-  const coBaseA = Math.max(0, coSumIncA - RATES_2026.transferBasicDeduction);
-  const coBaseB = Math.max(0, coSumIncB - RATES_2026.transferBasicDeduction);
-  const coNatA = calcIncomeTax(coBaseA).tax;
-  const coNatB = calcIncomeTax(coBaseB).tax;
-  const coLocalA = excelRound(coNatA * RATES_2026.localIncomeTaxRate, 0);
-  const coLocalB = excelRound(coNatB * RATES_2026.localIncomeTaxRate, 0);
-  const coTotalA = coNatA + coLocalA;
-  const coTotalB = coNatB + coLocalB;
-  const coFinalTax =
-    donorDeceasedAtSale || relationship === "기타친족"
-      ? coTotalB
-      : Math.max(coTotalA, coTotalB);
-  const coExtraBurden = coFinalTax - coTotalB;
-
-  // 세무함정 자동 경보
-  const alerts = [];
-  if (heavyApplied) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: "조정대상지역 다주택 양도세 중과 발동 (2026.5.9 한시배제 만료)",
-      body: `기본세율에 ${formatPct(heavyAddRate, 0)}p 가산 및 장기보유특별공제 0%가 적용됩니다(소득세법 §104⑦ · 시행령 §167의3).`,
-    });
-  } else {
-    alerts.push({
-      level: "ok",
-      tag: "적용",
-      title: oneHomeExempt
-        ? "1세대 1주택 비과세 · 12억 초과 안분 적용"
-        : "일반 누진세율(6~45%) 적용",
-      body: oneHomeExempt
-        ? `전체 시가 대비 12억 초과 비율(${formatPct(highPriceTaxRatio, 1)})만 과세되며, 장기보유특별공제 ${formatPct(ltRate, 0)}가 반영되었습니다.`
-        : `장기보유특별공제 ${formatPct(ltRate, 0)} 및 일반 누진세율(6~45%)이 적용되었습니다.`,
-    });
-  }
-
-  if (freeBaseRate >= 0.12) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: `조정대상지역 무상취득세 12% 중과 함정 (실효 ${formatPct(freeEffectiveRate, 1)})`,
-      body: "조정대상지역 시가표준액 3억 원 이상 주택을 다주택자(또는 1주택자라도 가족 외)가 증여하면 순증여분·단순증여 전액에 12% 중과가 적용됩니다(지방세법 §13조의2②).",
-    });
-  }
-
-  if (paidBaseRate >= 0.08) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: `수증자 유상취득세 다주택 중과 (본세 ${formatPct(paidBaseRate, 0)}, 실효 ${formatPct(paidEffectiveRate, 1)})`,
-      body: `수증자 취득 후 주택 수 ${doneeAfterHomes}주택 기준으로 채무 인수분·일반매매에 유상 중과세율이 적용됩니다.`,
-    });
-  }
-
-  if (assetType === "주택" && debt > 0) {
-    alerts.push({
-      level: "warn",
-      tag: "주의",
-      title: "생애최초 주택 취득세 감면 원천 배제 (지특법 §36조의3①)",
-      body: "부담부증여는 명문상 생애최초 취득세 감면(최대 200만 원)이 배제됩니다. 일반 유상매매(③안)에서만 12억 이하 요건 충족 시 감면 검토가 가능합니다.",
-    });
-  }
-
-  if (assetType === "주택" && holdingYears < 2) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: "보유기간 2년 미만 단기양도 중과 별도 검토 필수 (소득세법 §104①)",
-      body: "주택 보유기간 1년 미만 70% · 1~2년 미만 60% 단일세율 적용 여부를 신고 전 반드시 별도 산정해야 합니다.",
-    });
-  }
-
-  if (debt > 0 && isImmediateFamily) {
-    alerts.push({
-      level: "warn",
-      tag: "사후관리",
-      title: "배우자·직계존비속 부담부증여 채무 비인수 추정 (상증세법 §47③)",
-      body: "배우자·직계존비속 간 부담부증여는 수증자가 채무를 인수하지 않은 것으로 추정되므로, 금융기관 부채증명·확정일자 임대차계약서·명의변경 약정 등 객관적 자료로 인수 사실을 입증해야 합니다. 인수한 채무의 이자·원금·보증금을 수증자가 자기 자금으로 갚는지도 이후 확인 대상이 될 수 있습니다.",
-    });
-  }
-
-  if (coExtraBurden > 0) {
-    alerts.push({
-      level: "warn",
-      tag: "이월과세",
-      title: `10년 내 ${formatManwonShort(futureSalePrice)} 매도 시 이월과세 추가 부담 ${formatKrw(coExtraBurden)}`,
-      body: `이월과세 적용 시 양도세 ${formatKrw(coFinalTax)} vs 미적용(10년 후·사망배제) ${formatKrw(coTotalB)}. 2026.1.1 개정으로 양도 당시 증여자 사망 시 이월과세가 배제됩니다(소득세법 §97조의2).`,
-    });
-  }
-
-  if (residenceYears > holdingYears) {
-    alerts.push({
-      level: "info",
-      tag: "입력확인",
-      title: "거주기간이 보유기간보다 크게 입력되었습니다",
-      body: "거주기간은 일반적으로 보유기간 이하입니다. 장기보유특별공제 거주 공제율 산정 시 실제 주민등록·거주 기간을 재확인하세요.",
-    });
+  if (t.ok("g.base") && v.debt > 0 && immediate) {
+    al.push({ level: "warn", tag: "사후관리", title: "배우자·직계존비속 부담부증여 채무 비인수 추정 (상증세법 §47③)", body: "배우자·직계존비속 간 부담부증여는 수증자가 채무를 인수하지 않은 것으로 추정되므로, 금융기관 부채증명·확정일자 임대차계약서·명의변경 약정 등 객관적 자료로 인수 사실을 입증해야 합니다. 인수한 채무의 이자·원금·보증금을 수증자가 자기 자금으로 갚는지도 이후 확인 대상이 될 수 있습니다." });
   }
 
   const statutes = [
-    "소득세법 제88조·제89조·제95조·제97조의2(2026.1.1 증여자 사망 시 이월과세 배제)·제103조·제104조제7항",
-    "소득세법 시행령 제160조제1항 후단(1세대 1주택 12억 초과 안분)·제167조의3(2026.5.9 다주택 중과 배제 만료)",
-    "상속세 및 증여세법 제26조·제47조(채무 공제·사후관리)·제53조·제53조의2(혼인·출산 1억 추가공제)·제56조·제69조제2항(신고공제 3%)",
-    "지방세법 제11조·제13조의2·제151조 · 지방세특례제한법 제36조의3(생애최초 부담부증여 제외) · 농어촌특별세법 제4조·제5조",
+    "소득세법 제88조·제89조제1항제3호(1세대 1주택)·제95조·제103조·제104조제1항제2호·제3호(단기 보유 세율)·제7항(다주택 중과)",
+    "소득세법 시행령 제154조제1항(취득 당시 조정대상지역 2년 거주)·제160조제1항(1세대 1주택 12억 초과 안분)·제167조의3",
+    "상속세 및 증여세법 제26조·제47조(채무 공제·10년 동일인 합산)·제53조(10년 친족 그룹별 공제 한도)·제53조의2(혼인·출산 1억 추가공제)·제55조제2항(과세최저한 50만 원)·제56조·제69조제2항(신고공제 3%)",
+    "지방세법 제7조제11항·제12항(가족 간 부담부증여 채무분)·제11조·제13조의2·제151조 · 시행령 제28조의2·제28조의3(세대 기준)·제28조의5(일시적 2주택) · 지방세특례제한법 제36조의3 · 농어촌특별세법 제4조·제5조",
   ];
-
   const cautions = [
     "시가 우선 원칙: 평가기준일 전 6개월~후 3개월 내 매매사례가액·감정평가액이 기준시가보다 우선 적용됩니다.",
     "일반양도(③안)는 세액이 낮더라도 가족 간 저가양도 부당행위계산부인(5%·3억 기준)과 수증자 매수대금 전액 자금출처 입증이 필수입니다.",
-    "본 계산은 2026-12-18 현행 법령 기준 사전 시뮬레이션이며, 신고 확정용이 아니므로 등기·신고 전 회계사 개별 검토가 필요합니다.",
+    "10년 내 동일 증여자 기증여 합산, 증여 후 10년 내 양도 시 이월과세, 조부모→손자녀 세대생략 증여 할증(상증세법 §57)은 이 도구가 계산하지 않습니다.",
+    `본 계산은 ${BASIS_LABEL} 사전 시뮬레이션이며, 신고 확정용이 아니므로 등기·신고 전 회계사 개별 검토가 필요합니다.`,
   ];
-
-  return {
-    valid: true,
-    tabId: "burdened-gift",
-    tabTitle: TAB_MAP["burdened-gift"].title,
-    asOfDate: AS_OF_DATE,
-    input: {
-      assetType,
-      marketPrice,
-      assessedValue,
-      acqPrice,
-      expenses,
-      debt,
-      holdingYears,
-      residenceYears,
-      over85Sqm,
-      regulatedArea,
-      donorHomes,
-      doneePriorHomes,
-      relationship,
-      priorGiftAmount,
-      priorGiftTax,
-      marriageBirthDeduction,
-      heavyTaxExempt,
-      futureSalePrice,
-      donorDeceasedAtSale,
-      doneeHoldingYears,
-    },
-    derived: {
-      netGift,
-      debtRatio,
-      doneeAfterHomes,
-      oneHomeExempt,
-      highPriceTaxRatio,
-      heavyApplied,
-      heavyAddRate,
-      ltRate,
-      isRegulatedGiftHeavy,
-    },
-    transfer: {
-      burdened: transferBurdened,
-      directSale: transferDirectSale,
-    },
-    gift: {
-      burdened: giftBurdened,
-      simple: giftSimple,
-    },
-    acquisition: {
-      rates: {
-        paidBaseRate,
-        paidEduRate,
-        paidAgriRate,
-        paidEffectiveRate,
-        freeBaseRate,
-        freeEduRate,
-        freeAgriRate,
-        freeEffectiveRate,
-      },
-      burdened: {
-        paidBase: acqBurdenedPaidBase,
-        paidEdu: acqBurdenedPaidEdu,
-        paidAgri: acqBurdenedPaidAgri,
-        freeBase: acqBurdenedFreeBase,
-        freeEdu: acqBurdenedFreeEdu,
-        freeAgri: acqBurdenedFreeAgri,
-        total: acqBurdenedTotal,
-      },
-      simple: {
-        freeBase: acqSimpleFreeBase,
-        freeEdu: acqSimpleFreeEdu,
-        freeAgri: acqSimpleFreeAgri,
-        total: acqSimpleTotal,
-      },
-      directSale: {
-        paidBase: acqSalePaidBase,
-        paidEdu: acqSalePaidEdu,
-        paidAgri: acqSalePaidAgri,
-        total: acqSaleTotal,
-      },
-    },
-    summary: {
-      burdenedTotal,
-      simpleTotal,
-      directSaleTotal,
-      savingsVsSimple,
-      burdenedEffRate,
-      simpleEffRate,
-      directSaleEffRate,
-      doneeCashBurdened: giftBurdened.finalTax + acqBurdenedTotal,
-      doneeCashSimple: giftSimple.finalTax + acqSimpleTotal,
-      doneeCashSale: acqSaleTotal,
-      optimalId,
-      optimalLabel,
-    },
-    carryover: {
-      futureSalePrice,
-      caseATax: coTotalA,
-      caseBTax: coTotalB,
-      finalTax: coFinalTax,
-      extraBurden: coExtraBurden,
-      donorDeceasedAtSale,
-      giftSalePart: coGiftSale,
-      paidSalePart: coPaidSale,
-    },
-    alerts,
-    statutes,
-    cautions,
-    relatedColumns: TAB_MAP["burdened-gift"].relatedColumns,
-    contactUrl: buildContactUrl("burdened-gift"),
-  };
+  return finish("burdened-gift", v, run, view, ["total.burdened", "total.simple", "total.sale"], statutes, cautions);
 }
 
 /* ==========================================================================
  * 시뮬레이터 02: 개인사업자 법인전환 손익분기
  * ========================================================================== */
 
-export function evaluateCorpConversion(raw = {}) {
-  const errors = [];
-  const businessType = raw.businessType === "부동산임대업" ? "부동산임대업" : "일반";
-  const propertyType =
-    raw.propertyType === "없음" || raw.propertyType === "주택" ? raw.propertyType : "상가·토지";
+function evaluateCorpConversion(v, missing) {
+  const run = createRun("corp-conversion", missing);
+  const { gate, calc, req, items } = run;
+  const R = RATES_2026;
+  const ltcRatio = R.longTermCareIncomeRate / R.healthRateTotal;
 
-  const fProfit = parseNumberField(raw.operatingProfit, { label: "연간 영업이익", defaultValue: 0 });
-  const fSal = parseNumberField(raw.ceoSalary, { label: "대표자 연 급여", defaultValue: 0 });
-  const fDiv = parseNumberField(raw.ceoDividend, { label: "대표자 연 배당금", defaultValue: 0 });
-  const fShare = parseNumberField(raw.controllingShareRatio, {
-    label: "지배주주 등 지분율",
-    defaultValue: 1,
-    min: 0,
-    max: 1,
+  gate("g.timing", "거래 시점", [], () => timingCheck(run, v));
+  gate("g.ind", "개인사업자 유지 계산 조건", ["g.timing"], () => {
+    const m = req(["operatingProfit", "ceoHealthType", "maxEmployeeMonthlyWage", "personalDeduction", "regionalPropertyBase"]);
+    if (m) return m;
+    if (v.ceoHealthType === "기타") {
+      return outOfScope("다른 직장 겸업·피부양자 등 특수 건강보험 자격은 보수월액 합산과 자격 변동을 별도로 계산해야 해 개인사업자 유지 부담을 계산하지 않습니다.");
+    }
+    if (v.ceoHealthType === "직장가입자") {
+      if (v.maxEmployeeMonthlyWage <= 0) {
+        return needInput("직장가입 개인사업장은 고용 중인 상근 근로자의 최고 보수월액이 0보다 커야 합니다(국민건강보험법 시행령 §38③1호).");
+      }
+      if (v.operatingProfit <= 0) {
+        return outOfScope("대표 확인소득이 0 이하인 직장가입 개인사업주는 사업장 근로자 평균 보수월액을 적용하므로(건보령 §38③2호나목) 별도 확인이 필요합니다.");
+      }
+    }
+    return null;
   });
-  const fPassive = parseNumberField(raw.passiveIncomeRatio, {
-    label: "임대·이자·배당 매출 비중",
-    defaultValue: 0,
-    min: 0,
-    max: 1,
+  gate("g.corp", "법인전환 계산 조건", ["g.timing"], () => {
+    const m = req(["businessType", "operatingProfit", "nonFamilyEmployees", "personalDeduction", "ceoSalary", "ceoDividend", "controllingShareRatio", "passiveIncomeRatio", "carCount", "carAcqPrice", "carAnnualExpense", "carBizInsurance", "carLogKept", "carBizUseRatio", "carIncludesDepr", "greenPlateAttached"]);
+    if (m) return m;
+    if (v.carCount === "2대 이상") return outOfScope("업무용승용차가 2대 이상이면 차량별 손금불산입 한도를 따로 계산해야 해 법인 쪽 세부담과 비교를 계산하지 않습니다.");
+    if (v.carCount === "1대" && v.carBizInsurance === "일부기간") {
+      return outOfScope("업무전용자동차보험에 일부 기간만 가입한 경우 가입일수 비율(실제 가입일수 ÷ 의무가입일수, 법인령 §50조의2⑨)로 안분해야 해 법인 쪽 세부담과 손익분기를 계산하지 않습니다.");
+    }
+    // 법인세법 시행령 §50조의2②·③: 감가상각비(5년 정액) 포함 비용이 연간 감가상각비보다 작으면 모순
+    if (v.carCount === "1대" && v.carIncludesDepr === true) {
+      const annualDepr = excelRound(v.carAcqPrice / 5, 0);
+      if (v.carAnnualExpense < annualDepr) {
+        return needInput(`감가상각비 한도 점검을 '예'로 선택했으나, 입력한 연간 차량 유지비(감가 포함 ${formatKrw(v.carAnnualExpense)})가 취득가 5년 정액 감가상각비(${formatKrw(annualDepr)})보다 작습니다. 감가상각비를 포함한 연간 금액을 입력하거나, 감가상각이 끝난 차량·유지비만 점검하는 경우 감가 점검을 '아니오'로 바꿔 주세요.`);
+      }
+    }
+    return null;
   });
-  const fEmp = parseNumberField(raw.nonFamilyEmployees, {
-    label: "비친족 상시근로자 수",
-    defaultValue: 0,
-    max: 100_000,
-    integer: true,
+  gate("g.init", "초기 전환비용 계산 조건", ["g.timing"], () => {
+    const m = req(["businessType", "propertyType", "propertyMarketValue", "overcrowdedZone", "metroExemptBusiness", "acqReliefQualified", "capital", "setupCosts"]);
+    if (m) return m;
+    if (v.propertyType === "주택") return outOfScope("주택은 양도세 이월과세가 되지 않고(조특법 §32① 단서) 법인 주택 취득세 중과가 함께 걸려 초기비용을 계산하지 않습니다.");
+    if (v.propertyType === "여러건") return outOfScope("부동산이 여러 건이거나 유형이 섞여 있으면 건별 취득세를 따로 계산해야 합니다.");
+    if (v.propertyType === "상가·토지" && v.overcrowdedZone === true) {
+      return outOfScope("과밀억제권역으로 부동산을 옮기는 경우 취득세 중과(지방세법 §13②)와 감면 제외 여부를 업종·설립 경과·부동산 용도로 따로 판정해야 해 초기비용·손익분기를 계산하지 않습니다.");
+    }
+    if (v.propertyType === "상가·토지" && v.propertyMarketValue <= 0) return needInput("이전 부동산 시가는 0보다 커야 합니다.");
+    if (v.propertyType === "상가·토지" && v.overcrowdedZone === false && v.businessType === "일반" && v.acqReliefQualified === "불확실") {
+      return outOfScope("법인전환 취득세 50% 감면(지특법 §57조의2④ · 조특법 §32) 요건 충족 여부에 따라 취득세가 2.7%와 4.6%로 크게 달라지므로 요건 확인 후 계산해야 합니다.");
+    }
+    return null;
   });
-  const fPropVal = parseNumberField(raw.propertyMarketValue, { label: "이전 부동산 시가", defaultValue: 0 });
-  const fPropAcq = parseNumberField(raw.propertyAcqValue, { label: "이전 부동산 취득가액", defaultValue: 0 });
-  const fCap = parseNumberField(raw.capital, { label: "신설 법인 자본금", defaultValue: 0 });
-  const fSetup = parseNumberField(raw.setupCosts, { label: "설립·감정·법무 부대비용", defaultValue: 0 });
-  const fCarAcq = parseNumberField(raw.carAcqPrice, { label: "업무용승용차 취득가액", defaultValue: 0 });
-  const fCarExp = parseNumberField(raw.carAnnualExpense, { label: "업무용승용차 연간 유지비", defaultValue: 0 });
-  const fPersDed = parseNumberField(raw.personalDeduction, { label: "개인 종합소득 인적공제", defaultValue: 1_500_000 });
-  const fRegProp = parseNumberField(raw.regionalPropertyBase, { label: "지역건보 재산과표", defaultValue: 0 });
 
-  for (const r of [
-    fProfit, fSal, fDiv, fShare, fPassive, fEmp,
-    fPropVal, fPropAcq, fCap, fSetup, fCarAcq, fCarExp, fPersDed, fRegProp,
-  ]) {
-    if (!r.ok) errors.push(r.error);
+  calc("ind", "개인사업자 유지 연간 총부담", ["g.ind"], () => {
+    // 국민건강보험법 §6② · 시행령 §9 1·4호 · §38③1호: 상근·월 60시간 이상 근로자를 1명 이상 고용한 개인사업장 대표는 직장가입자.
+    // 대표 확인소득 월환산액이 사업장 최고 보수월액 근로자보다 낮으면 최고 보수월액 근로자의 보수월액을 하한으로 적용한다.
+    const workplace = v.ceoHealthType === "직장가입자";
+    const monthlyCap = workplace ? R.healthMonthlyCap * 2 : R.healthMonthlyCap;
+    const ceoMonthlyHealthBase = workplace ? Math.max(v.operatingProfit / 12, v.maxEmployeeMonthlyWage) : v.operatingProfit / 12;
+    const wageFloorApplied = workplace && v.maxEmployeeMonthlyWage > v.operatingProfit / 12;
+    const pension = excelRound(Math.min(v.operatingProfit / 12, R.pensionMonthlyIncomeCap) * R.pensionRateTotal, 0) * 12;
+    const healthIncome = excelRound(Math.min(ceoMonthlyHealthBase * R.healthRateTotal, monthlyCap), 0) * 12;
+    const healthProp = workplace
+      ? 0
+      : excelRound(Math.max(0, Math.min(R.healthMonthlyCap * 12 - healthIncome, excelRound(v.regionalPropertyBase * R.regionalPropertyApproxRate, 0))), 0);
+    const healthSub = healthIncome + healthProp;
+    const longTermCare = excelRound(healthSub * ltcRatio, 0);
+    const socialTotal = pension + healthSub + longTermCare;
+    const bizIncome = Math.max(0, v.operatingProfit - healthSub - longTermCare);
+    const taxBase = Math.max(0, bizIncome - (v.personalDeduction + pension));
+    const c = calcIncomeTax(taxBase);
+    const natTax = Math.max(0, c.tax - Math.min(c.tax, R.personalStdCredit));
+    const localTax = excelRound(natTax * R.localIncomeTaxRate, 0);
+    const taxTotal = natTax + localTax;
+    return { workplace, wageFloorApplied, pension, healthIncome, healthProp, longTermCare, socialTotal, taxBase, natTax, localTax, taxTotal, total: taxTotal + socialTotal };
+  });
+
+  calc("corp", "법인전환 연간 총부담 (법인+대표)", ["g.corp"], () => {
+    // 법인세법 시행령 §42②·⑤ · 조특령 §26조의4③: 월평균 상시근로자 수는 소수점 둘째 자리 미만(1/100 미만) 버림 후 5명 미만 판정
+    const avgEmployees = Math.floor(v.nonFamilyEmployees * 100 + 1e-9) / 100;
+    const isSmallRentalCorp =
+      v.controllingShareRatio > 0.5 && (v.businessType === "부동산임대업" || v.passiveIncomeRatio >= 0.5) && avgEmployees < 5;
+    const carNoLogLimit = isSmallRentalCorp ? R.carNoLogSmallRental : R.carNoLogGeneral;
+    const carDeprLimit = isSmallRentalCorp ? R.carDeprSmallRental : R.carDeprGeneral;
+    let carDisallowed = 0;
+    let carNonBizDisallowed = 0;
+    let carDeprExcess = 0;
+    let carAllDisallowed = false;
+    let carAllReason = "";
+    if (v.carCount === "1대") {
+      // 법인세법 시행령 §50조의2④ 단서 및 2호: 연두색 번호판 미부착 또는 업무전용자동차보험 전 기간 미가입 시 전액 불산입
+      if (v.carAcqPrice >= R.greenPlateThreshold && v.greenPlateAttached === false) {
+        carDisallowed = v.carAnnualExpense;
+        carNonBizDisallowed = v.carAnnualExpense;
+        carAllDisallowed = true;
+        carAllReason = "greenPlate";
+      } else if (v.carBizInsurance === "미가입") {
+        carDisallowed = v.carAnnualExpense;
+        carNonBizDisallowed = v.carAnnualExpense;
+        carAllDisallowed = true;
+        carAllReason = "insurance";
+      } else {
+        // 법인세법 시행령 §50조의2⑤·⑦·⑩·⑮:
+        // 1) 업무사용비율 결정: 운행기록부 작성 시 입력 비율, 미작성 시 MIN(1, 한도 ÷ 관련비용)
+        // 2) 비업무사용분(§27조의2②) + 업무사용분 감가상각비 한도초과액(§50조의2⑩) 합산 불산입
+        const bizUseRatio = v.carLogKept
+          ? v.carBizUseRatio
+          : v.carAnnualExpense > carNoLogLimit
+          ? carNoLogLimit / v.carAnnualExpense
+          : 1;
+        carNonBizDisallowed = v.carLogKept
+          ? v.carAnnualExpense - excelRound(v.carAnnualExpense * bizUseRatio, 0)
+          : Math.max(0, v.carAnnualExpense - carNoLogLimit);
+        const carDepr = v.carIncludesDepr ? excelRound(v.carAcqPrice / 5, 0) : 0;
+        const bizDepr = excelRound(carDepr * bizUseRatio, 0);
+        carDeprExcess = Math.max(0, bizDepr - carDeprLimit);
+        carDisallowed = Math.min(v.carAnnualExpense, carNonBizDisallowed + carDeprExcess);
+      }
+    }
+    const pensionEmployer = excelRound(Math.min(v.ceoSalary / 12, R.pensionMonthlyIncomeCap) * R.pensionRateHalf, 0) * 12;
+    const healthEmployer = excelRound(Math.min((v.ceoSalary / 12) * R.healthRateHalf, R.healthMonthlyCap), 0) * 12;
+    const ltcEmployer = excelRound(healthEmployer * ltcRatio, 0);
+    const socialEmployer = pensionEmployer + healthEmployer + ltcEmployer;
+    const socialEmployee = socialEmployer;
+    let extraSocialDiv = 0;
+    if (v.ceoDividend > R.divSeparateThreshold) {
+      const h = excelRound(Math.min(((v.ceoDividend - R.divSeparateThreshold) / 12) * R.healthRateTotal, R.healthMonthlyCap), 0) * 12;
+      extraSocialDiv = h + excelRound(h * ltcRatio, 0);
+    }
+    const corpTaxBase = Math.max(0, v.operatingProfit - v.ceoSalary - socialEmployer + carDisallowed);
+    const corpCalc = calcCorpTax(corpTaxBase, isSmallRentalCorp);
+    const corpNatTax = corpCalc.tax;
+    const corpTopRate = corpCalc.rate;
+    const corpTaxTotal = corpNatTax + excelRound(corpNatTax * R.localIncomeTaxRate, 0);
+
+    const s = v.ceoSalary;
+    let earnedDeduction;
+    if (s <= 5_000_000) earnedDeduction = excelRound(s * 0.7, 0);
+    else if (s <= 15_000_000) earnedDeduction = 3_500_000 + excelRound((s - 5_000_000) * 0.4, 0);
+    else if (s <= 45_000_000) earnedDeduction = 7_500_000 + excelRound((s - 15_000_000) * 0.15, 0);
+    else if (s <= 100_000_000) earnedDeduction = 12_000_000 + excelRound((s - 45_000_000) * 0.05, 0);
+    else earnedDeduction = 14_750_000 + excelRound((s - 100_000_000) * 0.02, 0);
+    earnedDeduction = Math.min(20_000_000, earnedDeduction);
+    const ceoSalaryBase = Math.max(0, s - earnedDeduction - (v.personalDeduction + socialEmployee));
+    const salaryCalcTax = calcIncomeTax(ceoSalaryBase).tax;
+    const creditRaw = salaryCalcTax <= 1_300_000 ? excelRound(salaryCalcTax * 0.55, 0) : 715_000 + excelRound((salaryCalcTax - 1_300_000) * 0.3, 0);
+    let creditCap;
+    if (s <= 33_000_000) creditCap = 740_000;
+    else if (s <= 70_000_000) creditCap = Math.max(660_000, 740_000 - excelRound((s - 33_000_000) * 0.008, 0));
+    else if (s <= 120_000_000) creditCap = Math.max(500_000, 660_000 - excelRound((s - 70_000_000) * 0.5, 0));
+    else creditCap = Math.max(200_000, 500_000 - excelRound((s - 120_000_000) * 0.5, 0));
+    const salaryNatTax = Math.max(0, salaryCalcTax - Math.min(salaryCalcTax, Math.min(creditRaw, creditCap)));
+    const ceoSalaryTotalTax = salaryNatTax + excelRound(salaryNatTax * R.localIncomeTaxRate, 0);
+    const divNatTax = calcDividendNatTax(v.ceoDividend, ceoSalaryBase, salaryCalcTax);
+    const divTotalTax = divNatTax + excelRound(divNatTax * R.localIncomeTaxRate, 0);
+
+    const allTaxes = corpTaxTotal + ceoSalaryTotalTax + divTotalTax;
+    const allSocial = socialEmployer + socialEmployee + extraSocialDiv;
+    return {
+      isSmallRentalCorp, corpTopRate, carNoLogLimit, carDeprLimit, carDisallowed, carNonBizDisallowed, carDeprExcess, carAllDisallowed, carAllReason, socialEmployer, extraSocialDiv,
+      corpTaxBase, corpTaxTotal, ceoSalaryTotalTax, divTotalTax, allTaxes, allSocial, total: allTaxes + allSocial,
+      retainedEarnings: v.operatingProfit - v.ceoSalary - socialEmployer - corpTaxTotal - v.ceoDividend,
+    };
+  });
+
+  calc("saving", "연간 순절감액", ["ind", "corp"], (get) => get("ind").total - get("corp").total);
+
+  calc("init", "초기 법인전환 비용", ["g.init"], () => {
+    let acqRate = 0;
+    let acqKind = "이전 부동산 없음";
+    let reliefApplied = false;
+    if (v.propertyType === "상가·토지") {
+      if (v.businessType === "부동산임대업") {
+        acqRate = R.corpAcqCommercialGeneral;
+        acqKind = "임대업 감면 제외 4.6%";
+      } else if (v.acqReliefQualified === "충족") {
+        acqRate = R.corpAcqCommercialRelief50;
+        acqKind = "50% 감면 2.7%";
+        reliefApplied = true;
+      } else {
+        acqRate = R.corpAcqCommercialGeneral;
+        acqKind = "감면 요건 미충족 일반 4.6%";
+      }
+    }
+    const acqTax = v.propertyType === "상가·토지" ? excelRound(v.propertyMarketValue * acqRate, 0) : 0;
+    const regHeavy = v.overcrowdedZone === true && v.metroExemptBusiness !== true;
+    const regTax = Math.max(regHeavy ? R.regTaxMinOvercrowded : R.regTaxMinGeneral, excelRound(v.capital * (regHeavy ? R.regTaxRateOvercrowded : R.regTaxRateGeneral), 0));
+    return { acqRate, acqKind, reliefApplied, acqTax, regHeavy, regTax, setupCosts: v.setupCosts, total: acqTax + regTax + v.setupCosts };
+  });
+
+  calc("payback", "손익분기 · 5년 누적", ["saving", "init", "ind", "corp"], (get) => {
+    const saving = get("saving");
+    const init = get("init").total;
+    const ind = get("ind").total;
+    const corp = get("corp");
+    const paybackYears = saving <= 0 ? null : init <= 0 ? 0 : excelRound(init / saving, 2);
+    const schedule = [];
+    for (let y = 0; y <= 5; y += 1) {
+      const netCum = y * ind - (init + y * corp.total);
+      schedule.push({
+        label: y === 0 ? "0년차 (전환시점)" : `${y}년차`,
+        indCum: y * ind,
+        corpCum: init + y * corp.total,
+        netCum,
+        statusText:
+          y === 0
+            ? netCum > 0
+              ? "즉시 유리"
+              : netCum === 0
+              ? "초기비용 없음"
+              : "초기비용 발생"
+            : netCum > 0
+            ? "회수 완료"
+            : netCum === 0
+            ? "손익분기 도달 (동일)"
+            : "미달성",
+        retainedCum: y * corp.retainedEarnings,
+      });
+    }
+    const fiveYearNet = schedule[5].netCum;
+    const outcome = fiveYearNet > 0 ? "corp" : fiveYearNet === 0 ? "tie" : "ind";
+    const label =
+      outcome === "corp"
+        ? `법인전환 유리 (손익분기 ${paybackYears !== null ? `${paybackYears.toFixed(2)}년` : "-"})`
+        : outcome === "tie"
+        ? paybackYears !== null
+          ? `5년 누적 부담 동일 (손익분기 ${paybackYears.toFixed(2)}년)`
+          : "5년 누적 부담 동일 (연간 부담·초기비용 동일)"
+        : "개인사업자 유지 유리 (5년 내 미회수)";
+    return {
+      paybackYears,
+      schedule,
+      fiveYearNet,
+      outcome,
+      corpWins: outcome === "corp",
+      label,
+    };
+  });
+
+  const t = viewTools(items);
+  const pb = t.ok("payback") ? t.val("payback") : null;
+  const corpRateBracketText = (c) => {
+    if (c.isSmallRentalCorp) {
+      if (c.corpTaxBase <= 20_000_000_000) return "소규모 부동산임대법인(200억 이하 단일 20% · 차량 500/400)";
+      if (c.corpTaxBase <= 300_000_000_000) return "소규모 부동산임대법인(200억 이하 20% · 200억 초과 22% 구간 적용 · 차량 500/400)";
+      return "소규모 부동산임대법인(200억 이하 20% · 200억~3,000억 22% · 3,000억 초과 25% 구간 적용 · 차량 500/400)";
+    }
+    if (c.corpTaxBase <= 20_000_000_000) return "2026년 일반 법인세율(2억 이하 10% · 2~200억 20%)";
+    if (c.corpTaxBase <= 300_000_000_000) return "2026년 일반 법인세율(2억 이하 10% · 2~200억 20% · 200억 초과 22% 구간 적용)";
+    return "2026년 일반 법인세율(10/20/22% · 3,000억 초과 25% 구간 적용)";
+  };
+  const view = {
+    badge: pb ? { text: pb.label, tone: pb.outcome === "corp" ? "ok" : pb.outcome === "tie" ? "info" : "warn" } : null,
+    headline: pb
+      ? pb.outcome === "corp"
+        ? `연간 ${formatKrw(t.val("saving"))} 절감, 5년 누적 순절감액 ${formatKrw(pb.fiveYearNet)}`
+        : pb.outcome === "tie"
+        ? pb.paybackYears !== null
+          ? "초기 전환비용을 5년차에 정확히 회수하여 5년 누적 부담이 같습니다 (0원)"
+          : "개인사업자 유지와 법인전환의 연간 부담 및 5년 누적 부담이 같습니다 (0원)"
+        : `초기 전환비용 대비 5년 누적 ${formatSignedKrw(pb.fiveYearNet)} — 개인사업자 유지가 유리합니다`
+      : t.ok("saving")
+      ? `연간 세금·보험 부담 차이는 ${formatSignedKrw(t.val("saving"))}(개인 − 법인)입니다. 초기 전환비용과 손익분기는 계산하지 않았습니다.`
+      : "일부 항목은 계산하지 않았습니다. 아래 이유를 확인해 주세요.",
+    summary: t.note(["ind", "corp"], (a, c) =>
+      `영업이익 ${formatKrw(v.operatingProfit)} · 대표 급여 ${formatKrw(v.ceoSalary)} · 배당 ${formatKrw(v.ceoDividend)} 전제입니다. 개인 쪽은 ${a.workplace ? `직장가입자(상근·월 60시간 이상 근로자 고용 사업장${a.wageFloorApplied ? " · 최고 보수월액 하한 적용" : ""})` : "지역가입자(상근·월 60시간 이상 근로자 없음)"}로, 법인 쪽은 ${corpRateBracketText(c)}로 계산했습니다.`),
+    kpis: [
+      { label: "개인사업자 유지 (연간)", value: t.krw("ind", (x) => x.total), tag: pb && pb.outcome === "ind" ? "유리" : "세금+사회보험", tone: pb && pb.outcome === "ind" ? "optimal" : undefined,
+        sub: t.note(["ind"], (x) => `종소세 ${formatManwonShort(x.taxTotal)} + ${x.workplace ? "직장" : "지역"} 보험 ${formatManwonShort(x.socialTotal)}`) },
+      { label: "법인전환 (연간 법인+대표)", value: t.krw("corp", (x) => x.total), tag: t.ok("saving") && t.val("saving") > 0 ? `연 ${formatManwonShort(t.val("saving"))} 절감` : "세금+4대보험", tone: pb && pb.outcome === "corp" ? "optimal" : undefined,
+        sub: t.note(["corp"], (x) => `법인·근로·배당세 ${formatManwonShort(x.allTaxes)} + 4대보험 ${formatManwonShort(x.allSocial)}`) },
+      { label: "초기 전환비 / 손익분기", value: t.krw("init", (x) => x.total), tag: pb ? (pb.paybackYears !== null ? `손익분기 ${pb.paybackYears.toFixed(2)}년` : pb.outcome === "tie" ? "차이 없음" : "회수 불가") : STATUS_TEXT[items.payback.status],
+        sub: t.note(["init"], (x) => `취득세 ${formatManwonShort(x.acqTax)} (${x.acqKind}) + 등록·부대비 ${formatManwonShort(x.regTax + x.setupCosts)}`) },
+    ],
+    tables: [
+      {
+        title: "연간 세금·4대보험 비교",
+        headers: [{ label: "구분" }, { label: "개인사업자 유지", num: true }, { label: "법인전환 (법인+대표)", num: true }],
+        rows: [
+          row(["세금 (소득세·법인세·지방소득세)", t.krw("ind", (x) => x.taxTotal), t.krw("corp", (x) => x.allTaxes)]),
+          row(["국민연금·건강보험·장기요양", t.krw("ind", (x) => x.socialTotal), t.krw("corp", (x) => x.allSocial)]),
+          row(["연간 총부담", t.krw("ind", (x) => x.total), t.krw("corp", (x) => x.total)], "row-total"),
+          row(["연간 순절감액 (개인 − 법인)", "", t.txt("saving", formatSignedKrw)], "row-sub"),
+          row(["법인 유보금 (배당 후, 연간)", "", t.krw("corp", (x) => x.retainedEarnings)], "row-sub"),
+        ],
+      },
+      {
+        title: "초기 법인전환 비용",
+        headers: [{ label: "항목" }, { label: "금액", num: true }],
+        rows: [
+          row([{ text: "부동산 취득세", note: t.note(["init"], (x) => x.acqKind) }, t.krw("init", (x) => x.acqTax)]),
+          row([{ text: "등록면허세", note: t.note(["init"], (x) => (x.regHeavy ? "대도시 3배 중과 1.44%" : "0.48%")) }, t.krw("init", (x) => x.regTax)]),
+          row(["설립·감정·법무 비용", t.krw("init", (x) => x.setupCosts)]),
+          row(["초기 전환비용 합계", t.krw("init", (x) => x.total)], "row-total"),
+        ],
+      },
+      {
+        title: "5년 누적 손익분기 (2026년 요율·세율이 5년간 그대로라고 가정)",
+        headers: [{ label: "연차" }, { label: "개인 누적", num: true }, { label: "법인 누적 (전환비 포함)", num: true }, { label: "누적 순절감", num: true }, { label: "판정" }],
+        rows: pb
+          ? pb.schedule.map((s) => row([s.label, formatKrw(s.indCum), formatKrw(s.corpCum), formatSignedKrw(s.netCum), s.statusText]))
+          : [row(["0~5년차", STATUS_TEXT[items.payback.status], STATUS_TEXT[items.payback.status], STATUS_TEXT[items.payback.status], ""])],
+      },
+    ],
+    blocked: t.blocked(["ind", "corp", "init", "payback"]),
+    alerts: [],
+    lines: [
+      `판정: ${t.txt("payback", (x) => x.label)}`,
+      `1) 개인사업자 유지 연간 총 부담: ${t.krw("ind", (x) => x.total)}`,
+      `2) 법인전환 연간 총 부담: ${t.krw("corp", (x) => x.total)}`,
+      `연간 순절감액: ${t.txt("saving", formatSignedKrw)}`,
+      `초기 법인전환 비용: ${t.krw("init", (x) => x.total)}`,
+      `손익분기: ${t.txt("payback", (x) => (x.paybackYears !== null ? `${x.paybackYears.toFixed(2)}년` : x.outcome === "tie" ? "차이 없음" : "회수 불가(개인 유리)"))}`,
+      `5년 누적 순절감액(전환비 차감 후, 2026년 요율 고정 가정): ${t.txt("payback", (x) => formatSignedKrw(x.fiveYearNet))}`,
+    ],
+  };
+
+  const al = view.alerts;
+  if (t.ok("ind") && t.val("ind").wageFloorApplied) {
+    al.push({ level: "info", tag: "보수하한", title: `직장가입 개인사업자 대표 보수월액 하한 적용 (월 ${formatKrw(v.maxEmployeeMonthlyWage)})`, body: "대표 확인소득의 월 환산액이 사업장 최고 보수월액 근로자보다 낮아, 국민건강보험법 시행령 §38③1호에 따라 사업장 최고 보수월액 근로자의 보수월액을 하한으로 개인 건강보험료를 계산했습니다." });
   }
-  if (errors.length > 0) return invalidResult("corp-conversion", errors);
-
-  const operatingProfit = fProfit.value;
-  const ceoSalary = fSal.value;
-  const ceoDividend = fDiv.value;
-  const controllingShareRatio = fShare.value;
-  const passiveIncomeRatio = fPassive.value;
-  const nonFamilyEmployees = fEmp.value;
-  const propertyMarketValue = fPropVal.value;
-  const propertyAcqValue = fPropAcq.value;
-  const capital = fCap.value;
-  const setupCosts = fSetup.value;
-  const carAcqPrice = fCarAcq.value;
-  const carAnnualExpense = fCarExp.value;
-  const personalDeduction = fPersDed.value;
-  const regionalPropertyBase = fRegProp.value;
-
-  const overcrowdedZone = parseBoolField(raw.overcrowdedZone, false);
-  const metroExemptBusiness = parseBoolField(raw.metroExemptBusiness, false);
-  const carLogKept = parseBoolField(raw.carLogKept, false);
-  const greenPlateAttached = parseBoolField(raw.greenPlateAttached, true);
-  const carIncludesDepr = parseBoolField(raw.carIncludesDepr, true);
-  const sincereFilingSubject = parseBoolField(raw.sincereFilingSubject, false);
-
-  // 시트 1: 자동 요건 판정
-  const isSmallRentalCorp =
-    controllingShareRatio > 0.5 &&
-    (businessType === "부동산임대업" || passiveIncomeRatio >= 0.5) &&
-    nonFamilyEmployees < 5;
-  const isOvercrowdedHeavy = overcrowdedZone && !metroExemptBusiness;
-  const canGet50AcqRelief =
-    propertyType === "상가·토지" && businessType !== "부동산임대업" && !isOvercrowdedHeavy;
-
-  // 시트 2: 개인사업자 유지
-  const indPension =
-    excelRound(
-      Math.min(operatingProfit / 12, RATES_2026.pensionMonthlyIncomeCap) *
-        RATES_2026.pensionRateTotal,
-      0
-    ) * 12;
-  const indHealthIncome =
-    excelRound(
-      Math.min(
-        (operatingProfit / 12) * RATES_2026.healthRateTotal,
-        RATES_2026.healthMonthlyCap
-      ),
-      0
-    ) * 12;
-  const indHealthProp = excelRound(
-    Math.max(
-      0,
-      Math.min(
-        RATES_2026.healthMonthlyCap * 12 - indHealthIncome,
-        excelRound(regionalPropertyBase * RATES_2026.regionalPropertyApproxRate, 0)
-      )
-    ),
-    0
-  );
-  const indHealthSub = indHealthIncome + indHealthProp;
-  const indLongTermCare = excelRound(
-    indHealthSub * (RATES_2026.longTermCareIncomeRate / RATES_2026.healthRateTotal),
-    0
-  );
-  const indSocialTotal = indPension + indHealthSub + indLongTermCare;
-
-  const indBizIncome = Math.max(0, operatingProfit - indHealthSub - indLongTermCare);
-  const indIncomeDed = personalDeduction + indPension;
-  const indTaxBase = Math.max(0, indBizIncome - indIncomeDed);
-  const indIncomeCalc = calcIncomeTax(indTaxBase);
-  const indStdCredit = Math.min(indIncomeCalc.tax, RATES_2026.personalStdCredit);
-  const indNatTax = Math.max(0, indIncomeCalc.tax - indStdCredit);
-  const indLocalTax = excelRound(indNatTax * RATES_2026.localIncomeTaxRate, 0);
-  const indTaxTotal = indNatTax + indLocalTax;
-  const indTotalBurden = indTaxTotal + indSocialTotal;
-  const indNetCash = operatingProfit - indTotalBurden;
-
-  // 시트 3: 법인전환 (법인 + 대표)
-  // A. 업무용승용차
-  const carNoLogLimit = isSmallRentalCorp
-    ? RATES_2026.carNoLogSmallRental
-    : RATES_2026.carNoLogGeneral;
-  const carDeprLimit = isSmallRentalCorp
-    ? RATES_2026.carDeprSmallRental
-    : RATES_2026.carDeprGeneral;
-  const carDepr = carIncludesDepr ? excelRound(carAcqPrice / 5, 0) : 0;
-  let carDisallowed;
-  if (carAcqPrice > RATES_2026.greenPlateThreshold && !greenPlateAttached) {
-    carDisallowed = carAnnualExpense;
-  } else {
-    const noLogExcess = !carLogKept ? Math.max(0, carAnnualExpense - carNoLogLimit) : 0;
-    const deprExcess = Math.max(0, carDepr - carDeprLimit);
-    carDisallowed = Math.max(noLogExcess, deprExcess);
-  }
-
-  // B. 대표이사 4대보험
-  const corpPensionEmployer =
-    excelRound(
-      Math.min(ceoSalary / 12, RATES_2026.pensionMonthlyIncomeCap) *
-        RATES_2026.pensionRateHalf,
-      0
-    ) * 12;
-  const corpHealthEmployer =
-    excelRound(
-      Math.min(
-        (ceoSalary / 12) * RATES_2026.healthRateHalf,
-        RATES_2026.healthMonthlyCap
-      ),
-      0
-    ) * 12;
-  const corpLtcEmployer = excelRound(
-    corpHealthEmployer * (RATES_2026.longTermCareIncomeRate / RATES_2026.healthRateTotal),
-    0
-  );
-  const corpSocialEmployer = corpPensionEmployer + corpHealthEmployer + corpLtcEmployer;
-  const corpSocialEmployee = corpSocialEmployer;
-
-  let extraHealthDiv = 0;
-  let extraLtcDiv = 0;
-  if (ceoDividend > RATES_2026.divSeparateThreshold) {
-    extraHealthDiv =
-      excelRound(
-        Math.min(
-          ((ceoDividend - RATES_2026.divSeparateThreshold) / 12) *
-            RATES_2026.healthRateTotal,
-          RATES_2026.healthMonthlyCap
-        ),
-        0
-      ) * 12;
-    extraLtcDiv = excelRound(
-      extraHealthDiv * (RATES_2026.longTermCareIncomeRate / RATES_2026.healthRateTotal),
-      0
-    );
-  }
-  const extraSocialDiv = extraHealthDiv + extraLtcDiv;
-
-  // C. 법인세
-  const corpTaxBase = Math.max(0, operatingProfit - ceoSalary - corpSocialEmployer + carDisallowed);
-  const corpCalc = calcCorpTax(corpTaxBase, isSmallRentalCorp);
-  const corpNatTax = corpCalc.tax;
-  const corpLocalTax = excelRound(corpNatTax * RATES_2026.localIncomeTaxRate, 0);
-  const corpTaxTotal = corpNatTax + corpLocalTax;
-
-  // D. 대표자 근로소득세
-  let earnedDeduction;
-  if (ceoSalary <= 5_000_000) {
-    earnedDeduction = excelRound(ceoSalary * 0.7, 0);
-  } else if (ceoSalary <= 15_000_000) {
-    earnedDeduction = 3_500_000 + excelRound((ceoSalary - 5_000_000) * 0.4, 0);
-  } else if (ceoSalary <= 45_000_000) {
-    earnedDeduction = 7_500_000 + excelRound((ceoSalary - 15_000_000) * 0.15, 0);
-  } else if (ceoSalary <= 100_000_000) {
-    earnedDeduction = 12_000_000 + excelRound((ceoSalary - 45_000_000) * 0.05, 0);
-  } else {
-    earnedDeduction = 14_750_000 + excelRound((ceoSalary - 100_000_000) * 0.02, 0);
-  }
-  earnedDeduction = Math.min(20_000_000, earnedDeduction);
-
-  const ceoIncomeDed = personalDeduction + corpSocialEmployee;
-  const ceoSalaryBase = Math.max(0, ceoSalary - earnedDeduction - ceoIncomeDed);
-  const ceoSalaryCalc = calcIncomeTax(ceoSalaryBase);
-
-  const creditRaw =
-    ceoSalaryCalc.tax <= 1_300_000
-      ? excelRound(ceoSalaryCalc.tax * 0.55, 0)
-      : 715_000 + excelRound((ceoSalaryCalc.tax - 1_300_000) * 0.3, 0);
-
-  let creditCap;
-  if (ceoSalary <= 33_000_000) {
-    creditCap = 740_000;
-  } else if (ceoSalary <= 70_000_000) {
-    creditCap = Math.max(660_000, 740_000 - excelRound((ceoSalary - 33_000_000) * 0.008, 0));
-  } else if (ceoSalary <= 120_000_000) {
-    creditCap = Math.max(500_000, 660_000 - excelRound((ceoSalary - 70_000_000) * 0.5, 0));
-  } else {
-    creditCap = Math.max(200_000, 500_000 - excelRound((ceoSalary - 120_000_000) * 0.5, 0));
-  }
-  const ceoSalaryCredit = Math.min(ceoSalaryCalc.tax, Math.min(creditRaw, creditCap));
-  const ceoSalaryNatTax = Math.max(0, ceoSalaryCalc.tax - ceoSalaryCredit);
-  const ceoSalaryLocalTax = excelRound(ceoSalaryNatTax * RATES_2026.localIncomeTaxRate, 0);
-  const ceoSalaryTotalTax = ceoSalaryNatTax + ceoSalaryLocalTax;
-
-  // D-2. 대표자 배당소득세 (2천만 초과 시 소득세법 §62 비교과세 + Gross-up 10%)
-  let divNatTax = 0;
-  if (ceoDividend > 0) {
-    if (ceoDividend <= RATES_2026.divSeparateThreshold) {
-      divNatTax = excelRound(ceoDividend * RATES_2026.divWithholdingRate, 0);
+  if (t.ok("corp")) {
+    const c = t.val("corp");
+    if (c.isSmallRentalCorp) {
+      const upperNote =
+        c.corpTaxBase > 300_000_000_000
+          ? "과세표준 3,000억 원 초과 25% 구간까지 누진 적용됩니다(200억 이하 20% · 200억~3,000억 22% · 3,000억 초과 25%, 법인세법 §55①2호)."
+          : c.corpTaxBase > 20_000_000_000
+          ? "과세표준 200억 원 초과분에는 22% 구간이 누진 적용됩니다(200억 이하 20% · 200억~3,000억 22%, 법인세법 §55①2호)."
+          : "2억 이하 10% 특례가 배제되고 200억 이하 구간에 단일 20%(지방세 포함 22%)가 적용됩니다(법인세법 §55①2호).";
+      const rateTag =
+        c.corpTaxBase > 300_000_000_000
+          ? "200억 이하 20% · 22% · 25% 구간"
+          : c.corpTaxBase > 20_000_000_000
+          ? "200억 이하 20% · 200억 초과 22% 구간"
+          : "200억 이하 단일 20%";
+      al.push({ level: "danger", tag: "경보", title: `소규모 부동산임대법인 해당 (${rateTag} + 차량 500/400 축소)`, body: `법인령 §42② 3요건(지배주주 50% 초과 · 임대/이자/배당 50%↑ · 비친족 근로자 5명 미만) 충족으로 ${upperNote} 매년 법인 성실신고확인서 제출 의무가 적용됩니다.` });
     } else {
-      const excess = ceoDividend - RATES_2026.divSeparateThreshold;
-      const grossUp = excelRound(excess * RATES_2026.divGrossUpRate, 0);
-      const combinedBase = ceoSalaryBase + excess + grossUp;
-      const combinedTax = calcIncomeTax(combinedBase).tax;
-      const compA =
-        combinedTax -
-        ceoSalaryCalc.tax +
-        excelRound(RATES_2026.divSeparateThreshold * RATES_2026.divWithholdingRate, 0) -
-        grossUp;
-      const compB = excelRound(ceoDividend * RATES_2026.divWithholdingRate, 0);
-      divNatTax = Math.max(compA, compB);
+      const rateTag =
+        c.corpTaxBase > 300_000_000_000
+          ? "10/20/22% · 3,000억 초과 25% 구간"
+          : c.corpTaxBase > 20_000_000_000
+          ? "10/20% · 200억 초과 22% 구간"
+          : "2억 이하 10% · 2~200억 20%";
+      al.push({ level: "ok", tag: "적용", title: `2026 일반 법인세율 적용 (${rateTag})`, body: "2026.1.1 시행 개정 세율(+1%p, 법인세법 §55①1호)이 과세표준 구간에 맞게 반영되었습니다." });
+    }
+    if (t.ok("ind") && !t.val("ind").workplace && v.nonFamilyEmployees >= 1) {
+      al.push({ level: "warn", tag: "가입확인", title: "개인사업자 건강보험 가입 유형 확인 필요 (국민건강보험법 §6② · 시행령 §9)", body: `개인사업자는 지역가입자(상근·월 60시간 이상 근로자 없음)로, 법인은 비친족 월평균 상시근로자 ${v.nonFamilyEmployees}명으로 입력하셨습니다. 개인사업자 단계에서도 상근·월 60시간 이상 근로자(친족·단기 포함, 비상근 제외)를 고용 중이라면 가입 유형을 '직장가입자'로 선택해야 합니다.` });
+    }
+    if (v.ceoDividend > R.divSeparateThreshold) {
+      al.push({ level: "danger", tag: "경보", title: `연 배당 2,000만 원 초과 → 금융소득종합과세 + 보수외 건보료 ${formatKrw(c.extraSocialDiv)} 추가`, body: "배당이 연 2,000만 원을 초과하면 대표 급여와 합산 과세(Gross-up 10%)되며 초과분에 7.19% 건보료 및 장기요양보험료가 추가 부과됩니다." });
+    }
+    if (c.carDisallowed > 0) {
+      const carBody =
+        c.carAllReason === "greenPlate"
+          ? "취득가 8,000만 원 이상 법인차량에 연두색 번호판을 부착하지 않아 차량 관련비용 전액이 손금불산입됩니다(법인령 §50조의2④ · 법인규칙 §27조의2② · 자동차 등록번호판 등의 기준에 관한 고시 §1조의2 5호)."
+          : c.carAllReason === "insurance"
+          ? "업무전용자동차보험에 전 기간 가입하지 않아 차량 관련비용 전액이 손금불산입됩니다(법인령 §50조의2④2호)."
+          : v.carLogKept
+          ? `운행기록부 업무사용비율(${formatPct(v.carBizUseRatio, 1)}) 기준 사적 사용분 불산입 ${formatKrw(c.carNonBizDisallowed)} + 업무사용분 감가상각비 한도(${formatManwonShort(c.carDeprLimit)}) 초과 ${formatKrw(c.carDeprExcess)} 합계입니다(법인령 §50조의2⑤·⑩·⑮).`
+          : `운행기록부 미작성 한도(${formatManwonShort(c.carNoLogLimit)}) 초과 비업무사용분 불산입 ${formatKrw(c.carNonBizDisallowed)} + 업무사용분 감가상각비 한도(${formatManwonShort(c.carDeprLimit)}) 초과 ${formatKrw(c.carDeprExcess)} 합계입니다(법인령 §50조의2⑦·⑩·⑮).`;
+      al.push({ level: "warn", tag: "차량주의", title: `업무용승용차 손금불산입 ${formatKrw(c.carDisallowed)} 발생`, body: carBody });
+    }
+    if (v.sincereFilingSubject === true || c.isSmallRentalCorp) {
+      al.push({ level: "info", tag: "성실신고", title: c.isSmallRentalCorp ? "법인 성실신고확인서 매년 제출 의무 (법인세법 §60조의2①1)" : "성실신고확인대상 개인 전환 시 전환 후 3년간 법인 성실신고확인서 제출 의무 (§60조의2①2)", body: "성실신고확인서 미제출 시 법인세 산출세액의 5%와 수입금액의 0.02%(1만분의 2) 중 큰 금액이 가산세로 부과되며(산출세액이 없어도 적용, 법인세법 §75①·③) 세무조사 선정 위험이 있습니다. 신고기한은 사업연도 종료 후 4개월 이내로 연장됩니다." });
     }
   }
-  const divLocalTax = excelRound(divNatTax * RATES_2026.localIncomeTaxRate, 0);
-  const divTotalTax = divNatTax + divLocalTax;
-
-  const corpAllTaxes = corpTaxTotal + ceoSalaryTotalTax + divTotalTax;
-  const corpAllSocial = corpSocialEmployer + corpSocialEmployee + extraSocialDiv;
-  const corpTotalBurden = corpAllTaxes + corpAllSocial;
-  const corpRetainedEarnings =
-    operatingProfit - ceoSalary - corpSocialEmployer - corpTaxTotal - ceoDividend;
-
-  // 시트 4: 초기 법인전환 비용
-  let acqRateTotal = 0;
-  let acqRateBase = 0;
-  let acqRateEdu = 0;
-  let acqRateAgri = 0;
-  if (propertyType === "없음") {
-    acqRateTotal = 0;
-  } else if (propertyType === "주택") {
-    acqRateTotal = RATES_2026.corpAcqHousingHeavy;
-    acqRateBase = 0.12;
-    acqRateEdu = 0.004;
-    acqRateAgri = 0.01;
-  } else if (isOvercrowdedHeavy) {
-    acqRateTotal = RATES_2026.corpAcqCommercialOvercrowded;
-    acqRateBase = 0.08;
-    acqRateEdu = 0.012;
-    acqRateAgri = 0.002;
-  } else if (businessType === "부동산임대업") {
-    acqRateTotal = RATES_2026.corpAcqCommercialGeneral;
-    acqRateBase = 0.04;
-    acqRateEdu = 0.004;
-    acqRateAgri = 0.002;
-  } else {
-    acqRateTotal = RATES_2026.corpAcqCommercialRelief50;
-    acqRateBase = 0.02;
-    acqRateEdu = 0.002;
-    acqRateAgri = 0.005;
+  if (t.ok("init")) {
+    const i = t.val("init");
+    if (v.propertyType === "상가·토지" && v.businessType === "부동산임대업") {
+      al.push({ level: "warn", tag: "주의", title: "부동산임대업은 법인전환 취득세 50% 감면 제외 (실효 4.6% 전액 납부)", body: "지특법 §57조의2④에 따라 부동산 임대 및 공급업은 취득세 50% 감면 대상에서 제외됩니다." });
+    } else if (v.propertyType === "상가·토지" && i.reliefApplied) {
+      al.push({ level: "ok", tag: "감면가능", title: "비과밀 일반 업종 취득세 50% 감면 적용 (실효 2.7%, 감면분 농특세 포함)", body: "2027.12.31까지 현물출자·사업양수도 전환 요건(조특법 §32)을 갖추고 부동산 임대·공급업 및 소비성서비스업이 아닌 경우의 세율입니다. 취득일로부터 5년 내 처분·임대 전환 시 추징됩니다." });
+    } else if (v.propertyType === "상가·토지") {
+      al.push({ level: "warn", tag: "감면제외", title: "취득세 50% 감면 미적용 — 일반 세율 4.6% 전액 납부로 계산했습니다", body: "부동산 공급업·소비성서비스업이거나 조특법 §32 요건(순자산가액 이상 출자, 현물출자·포괄사업양수도)을 충족하지 못하면 지특법 §57조의2④ 취득세 50% 감면이 배제되어 4.6%가 부과됩니다." });
+    }
+    if (i.regHeavy) al.push({ level: "warn", tag: "주의", title: "대도시 법인 설립 등록면허세 3배 중과 (1.44%)", body: "과밀억제권역 안에서 법인을 설립하면 설립 등기 등록면허세가 3배로 중과됩니다. 중과 제외 업종(지방세법 시행령 §26① 각 호)은 제외됩니다." });
   }
-
-  const acqTaxTotal = excelRound(propertyMarketValue * acqRateTotal, 0);
-  const acqTaxBase = excelRound(propertyMarketValue * acqRateBase, 0);
-  const acqTaxEdu = excelRound(propertyMarketValue * acqRateEdu, 0);
-  const acqTaxAgri = excelRound(propertyMarketValue * acqRateAgri, 0);
-
-  const regRate = isOvercrowdedHeavy
-    ? RATES_2026.regTaxRateOvercrowded
-    : RATES_2026.regTaxRateGeneral;
-  const regMin = isOvercrowdedHeavy
-    ? RATES_2026.regTaxMinOvercrowded
-    : RATES_2026.regTaxMinGeneral;
-  const regTax = Math.max(regMin, excelRound(capital * regRate, 0));
-  const initialConversionCost = acqTaxTotal + regTax + setupCosts;
-
-  const propertyGain =
-    propertyType === "없음" ? 0 : Math.max(0, propertyMarketValue - propertyAcqValue);
-  const estCarryoverTax = excelRound(propertyGain * RATES_2026.carryoverEstRate, 0);
-
-  // 시트 5: 5년 누적 손익분기
-  const annualSaving = indTotalBurden - corpTotalBurden;
-  const paybackYears =
-    annualSaving <= 0
-      ? null
-      : initialConversionCost <= 0
-      ? 0
-      : excelRound(initialConversionCost / annualSaving, 2);
-
-  const schedule = [];
-  for (let y = 0; y <= 5; y += 1) {
-    const indCum = y * indTotalBurden;
-    const corpCum = initialConversionCost + y * corpTotalBurden;
-    const annualDiff = y === 0 ? -initialConversionCost : annualSaving;
-    const netCum = indCum - corpCum;
-    const retainedCum = y * corpRetainedEarnings;
-    schedule.push({
-      year: y,
-      label: y === 0 ? "0년차 (전환시점)" : `${y}년차`,
-      indCum,
-      corpCum,
-      annualDiff,
-      netCum,
-      achieved: netCum >= 0,
-      statusText: y === 0 ? (netCum >= 0 ? "즉시 유리" : "초기비용 발생") : netCum >= 0 ? "회수 완료" : "미달성",
-      retainedCum,
-    });
-  }
-
-  const fiveYearNetSaving = schedule[5].netCum;
-  const fiveYearRetained = schedule[5].retainedCum;
-  const optimalId = fiveYearNetSaving > 0 ? "corp" : "individual";
-  const optimalLabel =
-    fiveYearNetSaving > 0
-      ? `법인전환 유리 (손익분기 ${paybackYears !== null ? `${paybackYears.toFixed(2)}년` : "-"})`
-      : "개인사업자 유지 유리 (5년 내 미회수)";
-
-  // 세무함정 자동 경보
-  const alerts = [];
-  if (isSmallRentalCorp) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: "소규모 부동산임대법인 해당 (200억 이하 단일 20% + 차량 500/400 축소)",
-      body: "법인령 §42② 3요건(지배주주 50% 초과 · 임대/이자/배당 50%↑ · 비친족 근로자 5명 미만) 충족으로 2억 이하 10% 특례가 배제되고 20%(지방세 포함 22%) 단일세율 및 매년 법인 성실신고확인서 제출 의무가 적용됩니다.",
-    });
-  } else {
-    alerts.push({
-      level: "ok",
-      tag: "적용",
-      title: "2026 일반 법인세율 적용 (2억 이하 10% · 2~200억 20%)",
-      body: "2026.1.1 시행 개정 세율(+1%p)이 반영되었습니다. 대표이사 급여를 통한 법인·개인 한계세율 분산 효과를 확인하세요.",
-    });
-  }
-
-  if (propertyType === "주택") {
-    alerts.push({
-      level: "danger",
-      tag: "치명함정",
-      title: "주택 법인전환: 양도세 이월과세 원천 불가 + 법인 취득세 12% 중과(실효 13.4%)",
-      body: "조특법 §32① 단서로 주택·주택취득권리는 이월과세가 불가해 개인 양도세가 즉시 과세되며, 법인 주택 취득세 중과가 동시 부과됩니다.",
-    });
-  } else if (isOvercrowdedHeavy && propertyType !== "없음") {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: "수도권 과밀억제권역 신설 법인 중과 (취득세 9.4% · 등록면허세 3배)",
-      body: "대도시 중과 제외 업종(SW·벤처 등)에 해당하지 않으면 신설 법인의 부동산 취득세가 9.4%(본세 8%+교육세 1.2%+농특세 0.2%)로 중과되어 초기 전환비용이 크게 늘어납니다.",
-    });
-  } else if (businessType === "부동산임대업" && propertyType !== "없음") {
-    alerts.push({
-      level: "warn",
-      tag: "주의",
-      title: "부동산임대업은 법인전환 취득세 50% 감면 제외 (실효 4.6% 전액 납부)",
-      body: "지특법 §57조의2④에 따라 부동산임대업은 취득세 50% 감면 대상에서 제외됩니다.",
-    });
-  } else if (canGet50AcqRelief) {
-    alerts.push({
-      level: "ok",
-      tag: "감면가능",
-      title: "비과밀 일반 중소기업 취득세 50% 감면 적용 (실효 2.7%, 감면분 농특세 0.4% 포함)",
-      body: "2027.12.31까지 현물출자·포괄양수도 전환 시 50% 감면이 가능하나, 취득일로부터 5년 내 처분·임대 전환 시 추징됩니다.",
-    });
-  }
-
-  if (ceoDividend > RATES_2026.divSeparateThreshold) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: `연 배당 2,000만 원 초과 → 금융소득종합과세 + 보수외 건보료 ${formatKrw(extraSocialDiv)} 추가`,
-      body: "배당이 연 2,000만 원을 초과하면 대표 급여와 합산 과세(Gross-up 10%)되며 초과분에 7.19% 건보료 및 장기요양보험료가 추가 부과됩니다.",
-    });
-  }
-
-  if (carDisallowed > 0) {
-    alerts.push({
-      level: "warn",
-      tag: "차량주의",
-      title: `업무용승용차 손금불산입 ${formatKrw(carDisallowed)} 발생`,
-      body:
-        carAcqPrice > RATES_2026.greenPlateThreshold && !greenPlateAttached
-          ? "취득가 8,000만 원 초과 법인차량 연두색 번호판 미부착으로 차량 관련비용 전액이 손금불산입됩니다(법인령 §50조의2④)."
-          : `운행기록부 미작성 한도(${formatManwonShort(carNoLogLimit)}) 또는 연간 감가상각비 한도(${formatManwonShort(carDeprLimit)})를 초과했습니다.`,
-    });
-  }
-
-  if (sincereFilingSubject || isSmallRentalCorp) {
-    alerts.push({
-      level: "info",
-      tag: "성실신고",
-      title: isSmallRentalCorp
-        ? "법인 성실신고확인서 매년 제출 의무 (법인세법 §60조의2①1)"
-        : "성실신고확인대상 개인 전환 시 전환 후 3년간 법인 성실신고확인서 제출 의무 (§60조의2①2)",
-      body: "성실신고확인서 미제출 시 산출세액 5% 가산세 및 세무조사 선정 위험이 있으며, 신고기한은 사업연도 종료 후 4개월 이내로 연장됩니다.",
-    });
-  }
-
-  alerts.push({
-    level: "warn",
-    tag: "5년사후관리",
-    title: "설립 후 5년 사후관리 및 법인 유보금 인출세금 유의",
-    body: "5년 내 폐업·자산 1/2↑ 처분·주식 50%↑ 처분(가족 증여 포함)·감면부동산 임대 전환 시 이월 양도세 및 감면 취득세가 추징됩니다. 법인 누적 유보금은 추후 배당·퇴직금·청산 시 추가 세금이 발생합니다.",
-  });
+  al.push({ level: "warn", tag: "5년사후관리", title: "설립 후 5년 사후관리 및 법인 유보금 인출세금 유의", body: "5년 내 폐업·자산 1/2↑ 처분·주식 50%↑ 처분(가족 증여 포함)·감면부동산 임대 전환 시 이월 양도세 및 감면 취득세가 추징됩니다. 법인 누적 유보금은 추후 배당·퇴직금·청산 시 추가 세금이 발생합니다." });
 
   const statutes = [
-    "법인세법 제27조의2(업무용승용차)·제55조제1항(2026.1.1 +1%p 인상)·제60조의2 · 시행령 제42조제2항(소규모 임대법인 20%)·제50조의2",
-    "소득세법 제14조·제17조제3항(Gross-up 10%)·제47조·제55조·제59조·제62조(금융소득종합과세 비교산출)",
-    "조세특례제한법 제32조(현물출자·사업양수도 양도세 이월과세, 주택 제외) · 지방세특례제한법 제57조의2제4항(50% 감면 ~2027.12.31)",
-    "지방세법 제13조제2항(과밀 9.4%)·제28조(등록면허세) · 건보령 제44조(7.19%) · 장요령 제4조(0.9448%) · 국민연금법 부칙 제4조(9.5%)",
+    "법인세법 제27조의2(업무용승용차)·제55조제1항(2026.1.1 +1%p 인상)·제60조의2·제75조(미제출 가산세 5%·수입금액 0.02% 중 큰 금액) · 시행령 제42조②④⑤(조특령 §26조의4③ 준용)·제50조의2 · 시행규칙 제27조의2 · 자동차 등록번호판 등의 기준에 관한 고시 제1조의2제5호(8,000만 원 이상)",
+    "소득세법 제14조·제17조제3항(Gross-up 10%, 2026년 지급분)·제47조·제55조·제59조·제62조(금융소득종합과세 비교산출)",
+    "조세특례제한법 제32조(현물출자·사업양수도 양도세 이월과세, 주택·소비성서비스업 제외) · 지방세특례제한법 제57조의2제4항(50% 감면 ~2027.12.31, 부동산 임대 및 공급업 제외)",
+    "지방세법 제28조(등록면허세) · 국민건강보험법 제6조제2항 · 시행령 제9조(비상근·60시간 미만 제외)·제38조③1호(최고 보수월액 하한)·제44조(7.19%) · 장요령 제4조(0.9448%) · 국민연금법 부칙(9.5%)",
   ];
-
   const cautions = [
-    "[추정] 지역가입자 재산건강보험료는 재산과표(1억 공제 후)×0.14% 간편 추정이며, 실제 고지는 60등급 재산점수표×211.5원(2026 확정)으로 산정됩니다.",
-    "[추정] 부동산 양도소득세 이월과세 참고액은 실효 35% 가정치이며, 법인 매각 시에는 개인의 장기보유특별공제(최대 30%)가 적용되지 않습니다.",
-    "본 계산은 2026-12-18 현행 법령 기준 의사결정 보조 시뮬레이션이며, 실제 법인전환 전 순자산가액·과밀억제권역 해당 여부·5년 출구전략을 회계사와 최종 검토하세요.",
+    "[추정] 지역가입자 재산건강보험료는 재산과표(1억 공제 후)×0.14% 간편 추정이며, 실제 고지는 재산점수표로 산정됩니다.",
+    "5년 누적표는 2026년 요율·세율이 5년간 그대로라고 가정한 값입니다. 2027년부터 달라지는 규정(국민연금 요율, 배당 Gross-up 11% 등)은 반영하지 않았습니다(참고·미검증).",
+    "부동산을 법인으로 옮길 때의 양도소득세(이월과세 포함)와 과밀억제권역 취득세 중과는 이 도구가 계산하지 않습니다.",
+    `본 계산은 ${BASIS_LABEL} 의사결정 보조 시뮬레이션이며, 실제 법인전환 전 순자산가액·과밀억제권역 해당 여부·5년 출구전략을 회계사와 최종 검토하세요.`,
   ];
-
-  return {
-    valid: true,
-    tabId: "corp-conversion",
-    tabTitle: TAB_MAP["corp-conversion"].title,
-    asOfDate: AS_OF_DATE,
-    input: {
-      businessType,
-      operatingProfit,
-      ceoSalary,
-      ceoDividend,
-      controllingShareRatio,
-      passiveIncomeRatio,
-      nonFamilyEmployees,
-      overcrowdedZone,
-      metroExemptBusiness,
-      propertyType,
-      propertyMarketValue,
-      propertyAcqValue,
-      capital,
-      setupCosts,
-      carAcqPrice,
-      carAnnualExpense,
-      carLogKept,
-      greenPlateAttached,
-      personalDeduction,
-      regionalPropertyBase,
-      carIncludesDepr,
-      sincereFilingSubject,
-    },
-    flags: {
-      isSmallRentalCorp,
-      isOvercrowdedHeavy,
-      canGet50AcqRelief,
-    },
-    individual: {
-      pension: indPension,
-      healthIncome: indHealthIncome,
-      healthProp: indHealthProp,
-      healthSub: indHealthSub,
-      longTermCare: indLongTermCare,
-      socialTotal: indSocialTotal,
-      bizIncome: indBizIncome,
-      incomeDed: indIncomeDed,
-      taxBase: indTaxBase,
-      marginalRate: indIncomeCalc.rate,
-      calcTax: indIncomeCalc.tax,
-      stdCredit: indStdCredit,
-      natTax: indNatTax,
-      localTax: indLocalTax,
-      taxTotal: indTaxTotal,
-      totalBurden: indTotalBurden,
-      netCash: indNetCash,
-    },
-    corporate: {
-      carNoLogLimit,
-      carDeprLimit,
-      carDepr,
-      carDisallowed,
-      pensionEmployer: corpPensionEmployer,
-      healthEmployer: corpHealthEmployer,
-      ltcEmployer: corpLtcEmployer,
-      socialEmployer: corpSocialEmployer,
-      socialEmployee: corpSocialEmployee,
-      extraHealthDiv,
-      extraLtcDiv,
-      extraSocialDiv,
-      corpTaxBase,
-      corpMarginalRate: corpCalc.rate,
-      corpNatTax,
-      corpLocalTax,
-      corpTaxTotal,
-      earnedDeduction,
-      ceoSalaryBase,
-      ceoSalaryCalcTax: ceoSalaryCalc.tax,
-      ceoSalaryCredit,
-      ceoSalaryNatTax,
-      ceoSalaryLocalTax,
-      ceoSalaryTotalTax,
-      divNatTax,
-      divLocalTax,
-      divTotalTax,
-      allTaxes: corpAllTaxes,
-      allSocial: corpAllSocial,
-      totalBurden: corpTotalBurden,
-      retainedEarnings: corpRetainedEarnings,
-    },
-    transition: {
-      acqRateTotal,
-      acqRateBase,
-      acqRateEdu,
-      acqRateAgri,
-      acqTaxTotal,
-      acqTaxBase,
-      acqTaxEdu,
-      acqTaxAgri,
-      regRate,
-      regTax,
-      setupCosts,
-      initialConversionCost,
-      propertyGain,
-      estCarryoverTax,
-    },
-    summary: {
-      indTotalBurden,
-      corpTotalBurden,
-      annualSaving,
-      initialConversionCost,
-      paybackYears,
-      fiveYearIndCum: schedule[5].indCum,
-      fiveYearCorpCum: schedule[5].corpCum,
-      fiveYearNetSaving,
-      fiveYearRetained,
-      optimalId,
-      optimalLabel,
-    },
-    schedule,
-    alerts,
-    statutes,
-    cautions,
-    relatedColumns: TAB_MAP["corp-conversion"].relatedColumns,
-    contactUrl: buildContactUrl("corp-conversion"),
-  };
+  return finish("corp-conversion", v, run, view, ["ind", "corp", "init", "payback"], statutes, cautions);
 }
 
 /* ==========================================================================
- * 시뮬레이터 03: 비상장주식 보충적 평가(2026.2.27) · 이익소각 · 상속분할 · 연부연납
+ * 시뮬레이터 03: 비상장주식 보충적 평가 · 자기주식 3안 · 상속세 분할 · 연부연납
  * ========================================================================== */
 
-export function evaluateUnlistedStock(raw = {}) {
-  const errors = [];
-  const installmentType =
-    raw.installmentType === "가업(20년)" ? "가업(20년)" : "일반(10년)";
+/** 사전증여 행별 과세표준·산출세액(수증자별 1회 증여, 일반 증여재산공제 전액 사용 가능, 특례 없음 가정) */
+export function calcPriorGiftRows(rows) {
+  return rows.map((r) => {
+    const rel = PRIOR_GIFT_RELATIONS.find((o) => o.value === r.relation);
+    const taxBase = Math.max(0, r.amount - rel.deduction);
+    return { relation: r.relation, amount: r.amount, deduction: rel.deduction, taxBase, tax: calcGiftInheritanceTax(taxBase).tax };
+  });
+}
 
-  // 순손익액·순자산가액은 결손/자본잠식(음수) 허용
-  const fNi1 = parseNumberField(raw.netIncome1, { label: "직전 1차연도(N-1) 순손익액", defaultValue: 0, min: -MAX_WON });
-  const fNi2 = parseNumberField(raw.netIncome2, { label: "직전 2차연도(N-2) 순손익액", defaultValue: 0, min: -MAX_WON });
-  const fNi3 = parseNumberField(raw.netIncome3, { label: "직전 3차연도(N-3) 순손익액", defaultValue: 0, min: -MAX_WON });
-  const fTotalShares = parseNumberField(raw.totalShares, { label: "발행주식총수", defaultValue: 100_000, min: 1, max: MAX_SHARES, integer: true });
-  const fHeldShares = parseNumberField(raw.heldShares, { label: "평가대상 보유주식수", defaultValue: 0, min: 0, max: MAX_SHARES, integer: true });
-  const fNav = parseNumberField(raw.netAssetValue, { label: "순자산가액", defaultValue: 0, min: -MAX_WON });
-  const fTotAsset = parseNumberField(raw.totalAssetValue, { label: "법인 총자산가액", defaultValue: 0 });
-  const fRealEst = parseNumberField(raw.realEstateValue, { label: "보유 부동산 등 가액", defaultValue: 0 });
-  const fOtherStock = parseNumberField(raw.otherStockValue, { label: "보유 타법인 주식등 가액", defaultValue: 0 });
+function evaluateUnlistedStock(v, missing) {
+  const run = createRun("unlisted-stock", missing);
+  const { gate, calc, req, items } = run;
+  const R = RATES_2026;
 
-  const fTradeShares = parseNumberField(raw.tradeShares, { label: "거래 대상 주식수", defaultValue: 0, min: 0, max: MAX_SHARES, integer: true });
-  const fAcqPerShare = parseNumberField(raw.acqPricePerShare, { label: "1주당 당초 취득가액", defaultValue: 0 });
-  const fOtherInc = parseNumberField(raw.otherIncomeBase, { label: "타 종합소득 과세표준", defaultValue: 0 });
-  const fSpousePriorGift = parseNumberField(raw.spousePriorGift10yr, { label: "배우자 10년 내 기증여액", defaultValue: 0 });
+  gate("g.timing", "거래 시점", [], () => timingCheck(run, v));
 
-  const fEstate = parseNumberField(raw.estateTotal, { label: "상속재산 총액", defaultValue: 0 });
-  const fDebts = parseNumberField(raw.debtsAndFuneral, { label: "공과금·장례비·채무 합계", defaultValue: 0 });
-  const fCohabVal = parseNumberField(raw.cohabitingHouseValue, { label: "동거 상속주택가액", defaultValue: 0 });
-  const fCohabDebt = parseNumberField(raw.cohabitingHouseDebt, { label: "동거주택 담보채무", defaultValue: 0 });
-  const fNetFin = parseNumberField(raw.netFinancialAssets, { label: "순금융재산가액", defaultValue: 0 });
-  const fPriorHeirs = parseNumberField(raw.priorGiftHeirs10yr, { label: "10년 내 상속인 사전증여액", defaultValue: 0 });
-  const fPriorSpouseBase = parseNumberField(raw.priorGiftSpouseBase, { label: "배우자 사전증여 과세표준", defaultValue: 0 });
-  const fPriorTotBase = parseNumberField(raw.priorGiftTotalBase, { label: "전체 사전증여 과세표준 합계", defaultValue: 0 });
-  const fPriorPaidTax = parseNumberField(raw.priorGiftPaidTax, { label: "합산 사전증여재산의 증여세 산출세액", defaultValue: 0 });
-  const fPriorNonHeir = parseNumberField(raw.priorGiftNonHeir5yr, { label: "5년 내 비상속인 사전증여/유증액", defaultValue: 0 });
-  const fChildren = parseNumberField(raw.childrenCount, { label: "자녀 수", defaultValue: 0, min: 0, max: 50, integer: true });
-  const fSpouseActual = parseNumberField(raw.spouseActualShare, { label: "배우자 실제 분할상속액", defaultValue: 0 });
-
-  for (const r of [
-    fNi1, fNi2, fNi3, fTotalShares, fHeldShares, fNav, fTotAsset, fRealEst, fOtherStock,
-    fTradeShares, fAcqPerShare, fOtherInc, fSpousePriorGift,
-    fEstate, fDebts, fCohabVal, fCohabDebt, fNetFin,
-    fPriorHeirs, fPriorSpouseBase, fPriorTotBase, fPriorPaidTax, fPriorNonHeir,
-    fChildren, fSpouseActual,
-  ]) {
-    if (!r.ok) errors.push(r.error);
-  }
-  if (errors.length > 0) return invalidResult("unlisted-stock", errors);
-
-  const netIncome1 = fNi1.value;
-  const netIncome2 = fNi2.value;
-  const netIncome3 = fNi3.value;
-  const totalShares = fTotalShares.value;
-  const heldShares = fHeldShares.value;
-  const netAssetValue = fNav.value;
-  const totalAssetValue = fTotAsset.value;
-  const realEstateValue = fRealEst.value;
-  const otherStockValue = fOtherStock.value;
-  const under3YearsOrLiquidating = parseBoolField(raw.under3YearsOrLiquidating, false);
-  const isMajorShareholder = parseBoolField(raw.isMajorShareholder, true);
-  const isSmeOrMidsize = parseBoolField(raw.isSmeOrMidsize, true);
-
-  const tradeShares = fTradeShares.value;
-  const acqPricePerShare = fAcqPerShare.value;
-  const otherIncomeBase = fOtherInc.value;
-  const isLargeStockholder = parseBoolField(raw.isLargeStockholder, true);
-  const spousePriorGift10yr = fSpousePriorGift.value;
-
-  const estateTotal = fEstate.value;
-  const debtsAndFuneral = fDebts.value;
-  const cohabitingHouseValue = fCohabVal.value;
-  const cohabitingHouseDebt = fCohabDebt.value;
-  const cohabitingEligible = parseBoolField(raw.cohabitingEligible, false);
-  const netFinancialAssets = fNetFin.value;
-  const priorGiftHeirs10yr = fPriorHeirs.value;
-  const priorGiftSpouseBase = fPriorSpouseBase.value;
-  const priorGiftTotalBase = fPriorTotBase.value;
-  const priorGiftPaidTax = fPriorPaidTax.value;
-  const priorGiftNonHeir5yr = fPriorNonHeir.value;
-  const spouseAlive = parseBoolField(raw.spouseAlive, true);
-  const childrenCount = fChildren.value;
-  const spouseActualShare = fSpouseActual.value;
-  const spouseDividedInTime = parseBoolField(raw.spouseDividedInTime, true);
-
-  // 시트 2: 보충적 평가 (2026.2.27 개정 상증령 §54④ 단서 반영)
-  const weightedNetIncome = excelRound((netIncome1 * 3 + netIncome2 * 2 + netIncome3 * 1) / 6, 0);
-  const epsWeighted = totalShares > 0 ? excelRound(weightedNetIncome / totalShares, 0) : 0;
-  const incomeValuePerShare = Math.max(0, excelRound(epsWeighted / RATES_2026.capitalizationRate, 0));
-  const navPerShare = totalShares > 0 ? Math.max(0, excelRound(netAssetValue / totalShares, 0)) : 0;
-  const realEstateRatio = totalAssetValue > 0 ? realEstateValue / totalAssetValue : 0;
-  const otherStockRatio = totalAssetValue > 0 ? otherStockValue / totalAssetValue : 0;
-  const is80Rule =
-    realEstateRatio >= RATES_2026.reform2026RatioThreshold ||
-    otherStockRatio >= RATES_2026.reform2026RatioThreshold;
-  const is50RealEstate = realEstateRatio >= RATES_2026.realEstateExcessRatio;
-
-  let valuationType;
-  if (under3YearsOrLiquidating) {
-    valuationType = "순자산100%(3년미만/청산)";
-  } else if (is80Rule) {
-    valuationType = "2026개정 80%↑[MAX(가중,순자산)]";
-  } else if (is50RealEstate) {
-    valuationType = "부동산과다50%↑(2:3)";
-  } else {
-    valuationType = "일반법인(3:2)";
-  }
-
-  const weightedAvgPerShare = is50RealEstate
-    ? excelRound((incomeValuePerShare * 2 + navPerShare * 3) / 5, 0)
-    : excelRound((incomeValuePerShare * 3 + navPerShare * 2) / 5, 0);
-  const nav80Floor = excelRound(navPerShare * RATES_2026.navFloorRate, 0);
-
-  const prePremium2026 = under3YearsOrLiquidating
-    ? navPerShare
-    : is80Rule
-    ? Math.max(weightedAvgPerShare, navPerShare)
-    : Math.max(weightedAvgPerShare, nav80Floor);
-
-  const prePremiumOld =
-    under3YearsOrLiquidating || is80Rule
-      ? navPerShare
-      : Math.max(weightedAvgPerShare, nav80Floor);
-
-  const reformDiffPerShare = prePremium2026 - prePremiumOld;
-  const premiumApplied = isMajorShareholder && !isSmeOrMidsize;
-  const finalPricePerShare = premiumApplied
-    ? excelRound(prePremium2026 * (1 + RATES_2026.majorShareholderPremium), 0)
-    : prePremium2026;
-  const heldTotalValue = finalPricePerShare * heldShares;
-  const committeeLow = excelRound(finalPricePerShare * 0.7, 0);
-  const committeeHigh = excelRound(finalPricePerShare * 1.3, 0);
-
-  // 시트 3: 자기주식 이익소각 vs 처분목적 양도 vs 배우자증여 후 소각
-  const tradeAmount = tradeShares * finalPricePerShare;
-  const origCost = tradeShares * acqPricePerShare;
-  const tradeGain = Math.max(0, tradeAmount - origCost);
-
-  // ① 소각목적 (의제배당)
-  let opt1NatTax = 0;
-  if (tradeGain > 0) {
-    if (tradeGain <= RATES_2026.divSeparateThreshold) {
-      opt1NatTax = excelRound(tradeGain * RATES_2026.divWithholdingRate, 0);
-    } else {
-      const excess = tradeGain - RATES_2026.divSeparateThreshold;
-      const grossUp = excelRound(excess * RATES_2026.divGrossUpRate, 0);
-      const combinedBase = otherIncomeBase + excess + grossUp;
-      const combinedTax = calcIncomeTax(combinedBase).tax;
-      const baseOtherTax = calcIncomeTax(otherIncomeBase).tax;
-      const compA =
-        combinedTax -
-        baseOtherTax +
-        excelRound(RATES_2026.divSeparateThreshold * RATES_2026.divWithholdingRate, 0) -
-        grossUp;
-      const compB = excelRound(tradeGain * RATES_2026.divWithholdingRate, 0);
-      opt1NatTax = Math.max(compA, compB);
+  // ---- A. 보충적 평가 ----
+  gate("g.val", "비상장주식 평가 조건", ["g.timing"], () => {
+    const m = req(["netIncome1", "netIncome2", "netIncome3", "totalShares", "heldShares", "netAssetValue", "totalAssetValue", "realEstateValue", "otherStockValue", "under3YearsOrLiquidating", "companySize", "isMajorShareholder", "majorPremiumExempt"]);
+    if (m) return m;
+    if (v.heldShares > v.totalShares) return needInput("평가대상 보유주식수가 발행주식총수보다 많습니다.");
+    // 상증세법 시행령 §55①: 순자산가액 = 총자산가액 − 부채총액(≥0)이므로 순자산가액이 총자산가액을 넘을 수 없다
+    if (v.netAssetValue > v.totalAssetValue) return needInput("법인 순자산가액(총자산 − 부채)이 총자산가액보다 큽니다. 두 금액을 다시 확인해 주세요.");
+    if (v.realEstateValue + v.otherStockValue > v.totalAssetValue) return needInput("보유 부동산 등 가액과 타법인 주식 가액의 합이 총자산가액보다 큽니다.");
+    if (v.companySize === "일반" && v.isMajorShareholder === true && v.majorPremiumExempt === "불확실") {
+      return outOfScope("일반기업 최대주주 할증 배제 여부(상증령 §53⑧ — 3년 계속 법인세법상 결손·신고기한 내 청산 확정 등)는 법인세 신고서와 청산 결의로 확인해야 해 평가액을 계산하지 않습니다.");
     }
-  }
-  const opt1LocalTax = excelRound(opt1NatTax * RATES_2026.localIncomeTaxRate, 0);
-  const opt1Total = opt1NatTax + opt1LocalTax;
-  let opt1ExtraHealth = 0;
-  if (tradeGain > RATES_2026.divSeparateThreshold) {
-    const h =
-      excelRound(
-        Math.min(
-          ((tradeGain - RATES_2026.divSeparateThreshold) / 12) * RATES_2026.healthRateTotal,
-          RATES_2026.healthMonthlyCap
-        ),
-        0
-      ) * 12;
-    const ltc = excelRound(h * (RATES_2026.longTermCareIncomeRate / RATES_2026.healthRateTotal), 0);
-    opt1ExtraHealth = h + ltc;
-  }
-
-  // ② 처분목적 (양도소득)
-  const opt2Base = Math.max(0, tradeGain - RATES_2026.transferBasicDeduction);
-  let opt2NatTax = 0;
-  if (opt2Base > 0) {
-    if (isLargeStockholder) {
-      opt2NatTax =
-        opt2Base <= 300_000_000
-          ? excelRound(opt2Base * RATES_2026.stockLargeRateLow, 0)
-          : 60_000_000 + excelRound((opt2Base - 300_000_000) * RATES_2026.stockLargeRateHigh, 0);
-    } else {
-      opt2NatTax = isSmeOrMidsize
-        ? excelRound(opt2Base * RATES_2026.stockSmallSmeRate, 0)
-        : excelRound(opt2Base * RATES_2026.stockSmallNonSmeRate, 0);
-    }
-  }
-  const opt2LocalTax = excelRound(opt2NatTax * RATES_2026.localIncomeTaxRate, 0);
-  const opt2Stt = excelRound(tradeAmount * RATES_2026.sttUnlistedRate, 0);
-  const opt2Total = opt2NatTax + opt2LocalTax + opt2Stt;
-
-  // ③ 배우자 증여(6억 공제) 후 소각
-  const opt3GiftBase = Math.max(
-    0,
-    tradeAmount + spousePriorGift10yr - RATES_2026.spouseGiftDeduction
-  );
-  const opt3GiftCalc = calcGiftInheritanceTax(opt3GiftBase).tax;
-  const opt3ReportCredit = excelRound(opt3GiftCalc * RATES_2026.reportCreditRate, 0);
-  const opt3FormalTax = Math.max(0, opt3GiftCalc - opt3ReportCredit);
-  const opt3SubstanceRiskTax =
-    opt1Total + excelRound(opt1NatTax * RATES_2026.underreportPenaltyRate, 0);
-
-  // 시트 4: 상속세 · 배우자 분할 3안
-  const netEstate = Math.max(0, estateTotal - debtsAndFuneral);
-  const priorGiftSum = priorGiftHeirs10yr + priorGiftNonHeir5yr;
-  const taxableEstate = netEstate + priorGiftSum;
-  const spouseLegalRatio = !spouseAlive ? 0 : 1.5 / (1.5 + childrenCount);
-  const spouseLegalCap = !spouseAlive
-    ? 0
-    : Math.max(
-        0,
-        excelRound(
-          (netEstate - priorGiftNonHeir5yr + priorGiftHeirs10yr) * spouseLegalRatio,
-          0
-        ) - priorGiftSpouseBase
-      );
-
-  const isSpouseSoleHeir = spouseAlive && childrenCount === 0;
-  const lumpSumOrBasic = isSpouseSoleHeir
-    ? RATES_2026.basicInheritanceDeduction
-    : Math.max(
-        RATES_2026.lumpSumDeduction,
-        RATES_2026.basicInheritanceDeduction + RATES_2026.childDeductionEach * childrenCount
-      );
-
-  let financialDeduction;
-  if (netFinancialAssets <= 20_000_000) {
-    financialDeduction = netFinancialAssets;
-  } else if (netFinancialAssets <= 100_000_000) {
-    financialDeduction = 20_000_000;
-  } else {
-    financialDeduction = Math.min(
-      excelRound(netFinancialAssets * RATES_2026.financialDedRate, 0),
-      RATES_2026.financialDedCap
-    );
-  }
-
-  const cohabitingDeduction = cohabitingEligible
-    ? Math.min(Math.max(0, cohabitingHouseValue - cohabitingHouseDebt), RATES_2026.cohabitingDedCap)
-    : 0;
-
-  const sec24Cap =
-    taxableEstate <= 500_000_000
-      ? Math.max(0, taxableEstate - priorGiftNonHeir5yr)
-      : Math.max(0, taxableEstate - priorGiftNonHeir5yr - priorGiftTotalBase);
-
-  function calcInheritanceScenario(spouseDed, spouseEstateFor2nd) {
-    const dedSum = lumpSumOrBasic + spouseDed + financialDeduction + cohabitingDeduction;
-    const finalDed = Math.min(dedSum, sec24Cap);
-    const capTrimmed = Math.max(0, dedSum - finalDed);
-    const taxBase = Math.max(0, taxableEstate - finalDed);
-    const calc = calcGiftInheritanceTax(taxBase);
-    const priorCredit = Math.min(
-      priorGiftPaidTax,
-      taxBase > 0 ? excelRound(calc.tax * Math.min(1, priorGiftTotalBase / taxBase), 0) : 0
-    );
-    const reportCredit = excelRound(
-      Math.max(0, calc.tax - priorCredit) * RATES_2026.reportCreditRate,
-      0
-    );
-    const finalTax = Math.max(0, calc.tax - priorCredit - reportCredit);
-
-    // 2차 상속(배우자 사망 시) 참고 추정
-    const base2 = Math.max(0, spouseEstateFor2nd - RATES_2026.lumpSumDeduction);
-    const raw2 = calcGiftInheritanceTax(base2).tax;
-    const sec2Tax = Math.max(0, raw2 - excelRound(raw2 * RATES_2026.reportCreditRate, 0));
-
+    return null;
+  });
+  calc("val", "1주당 보충적 평가액", ["g.val"], () => {
+    const liquidating = v.under3YearsOrLiquidating === true;
+    const hasIncomeInputs = !liquidating && typeof v.netIncome1 === "number" && typeof v.netIncome2 === "number" && typeof v.netIncome3 === "number";
+    const weightedNetIncome = hasIncomeInputs ? excelRound((v.netIncome1 * 3 + v.netIncome2 * 2 + v.netIncome3) / 6, 0) : null;
+    const incomeValuePerShare = hasIncomeInputs ? Math.max(0, excelRound(excelRound(weightedNetIncome / v.totalShares, 0) / R.capitalizationRate, 0)) : null;
+    const navPerShare = Math.max(0, excelRound(v.netAssetValue / v.totalShares, 0));
+    const realEstateRatio = v.totalAssetValue > 0 ? v.realEstateValue / v.totalAssetValue : 0;
+    const otherStockRatio = v.totalAssetValue > 0 ? v.otherStockValue / v.totalAssetValue : 0;
+    const is80Rule = realEstateRatio >= R.reform2026RatioThreshold || otherStockRatio >= R.reform2026RatioThreshold;
+    const is50RealEstate = realEstateRatio >= R.realEstateExcessRatio;
+    // 상증세법 시행령 §54④ 1·2·6호(3년 미만·청산·휴폐업·잔여 존속기한 3년 이내)는 단서(제3호·제5호) 적용 대상이 아니라 순자산가치 100% 단독 평가
+    const is80Applied = !liquidating && is80Rule;
+    const valuationType = liquidating ? "순자산100%(3년미만/청산/존속기한)" : is80Rule ? "2026개정 80%↑[MAX(가중,순자산)]" : is50RealEstate ? "부동산과다50%↑(2:3)" : "일반법인(3:2)";
+    const weightedAvgPerShare = hasIncomeInputs
+      ? is50RealEstate
+        ? excelRound((incomeValuePerShare * 2 + navPerShare * 3) / 5, 0)
+        : excelRound((incomeValuePerShare * 3 + navPerShare * 2) / 5, 0)
+      : null;
+    const nav80Floor = excelRound(navPerShare * R.navFloorRate, 0);
+    const prePremium = liquidating ? navPerShare : is80Rule ? Math.max(weightedAvgPerShare, navPerShare) : Math.max(weightedAvgPerShare, nav80Floor);
+    const prePremiumOld = liquidating || is80Rule ? navPerShare : Math.max(weightedAvgPerShare, nav80Floor);
+    // 상증세법 §63③ · 시행령 §53⑧: 중소·중견기업과 3년 계속 법인세법상 결손·청산 확정 등 배제 사유 해당 법인은 최대주주 할증 제외
+    const premiumApplied = v.companySize === "일반" && v.isMajorShareholder === true && v.majorPremiumExempt === "해당없음";
+    const finalPricePerShare = premiumApplied ? excelRound(prePremium * (1 + R.majorShareholderPremium), 0) : prePremium;
+    const oldFinalPricePerShare = premiumApplied ? excelRound(prePremiumOld * (1 + R.majorShareholderPremium), 0) : prePremiumOld;
     return {
-      spouseDed,
-      dedSum,
-      finalDed,
-      capTrimmed,
-      taxBase,
-      marginalRate: calc.rate,
-      calcTax: calc.tax,
-      priorCredit,
-      reportCredit,
-      finalTax,
-      sec2Tax,
-      combined12: finalTax + sec2Tax,
+      weightedNetIncome, incomeValuePerShare, navPerShare, realEstateRatio, otherStockRatio, is80Rule, liquidating, is80Applied, valuationType,
+      weightedAvgPerShare, prePremium, prePremiumOld, oldFinalPricePerShare, reformDiffPerShare: finalPricePerShare - oldFinalPricePerShare, premiumApplied,
+      finalPricePerShare, heldTotalValue: finalPricePerShare * v.heldShares,
+      committeeLow: excelRound(finalPricePerShare * 0.7, 0), committeeHigh: excelRound(finalPricePerShare * 1.3, 0),
     };
-  }
-
-  const spDedMin5 = !spouseAlive ? 0 : RATES_2026.spouseInhMin;
-  const spDedActual = !spouseAlive
-    ? 0
-    : !spouseDividedInTime
-    ? RATES_2026.spouseInhMin
-    : Math.max(
-        RATES_2026.spouseInhMin,
-        Math.min(spouseActualShare, spouseLegalCap, RATES_2026.spouseInhMax)
-      );
-  const spDedLegalMax = !spouseAlive
-    ? 0
-    : Math.max(RATES_2026.spouseInhMin, Math.min(spouseLegalCap, RATES_2026.spouseInhMax));
-
-  const inhMin5 = calcInheritanceScenario(spDedMin5, spouseAlive ? 500_000_000 : 0);
-  const inhActual = calcInheritanceScenario(spDedActual, spouseAlive ? spouseActualShare : 0);
-  const inhLegalMax = calcInheritanceScenario(
-    spDedLegalMax,
-    spouseAlive ? Math.min(spouseLegalCap, RATES_2026.spouseInhMax) : 0
-  );
-
-  // 시트 5: 연부연납 현금흐름 (안② 실제 분할안 기준, 연 3.1%)
-  const instPrincipal = inhActual.finalTax;
-  const instYears =
-    installmentType === "가업(20년)"
-      ? RATES_2026.installmentYearsFamilyBiz
-      : RATES_2026.installmentYearsGeneral;
-  const instCount = instYears + 1;
-  const instRate = RATES_2026.installmentInterestRate;
-  const baseInstallment = excelRound(instPrincipal / instCount, 0);
-
-  let instStatus;
-  if (instPrincipal <= RATES_2026.installmentMinTax) {
-    instStatus = "신청 불가 (납부세액 2,000만 원 이하)";
-  } else if (baseInstallment <= 10_000_000) {
-    instStatus = "기간 단축 필요 (회당 납부액 1,000만 원 이하)";
-  } else {
-    instStatus = "연부연납 가능 (납세담보 필수)";
-  }
-
-  const instSchedule = [];
-  let prevBeg = instPrincipal;
-  let prevPay = 0;
-  let cumPaid = 0;
-  let totalInterest = 0;
-
-  for (let y = 0; y <= instYears; y += 1) {
-    const begBal = y === 0 ? instPrincipal : Math.max(0, prevBeg - prevPay);
-    const payPrincipal = y === instYears ? begBal : baseInstallment;
-    const interest = y === 0 ? 0 : excelRound(begBal * instRate, 0);
-    const total = payPrincipal + interest;
-    cumPaid += total;
-    totalInterest += interest;
-    instSchedule.push({
-      year: y,
-      label: y === 0 ? "0년차 (신고납부)" : `${y}년차`,
-      begBal,
-      payPrincipal,
-      interest,
-      total,
-      cumPaid,
-    });
-    prevBeg = begBal;
-    prevPay = payPrincipal;
-  }
-
-  // 세무함정 자동 경보
-  const alerts = [];
-  if (is80Rule) {
-    alerts.push({
-      level: reformDiffPerShare > 0 ? "danger" : "warn",
-      tag: "2026개정",
-      title: `부동산/주식 80%↑ 법인 — 2026.2.27 개정 상증령 §54④ 단서 발동 (${formatSignedKrw(reformDiffPerShare)}/주)`,
-      body:
-        reformDiffPerShare > 0
-          ? `구법 순자산 100%(${formatKrw(prePremiumOld)}) 대신 MAX(가중평균, 순자산가치)가 적용되어 주당 평가액이 ${formatKrw(reformDiffPerShare)} 상승했습니다.`
-          : "부동산·주식 비율 80% 이상 법인으로 MAX(가중평균, 순자산가치)가 적용됩니다.",
-    });
-  } else {
-    alerts.push({
-      level: "ok",
-      tag: "평가유형",
-      title: `${valuationType} · 최종 1주당 ${formatKrw(finalPricePerShare)}`,
-      body: `순손익가치 ${formatKrw(incomeValuePerShare)} · 순자산가치 ${formatKrw(navPerShare)} · 평가심의위 신청 가능 범위(70~130%) ${formatKrw(committeeLow)} ~ ${formatKrw(committeeHigh)}.`,
-    });
-  }
-
-  if (tradeShares > 0) {
-    alerts.push({
-      level: "danger",
-      tag: "거래리스크",
-      title: `자기주식 거래 리스크: 배우자 증여 후 단기 소각 적출 시 추징 추정 ${formatKrw(opt3SubstanceRiskTax)}`,
-      body: "① 회사가 소각(자본감소)하려고 사들이는 자기주식의 대가는 의제배당이고(소득세법 §17②1호), 매매로 신고했더라도 취득 뒤 처분 실체가 없으면 거래의 실질에 따라 의제배당으로 다시 과세될 수 있습니다(국세기본법 §14). ② 자기주식 취득은 배당가능이익 한도와 상법 §341의 절차를 지켜야 하며, 이를 어긴 취득은 효력이 문제되어 지급 대금의 세무상 처리(업무무관 가지급금 해당 여부 등)를 따로 검토해야 합니다. ③ 배우자에게 증여한 뒤 곧바로 소각하는 거래는 실질과세(국세기본법 §14)로 당초 주주의 의제배당으로 재구성될 수 있고, 증여 후 1년 내 양도분에는 주식 이월과세(소득세법 §97조의2)가 적용됩니다.",
-    });
-  }
-
-  if (isSpouseSoleHeir) {
-    alerts.push({
-      level: "danger",
-      tag: "경보",
-      title: "상속인이 배우자 한 명뿐 — 일괄공제 5억 원 배제 (기초공제 2억 원만 적용)",
-      body: "자녀 0명은 상속인이 배우자 한 명뿐인 경우로 계산합니다. 이때는 일괄공제 5억 원을 고를 수 없고 기초공제 2억 원과 그 밖의 인적공제만 적용됩니다(상증세법 §21② · 기본통칙 21-0…1). 자녀가 있는데 상속을 포기해 배우자가 단독으로 받게 된 경우는 여기에 해당하지 않아 일괄공제(5억 원)를 선택할 수 있으므로, 자녀 수에 상속을 포기한 자녀까지 넣어 다시 계산하세요. 자녀는 없지만 부모 등 직계존속이나 대습상속인(먼저 사망한 자녀의 자녀 등)이 있는 경우에도 일괄공제를 선택할 수 있으며, 이 계산기는 그 경우를 계산하지 않습니다.",
-    });
-  } else if (inhActual.capTrimmed > 0) {
-    alerts.push({
-      level: "warn",
-      tag: "한도주의",
-      title: `상증세법 §24 상속공제 종합한도 초과로 ${formatKrw(inhActual.capTrimmed)} 차감`,
-      body: "사전증여 합산액·비상속인 유증으로 인해 상속공제 합계가 종합한도에서 깎였습니다. 사전증여 시점과 상속공제 효율을 함께 검토하세요.",
-    });
-  }
-
-  if (spouseAlive && !spouseDividedInTime) {
-    alerts.push({
-      level: "warn",
-      tag: "기한주의",
-      title: "배우자 상속재산 미분할 → 실제 상속액 무관하게 5억 원만 공제",
-      body: "상속세 신고기한으로부터 9개월(사망월 말일+15개월) 이내에 배우자 명의로 등기·명의개서 및 신고를 마쳐야 실제 분할 공제를 받을 수 있습니다.",
-    });
-  }
-
-  alerts.push({
-    level: "info",
-    tag: "연부연납",
-    title: `연부연납 판정: ${instStatus} (2026 확정 연 3.1%, ${installmentType})`,
-    body: `안② 상속세 ${formatKrw(instPrincipal)} 기준 ${instCount}회 분할 시 총 가산금 ${formatKrw(totalInterest)}, 총 납부액 ${formatKrw(cumPaid)}입니다.`,
   });
 
-  const statutes = [
-    "상속세 및 증여세법 제63조제3항(중소·중견 최대주주 할증 배제) · 시행령 제54조(2026.2.27 개정 80%↑ MAX)·제55조·제56조 · 시행규칙 제17조(환원율 10%)",
-    "소득세법 제17조제2항제1호(의제배당)·제3항(Gross-up 10%)·제97조의2(주식 1년 이월과세)·제104조제1항11호 · 증권거래세법 제8조(0.35%)",
-    "상속세 및 증여세법 제13조·제19조(배우자공제)·제21조제2항(상속인이 배우자 한 명뿐이면 일괄공제 배제, 자녀의 상속포기는 제외)·제22조(금융 2억)·제23조의2(동거주택 6억)·제24조(종합한도)·제28조(증여세액공제: 증여 당시 산출세액)·제69조",
-    "상속세 및 증여세법 제71조·제72조 · 국세기본법 시행규칙 제19조의3(2026.3.20 시행 연부연납 가산금 연 3.1%)",
-  ];
+  // ---- B. 자기주식 3안 ----
+  gate("g.trade", "자기주식 거래 조건", ["g.timing"], () => {
+    const m0 = req(["tradeShares"]);
+    if (m0) return m0;
+    if (v.tradeShares === 0) return notApplicable("거래 대상 주식수가 0이면 자기주식 3안은 계산하지 않습니다.");
+    const m = req(["acqPricePerShare", "otherIncomeBase", "isLargeStockholder", "heldShares"]);
+    if (m) return m;
+    if (v.tradeShares > v.heldShares) return needInput("거래 대상 주식수가 평가대상 보유주식수보다 많습니다.");
+    return null;
+  });
+  calc("trade", "자기주식 거래가액", ["g.trade", "val"], (get) => {
+    const tradeAmount = v.tradeShares * get("val").finalPricePerShare;
+    const origCost = v.tradeShares * v.acqPricePerShare;
+    return { tradeAmount, origCost, tradeGain: Math.max(0, tradeAmount - origCost) };
+  });
+  calc("opt1", "① 소각목적 (의제배당)", ["trade"], (get) => {
+    const { tradeGain, tradeAmount } = get("trade");
+    const natTax = calcDividendNatTax(tradeGain, v.otherIncomeBase, calcIncomeTax(v.otherIncomeBase).tax);
+    const total = natTax + excelRound(natTax * R.localIncomeTaxRate, 0);
+    return { natTax, total, effRate: tradeAmount > 0 ? total / tradeAmount : 0 };
+  });
+  gate("g.opt2", "처분목적 양도 세율 조건", ["g.trade"], () => {
+    const m = req(["companySize", "heldOverOneYear"]);
+    if (m) return m;
+    if (v.heldOverOneYear === false) return outOfScope("대주주가 중소기업이 아닌 법인의 주식을 1년 미만 보유하고 양도하면 세율이 달라(소득세법 §104①11호) 이 도구로 계산하지 않습니다.");
+    return null;
+  });
+  calc("opt2", "② 처분목적 (양도소득)", ["trade", "g.opt2"], (get) => {
+    const { tradeGain, tradeAmount } = get("trade");
+    const stt = excelRound(tradeAmount * R.sttUnlistedRate, 0);
+    // 소득세법 §97①3호 · 시행령 §163⑤1호가목: 증빙이 있는 납부 증권거래세는 양도 필요경비로 차감
+    const taxBase = Math.max(0, tradeGain - stt - R.transferBasicDeduction);
+    let natTax;
+    if (v.isLargeStockholder) {
+      natTax = taxBase <= 300_000_000 ? excelRound(taxBase * R.stockLargeRateLow, 0) : 60_000_000 + excelRound((taxBase - 300_000_000) * R.stockLargeRateHigh, 0);
+    } else {
+      // 소득세법 §104①11호 나목: 대주주 아닌 자 — 중소기업 주식 10%, 그 외(중견 포함) 20%
+      natTax = excelRound(taxBase * (v.companySize === "중소" ? R.stockSmallSmeRate : R.stockSmallNonSmeRate), 0);
+    }
+    const total = natTax + excelRound(natTax * R.localIncomeTaxRate, 0) + stt;
+    return { taxBase, natTax, stt, total, effRate: tradeAmount > 0 ? total / tradeAmount : 0 };
+  });
+  gate("g.opt3", "배우자 증여 조건", ["g.trade"], () => {
+    const m = req(["spousePriorGift"]);
+    if (m) return m;
+    if (v.spousePriorGift === true) return outOfScope("10년 안에 배우자에게 증여한 재산이 있으면 합산과세와 기납부세액공제를 증여 건별 자료로 계산해야 합니다.");
+    return null;
+  });
+  calc("opt3", "③ 배우자 증여(6억 공제) 후 소각 — 증여세", ["trade", "g.opt3"], (get) => {
+    const { tradeAmount } = get("trade");
+    const giftBase = Math.max(0, tradeAmount - R.spouseGiftDeduction);
+    const c = calcGiftInheritanceTax(giftBase);
+    const total = Math.max(0, c.tax - excelRound(c.tax * R.reportCreditRate, 0));
+    return { giftBase, total, effRate: tradeAmount > 0 ? total / tradeAmount : 0 };
+  });
+  calc("opt3risk", "배우자 증여 후 소각이 의제배당으로 다시 과세될 때의 추정액", ["opt1", "g.opt3"], (get) => {
+    const o = get("opt1");
+    return o.total + excelRound(o.natTax * R.underreportPenaltyRate, 0);
+  });
+  calc("cmp12", "의제배당과 처분양도의 세액 차이", ["opt1", "opt2"], (get) => get("opt1").total - get("opt2").total);
 
+  // ---- C. 상속세 ----
+  gate("g.inh", "상속세 계산 조건", ["g.timing"], () => {
+    // 가업상속공제(상증세법 §18조의2) 적용 예정이면 상속세 과세표준 자체가 달라지므로 상속세·연부연납 모두 차단한다
+    if (v.installmentType === "가업(20년)" && v.familyBizInstallmentQualified === "가업상속공제적용") {
+      return outOfScope("가업상속공제(상증세법 §18조의2)를 함께 적용하는 경우 상속세 과세표준과 연부연납 대상 세액이 모두 달라지므로 별도 계산이 필요합니다.");
+    }
+    const m = req(["estateTotal", "debtsAndTaxes", "funeralExpense", "bequestToNonHeir", "spouseAlive", "childrenCount", "hasPredeceasedChild", "ascendantsCount", "hasOtherPersonalDed", "otherPersonalDedAmount", "spouseActualShare", "spouseDividedInTime", "netFinancialAssets", "cohabitingApply", "cohabitingHouseValue", "cohabitingHouseDebt", "cohabitingHeirConfirmed", "hasPriorGifts", "priorGifts", "priorGiftSpecial"]);
+    if (m) return m;
+    if (v.estateTotal <= 0) return needInput("상속재산 총액은 0보다 커야 합니다.");
+    // 상증세법 시행령 §9②: 거주자 장례비용 공제는 직접 장례비 500만~1,000만 원 + 봉안·자연장지 최대 500만 원(합계 500만~1,500만 원)
+    if (v.funeralExpense < 5_000_000 || v.funeralExpense > 15_000_000) {
+      return needInput("거주자 상속의 장례비용 공제액(상증령 §9②)은 최소 500만 원(실비 500만 원 미만 시 500만 원) 이상, 최대 1,500만 원(장례비 1,000만 + 봉안·자연장지 500만) 이하로 입력해 주세요.");
+    }
+    if (v.hasPredeceasedChild === true) return outOfScope("먼저 사망했거나 상속결격인 자녀가 있으면 대습상속(민법 §1001·§1003②)으로 상속인 구성과 법정상속분이 달라져 계산하지 않습니다.");
+    if (v.spouseAlive === false && v.childrenCount === 0 && !(v.ascendantsCount > 0)) return outOfScope("배우자·자녀·직계존속이 모두 없으면 형제자매 등이 상속인이 되어 공제 구성이 달라집니다.");
+    if (v.priorGiftSpecial === true) return outOfScope("재차증여·공제 기사용·세대 생략·특례 증여·수증자 4명 이상·상속인 아닌 사람에 대한 사전증여는 증여 건별 신고 자료로 계산해야 합니다.");
+    if (v.debtsAndTaxes > v.estateTotal) return outOfScope("공과금·채무 합계가 상속재산보다 크면 한정승인·상속포기 검토가 먼저입니다.");
+    if (v.bequestToNonHeir > v.estateTotal) return needInput("상속인이 아닌 사람에게 유증한 재산이 상속재산 총액보다 큽니다.");
+    // 상증세법 §22: 순금융재산가액(금융자산 − 금융채무)은 상속재산 총액을 넘을 수 없다
+    if (v.netFinancialAssets > v.estateTotal) return needInput("순금융재산가액이 상속재산 총액보다 큽니다.");
+    // 상증세법 시행령 §17①2호: 배우자 법정상속분 한도 기준 재산은 공과금·채무만 차감(장례비 미차감)
+    const spouseEstateA = v.estateTotal - v.debtsAndTaxes;
+    if (v.spouseAlive === true && !isSoleSpouse(v)) {
+      if (v.spouseActualShare + v.bequestToNonHeir > v.estateTotal) return needInput("배우자 실제 분할상속액과 상속인 아닌 사람에 대한 유증의 합이 상속재산 총액보다 큽니다.");
+      if (v.spouseActualShare > spouseEstateA) return needInput("배우자 실제 분할상속액(채무 차감 순액 기준)이 공과금·채무 차감 후 상속재산보다 큽니다.");
+    }
+    if (v.cohabitingApply === true) {
+      if (v.cohabitingHeirConfirmed === false) return needInput("동거주택 상속공제는 요건을 갖춘 직계비속 상속인이 그 주택을 상속받아야 합니다(상증세법 §23조의2). 그렇지 않으면 공제 적용을 '아니오'로 바꿔 주세요.");
+      if (v.cohabitingHouseValue <= 0) return needInput("동거주택 상속공제를 적용하려면 동거 상속주택가액이 0보다 커야 합니다.");
+      if (v.cohabitingHouseDebt > v.cohabitingHouseValue) return needInput("동거주택 담보채무가 주택가액보다 큽니다.");
+      // 상증세법 §14·§23조의2①: 주택 담보채무는 전체 공과금·채무 합계(장례비 제외)에 포함되어야 한다
+      if (v.cohabitingHouseDebt > v.debtsAndTaxes) return needInput("동거주택 담보채무는 전체 '공과금 · 채무 합계(장례비 제외)' 안에 포함되어야 합니다. 담보채무가 전체 공과금·채무 합계보다 큽니다.");
+      // 상증세법 §22·§23조의2: 동거주택(부동산)과 순금융재산(금융자산 − 금융채무)은 서로 다른 구성재산이므로 합계가 총상속재산을 넘을 수 없다
+      if (v.cohabitingHouseValue + v.netFinancialAssets > v.estateTotal) return needInput("동거주택 가액과 순금융재산가액의 합이 상속재산 총액보다 큽니다. 재산 구성을 다시 확인해 주세요.");
+    }
+    if (v.hasPriorGifts === true) {
+      const rows = v.priorGifts;
+      if (rows.length > PRIOR_GIFT_MAX_ROWS) return outOfScope("사전증여 수증자가 4명 이상이면 계산하지 않습니다.");
+      if (rows.some((r) => r.amount <= 0)) return needInput("사전증여 가액은 0보다 커야 합니다.");
+      const spouseRows = rows.filter((r) => r.relation === "배우자").length;
+      const childRows = rows.filter((r) => r.relation === "성년자녀" || r.relation === "미성년자녀").length;
+      const ascRows = rows.filter((r) => r.relation === "직계존속").length;
+      if (spouseRows > 1) return needInput("사전증여 행은 서로 다른 사람이어야 합니다. 배우자 행은 1개만 넣을 수 있습니다.");
+      if (spouseRows === 1 && v.spouseAlive === false) return needInput("배우자가 없는데 배우자 사전증여 행이 있습니다.");
+      if (childRows > v.childrenCount) return needInput("사전증여 행은 서로 다른 사람이어야 합니다. 자녀 행 수가 자녀 수보다 많습니다.");
+      if (ascRows > 0 && v.childrenCount > 0) return needInput("자녀가 있으면 직계존속(부모 등)은 법정상속인이 아니므로 5년 내 상속인 외 사전증여에 해당합니다. 아래 특수 사전증여 질문에서 '예'를 선택해 주세요.");
+      if (ascRows > (v.ascendantsCount || 0)) return needInput("사전증여 행은 서로 다른 사람이어야 합니다. 직계존속 행 수가 상속인인 직계존속 수보다 많습니다.");
+    }
+    return null;
+  });
+
+  calc("inh.common", "상속세 과세가액·공제 한도", ["g.inh"], () => {
+    const gifts = v.hasPriorGifts === true ? calcPriorGiftRows(v.priorGifts) : [];
+    const giftAmountSum = gifts.reduce((s, g) => s + g.amount, 0);
+    const giftBaseSum = gifts.reduce((s, g) => s + g.taxBase, 0);
+    const giftTaxSum = gifts.reduce((s, g) => s + g.tax, 0);
+    const spouseGiftBase = gifts.filter((g) => g.relation === "배우자").reduce((s, g) => s + g.taxBase, 0);
+    // 상증세법 §13① 후단: 제14조 공과금·장례비·채무 합계가 상속재산을 넘으면 초과액은 0으로 본다
+    const netEstate = Math.max(0, v.estateTotal - v.debtsAndTaxes - v.funeralExpense);
+    const taxableEstate = netEstate + giftAmountSum; // 상증세법 §13①1호: 상속인 10년 내 사전증여 가산
+    // 민법 §1000·§1003·§1009②: 배우자는 직계비속(없으면 직계존속)과 공동상속, 상속분 5할 가산
+    const coHeirs = v.childrenCount > 0 ? v.childrenCount : v.ascendantsCount || 0;
+    const spouseAlive = v.spouseAlive === true;
+    const spouseLegalRatio = spouseAlive ? 1.5 / (1.5 + coHeirs) : 0;
+    // 상증세법 §19①1호 · 시행령 §17①2호: A = 상속재산 − 공과금·채무(장례비용 미차감), 한도 = (A − B + C) × D − E
+    const spouseEstateA = Math.max(0, v.estateTotal - v.debtsAndTaxes);
+    const spouseLegalCap = spouseAlive ? Math.max(0, excelRound((spouseEstateA - v.bequestToNonHeir + giftAmountSum) * spouseLegalRatio, 0) - spouseGiftBase) : 0;
+    // 상증세법 §20① · §21①② · 기본통칙 21-0…1: 기초 2억 + 그 밖의 인적공제(자녀 + 미성년·연로·장애인) vs 일괄공제 5억(배우자 단독은 기초+인적만)
+    const isSpouseSoleHeir = spouseAlive && coHeirs === 0;
+    const extraPersonalDed = v.hasOtherPersonalDed === true ? v.otherPersonalDedAmount : 0;
+    const itemizedPersonal = R.basicInheritanceDeduction + R.childDeductionEach * v.childrenCount + extraPersonalDed;
+    const lumpSumOrBasic = isSpouseSoleHeir ? itemizedPersonal : Math.max(R.lumpSumDeduction, itemizedPersonal);
+    const nfa = v.netFinancialAssets;
+    const financialDeduction = nfa <= 20_000_000 ? nfa : nfa <= 100_000_000 ? 20_000_000 : Math.min(excelRound(nfa * R.financialDedRate, 0), R.financialDedCap);
+    const cohab = v.cohabitingApply === true;
+    const cohabitingDeduction = cohab ? Math.min(v.cohabitingHouseValue - v.cohabitingHouseDebt, R.cohabitingDedCap) : 0;
+    // 상증세법 §24: 1호 상속인 아닌 자 유증, 3호(과세가액 5억 초과 시) 가산한 증여재산의 과세표준
+    const sec24Cap = taxableEstate <= 500_000_000 ? Math.max(0, taxableEstate - v.bequestToNonHeir) : Math.max(0, taxableEstate - v.bequestToNonHeir - giftBaseSum);
+    return {
+      gifts, giftAmountSum, giftBaseSum, giftTaxSum, netEstate, spouseEstateA, taxableEstate, spouseAlive, spouseLegalRatio, spouseLegalCap,
+      isSpouseSoleHeir, itemizedPersonal, lumpSumOrBasic, financialDeduction, cohabitingDeduction, sec24Cap,
+      houseValue: cohab ? v.cohabitingHouseValue : 0,
+      giftCreditExcluded: taxableEstate <= 500_000_000, // 상증세법 §28① 단서
+    };
+  });
+
+  const planCalc = (kind) => (get) => {
+    const c = get("inh.common");
+    if (!c.spouseAlive && kind !== "actual") return notApplicable("배우자가 없으면 배우자 분할안을 비교하지 않습니다.");
+    let spouseDed = 0;
+    let spouseShare = 0; // 그 안에서 배우자가 실제로 취득하는 순상속재산 (공제 한도 30억과 구분)
+    if (c.spouseAlive) {
+      if (c.isSpouseSoleHeir) {
+        // 민법 §1003① · 상증세법 §19①: 배우자 단독상속이면 다른 상속인이 없어 순재산(유증 제외) 전액을 배우자가 취득한다.
+        // 공제는 §19①2호의 30억 원 한도를 적용하되, 실제 취득재산(2차 상속 기준)은 30억으로 자르지 않는다.
+        if (kind === "min") {
+          return notApplicable("배우자 단독상속은 공동상속인이 없어 배우자 몫을 5억 원 미만으로 줄이는 분할안이 성립하지 않습니다. 분할기한 내 등기·신고 미이행 시 5억 공제만 적용되는 경우는 '분할기한 내 등기·신고'를 '아니오'로 선택해 확인하세요.");
+        }
+        const soleNetShare = Math.max(0, c.spouseEstateA - v.bequestToNonHeir);
+        spouseShare = soleNetShare;
+        spouseDed =
+          kind === "actual" && v.spouseDividedInTime === false
+            ? R.spouseInhMin
+            : Math.max(R.spouseInhMin, Math.min(soleNetShare, c.spouseLegalCap, R.spouseInhMax));
+      } else if (kind === "min") {
+        spouseDed = R.spouseInhMin;
+      } else if (kind === "actual") {
+        spouseShare = v.spouseActualShare;
+        spouseDed = v.spouseDividedInTime === true ? Math.max(R.spouseInhMin, Math.min(spouseShare, c.spouseLegalCap, R.spouseInhMax)) : R.spouseInhMin;
+      } else {
+        // 공동상속인 법정상속분 최대안: 공제 상한(30억)과 실제 배분 가능 재산 범위에서 배우자 공제를 최대화하는 분할
+        spouseShare = Math.min(c.spouseLegalCap, R.spouseInhMax, Math.max(0, c.spouseEstateA - v.bequestToNonHeir));
+        spouseDed = Math.max(R.spouseInhMin, Math.min(spouseShare, c.spouseLegalCap, R.spouseInhMax));
+      }
+    }
+    // 안별 배분 가능성: 배우자 몫 + 상속인 아닌 자 유증 + (동거주택 공제 시) 주택가액이 상속재산을 넘으면 그 안은 성립하지 않는다
+    if (spouseShare + v.bequestToNonHeir + c.houseValue > v.estateTotal) {
+      return outOfScope(c.houseValue > 0
+        ? "이 안의 배우자 몫, 상속인 아닌 사람에 대한 유증, 직계비속이 받는 동거주택 가액의 합이 상속재산 총액을 넘어 동거주택 상속공제와 함께 성립하지 않습니다."
+        : "이 안의 배우자 몫과 상속인 아닌 사람에 대한 유증의 합이 상속재산 총액을 넘습니다.");
+    }
+    const dedSum = c.lumpSumOrBasic + spouseDed + c.financialDeduction + c.cohabitingDeduction;
+    const finalDed = Math.min(dedSum, c.sec24Cap);
+    const taxBase = Math.max(0, c.taxableEstate - finalDed);
+    const calcTax = calcGiftInheritanceTax(taxBase);
+    let priorCredit = 0;
+    if (c.gifts.length > 0 && !c.giftCreditExcluded && taxBase > 0 && calcTax.tax > 0) {
+      // 상증세법 §28②: 총액 한도와 수증자별 한도(상증령 §20의4·§3① — 산출세액 × 각자 증여 과세표준 ÷ 총 과세표준)
+      const totalCap = Math.min(c.giftTaxSum, excelRound(calcTax.tax * Math.min(1, c.giftBaseSum / taxBase), 0));
+      const perRow = c.gifts.reduce((s, g) => s + Math.min(g.tax, excelRound(calcTax.tax * Math.min(1, g.taxBase / taxBase), 0)), 0);
+      if (Math.abs(totalCap - perRow) > c.gifts.length) {
+        return outOfScope("사전증여 수증자별 증여세액공제 한도(상증세법 §28② 후단)가 총액 한도와 달라 상속인별 자료로 계산해야 합니다.");
+      }
+      priorCredit = Math.min(totalCap, perRow);
+    }
+    const reportCredit = excelRound(Math.max(0, calcTax.tax - priorCredit) * R.reportCreditRate, 0);
+    const finalTax = Math.max(0, calcTax.tax - priorCredit - reportCredit);
+    // (참고) 2차 상속: 배우자가 받은 재산만 남기고 사망, 일괄공제 5억, 다른 공제·재산 변동 없음 가정
+    let sec2Tax = null;
+    if (c.spouseAlive && kind !== "min") {
+      const raw2 = calcGiftInheritanceTax(Math.max(0, spouseShare - R.lumpSumDeduction)).tax;
+      sec2Tax = Math.max(0, raw2 - excelRound(raw2 * R.reportCreditRate, 0));
+    }
+    return {
+      spouseDed, spouseShare, dedSum, finalDed, capTrimmed: Math.max(0, dedSum - finalDed), taxBase,
+      calcTax: calcTax.tax, belowFloor: calcTax.belowFloor, priorCredit, reportCredit, finalTax,
+      sec2Tax, combined12: sec2Tax === null ? null : finalTax + sec2Tax,
+    };
+  };
+  calc("inh.p1", "안① 배우자 최소공제 5억 (배우자가 받지 않거나 5억 미만)", ["inh.common"], planCalc("min"));
+  calc("inh.p2", "안② 입력한 실제 분할", ["inh.common"], planCalc("actual"));
+  calc("inh.p3", "안③ 배우자 법정상속분 최대", ["inh.common"], planCalc("max"));
+
+  gate("g.inst", "연부연납 조건", ["g.timing", "g.inh"], () => {
+    const m = req(["installmentType", "familyBizInstallmentQualified", "familyBizAssetValue"]);
+    if (m) return m;
+    if (v.installmentType === "가업(20년)") {
+      if (v.familyBizInstallmentQualified === "요건미확인") {
+        return outOfScope("중소·중견기업 20년 연부연납 요건(상증령 §68③)을 충족하지 못하거나 확인이 필요한 경우 가업 20년 연부연납을 계산하지 않습니다. 일반 10년 연부연납으로 비교하거나 요건 확인 후 계산하세요.");
+      }
+      if (v.familyBizInstallmentQualified === "가업상속공제적용") {
+        return outOfScope("가업상속공제(상증세법 §18조의2)를 함께 적용하는 경우 상속세 과세표준과 연부연납 대상 세액이 모두 달라지므로 별도 계산이 필요합니다.");
+      }
+      if (v.familyBizAssetValue <= 0) {
+        return needInput("가업 20년 연부연납을 계산하려면 적격 기업상속재산가액이 0보다 커야 합니다(상증령 §68②~④).");
+      }
+      if (v.familyBizAssetValue > v.estateTotal) {
+        return needInput("적격 기업상속재산가액은 상속재산 총액 이하로 입력해 주세요.");
+      }
+      if (v.familyBizAssetValue + v.bequestToNonHeir > v.estateTotal) {
+        return needInput("적격 기업상속재산가액과 상속인 아닌 사람에 대한 유증의 합이 상속재산 총액을 넘습니다.");
+      }
+      if (v.cohabitingApply === true && v.familyBizAssetValue + v.cohabitingHouseValue + v.bequestToNonHeir > v.estateTotal) {
+        return needInput("적격 기업상속재산가액, 동거주택 가액, 상속인 아닌 사람에 대한 유증의 합이 상속재산 총액을 넘습니다.");
+      }
+    }
+    return null;
+  });
+  calc("inst", "연부연납 (안② 기준)", ["inh.p2", "inh.common", "g.inst"], (get) => {
+    const totalTax = get("inh.p2").finalTax;
+    const isFamilyBiz = v.installmentType === "가업(20년)";
+    const years = isFamilyBiz ? R.installmentYearsFamilyBiz : R.installmentYearsGeneral;
+    const count = years + 1;
+    // 상증세법 §71①: 납부세액 2,000만 원 초과 시에만 연부연납 신청 가능
+    if (totalTax <= R.installmentMinTax) {
+      return notApplicable(`안② 상속세 납부세액(${formatKrw(totalTax)})이 2,000만 원 이하라 연부연납 신청 대상이 아닙니다(상증세법 §71①).`);
+    }
+    // 상증세법 시행령 §68②~④ · 시행규칙 별지 제11호서식 부표 작성방법 7번:
+    // 가업 20년 연부연납 대상 세액 = 상속세 납부세액 × 기업상속재산가액 ÷ 총 상속재산가액(§13 가산 사전증여 포함, 가업상속공제 0원 전제)
+    const instDenominator = v.estateTotal + get("inh.common").giftAmountSum;
+    const bizRatio = isFamilyBiz ? v.familyBizAssetValue / instDenominator : 1;
+    const principal = isFamilyBiz ? excelRound(totalTax * bizRatio, 0) : totalTax;
+    const generalPrincipal = totalTax - principal;
+    if (principal <= R.installmentMinTax) {
+      return outOfScope(
+        `가업 20년 대상 세액(안② 세액 × 기업재산 비율 ${formatPct(bizRatio, 1)} = ${formatKrw(principal)}, 상증령 §68②)이 2,000만 원 이하라 가업 20년 연부연납 대상이 되지 않습니다. 일반 10년 연부연납으로 비교해 보세요.`
+      );
+    }
+    // 상증세법 §71② 단서 · 시행령 §68①: 각 회분(첫 회~마지막 회 전부) 분할납부 세액이 1,000만 원을 초과해야 한다.
+    const baseInstallment = Math.floor(principal / count);
+    if (baseInstallment <= R.installmentMinEach) {
+      const maxCount = Math.floor(principal / (R.installmentMinEach + 1));
+      const maxYears = Math.max(1, Math.min(years - 1, maxCount - 1));
+      return outOfScope(
+        `${isFamilyBiz ? `가업 20년 대상 세액(${formatKrw(principal)}, 기업재산 비율 ${formatPct(bizRatio, 1)})` : `안② 납부세액(${formatKrw(principal)})`}을 ${v.installmentType}(${count}회)로 나누면 매회 분할납부 세액이 1,000만 원 이하가 되어 상증세법 §71② 단서 요건을 충족하지 않습니다(가능 최장 기간 ${maxYears}년 · ${maxYears + 1}회 이하 — 기간 단축 필요).`
+      );
+    }
+    let prevBeg = principal;
+    let prevPay = 0;
+    let totalPaid = 0;
+    let totalInterest = 0;
+    let minPay = Infinity;
+    for (let y = 0; y <= years; y += 1) {
+      const begBal = y === 0 ? principal : Math.max(0, prevBeg - prevPay);
+      const payPrincipal = y === years ? begBal : baseInstallment;
+      if (payPrincipal < minPay) minPay = payPrincipal;
+      const interest = y === 0 ? 0 : excelRound(begBal * R.installmentInterestRate, 0);
+      totalPaid += payPrincipal + interest;
+      totalInterest += interest;
+      prevBeg = begBal;
+      prevPay = payPrincipal;
+    }
+    if (minPay <= R.installmentMinEach) {
+      return outOfScope(`분할 회차 중 1,000만 원 이하 회차가 발생하여 상증세법 §71② 단서 요건을 충족하지 않습니다(기간 단축 필요).`);
+    }
+    const status = isFamilyBiz && generalPrincipal > 0
+      ? `가업 20년 가능 (대상 ${formatManwonShort(principal)} · 비율 ${formatPct(bizRatio, 1)})`
+      : "연부연납 가능 (납세담보 필수)";
+    return { principal, totalTax, bizRatio, generalPrincipal, years, count, baseInstallment, minPay, status, totalInterest, totalPaid };
+  });
+
+  // ---- 표시 ----
+  const t = viewTools(items);
+  const val = t.ok("val") ? t.val("val") : null;
+  const pf = (x) => formatKrw(x.finalTax);
+  const view = {
+    badge: val ? { text: val.valuationType, tone: val.reformDiffPerShare > 0 ? "danger" : "ok" } : null,
+    headline: val
+      ? val.reformDiffPerShare > 0
+        ? `최종 1주당 ${formatKrw(val.finalPricePerShare)} — 2026.2.27 개정으로 주당 ${formatKrw(val.reformDiffPerShare)} 상승`
+        : `최종 1주당 보충적 평가액 ${formatKrw(val.finalPricePerShare)} (보유지분 ${formatKrw(val.heldTotalValue)})`
+      : "일부 항목은 계산하지 않았습니다. 아래 이유를 확인해 주세요.",
+    summary: [
+      t.note(["trade", "opt1", "opt2"], (tr, a, b) => `자기주식 ${v.tradeShares.toLocaleString("ko-KR")}주(${formatKrw(tr.tradeAmount)}) 거래 시 의제배당 ${formatKrw(a.total)} vs 처분양도 ${formatKrw(b.total)}입니다.`),
+      t.note(["inh.p2"], (p) => `상속세(입력한 실제 분할안)는 ${formatKrw(p.finalTax)}입니다.`),
+    ].filter(Boolean).join(" "),
+    kpis: [
+      { label: "최종 1주당 보충적 평가액", value: t.krw("val", (x) => x.finalPricePerShare), tone: val ? (val.reformDiffPerShare > 0 ? "warn" : "optimal") : undefined,
+        tag: t.note(["val"], (x) => (x.reformDiffPerShare > 0 ? `구법 대비 +${formatKrw(x.reformDiffPerShare)}` : x.premiumApplied ? "최대주주 +20%" : "할증 배제")),
+        sub: t.note(["val"], (x) => `${x.incomeValuePerShare === null ? "순자산 단독평가" : `순손익 ${formatKrw(x.incomeValuePerShare)} / `}순자산 ${formatKrw(x.navPerShare)} (심의위 ${formatKrw(x.committeeLow)}~${formatKrw(x.committeeHigh)})`) },
+      { label: "자기주식 세부담 (의제배당 / 처분양도)", value: `${t.krw("opt1", (x) => x.total)} / ${t.krw("opt2", (x) => x.total)}`, tone: "highlight",
+        tag: t.note(["cmp12"], (d) => (d >= 0 ? "처분양도 저세부담" : "의제배당 저세부담")),
+        sub: t.note(["opt3"], (x) => `배우자증여 형식 ${formatManwonShort(x.total)}`) },
+      { label: "상속세 (입력한 실제 분할안)", value: t.krw("inh.p2", (x) => x.finalTax),
+        tag: t.note(["inst"], (x) => x.status),
+        sub: t.ok("inh.p1") && t.ok("inh.p3")
+          ? `최소공제안 ${formatManwonShort(t.val("inh.p1").finalTax)} / 법정최대안 ${formatManwonShort(t.val("inh.p3").finalTax)}`
+          : t.ok("inh.p2") && t.ok("inh.common") && t.val("inh.common").isSpouseSoleHeir
+          ? `단독상속 취득 ${formatManwonShort(t.val("inh.p2").spouseShare)} · 배우자공제 ${formatManwonShort(t.val("inh.p2").spouseDed)}`
+          : "" },
+    ],
+    tables: [
+      {
+        title: "비상장주식 보충적 평가",
+        headers: [{ label: "항목" }, { label: "값", num: true }],
+        rows: [
+          row(["평가 유형", t.txt("val", (x) => x.valuationType)]),
+          row(["1주당 순손익가치", t.txt("val", (x) => (x.incomeValuePerShare === null ? "해당 없음 (순자산 단독평가)" : formatKrw(x.incomeValuePerShare)))]),
+          row(["1주당 순자산가치", t.krw("val", (x) => x.navPerShare)]),
+          row([{ text: "최종 1주당 평가액", note: t.note(["val"], (x) => (x.premiumApplied ? "최대주주 할증 20% 포함" : "최대주주 할증 없음")) }, t.krw("val", (x) => x.finalPricePerShare)], "row-total"),
+          row(["구법 대비 차이 (1주당)", t.txt("val", (x) => formatSignedKrw(x.reformDiffPerShare))], "row-sub"),
+          row(["보유 지분 총 평가액", t.krw("val", (x) => x.heldTotalValue)], "row-sub"),
+        ],
+      },
+      {
+        title: "자기주식 3안 세부담 비교",
+        headers: [{ label: "항목" }, { label: "① 소각목적 (의제배당)", num: true }, { label: "② 처분목적 (양도소득)", num: true }, { label: "③ 배우자증여 후 소각", num: true }],
+        rows: [
+          row([{ text: "거래 당시 세액", note: t.note(["trade"], (x) => `거래가액 ${formatKrw(x.tradeAmount)}`) }, t.krw("opt1", (x) => x.total), t.krw("opt2", (x) => x.total), t.krw("opt3", (x) => x.total)], "row-total"),
+          row(["거래가액 대비 세부담률", t.txt("opt1", (x) => formatPct(x.effRate, 1)), t.txt("opt2", (x) => formatPct(x.effRate, 1)), t.txt("opt3", (x) => formatPct(x.effRate, 1))], "row-sub"),
+          row([{ text: "의제배당으로 다시 과세될 때", note: "실질과세로 재구성되는 경우의 추정액" }, "—", t.krw("opt1", (x) => x.total), t.krw("opt3risk")], "row-sub"),
+        ],
+      },
+      {
+        title: "상속세 배우자 분할 3안",
+        headers: [{ label: "항목" }, { label: "안① 최소공제 5억", num: true }, { label: "안② 입력한 실제 분할", num: true }, { label: "안③ 법정상속분 최대", num: true }],
+        rows: [
+          row(["배우자 상속공제", t.krw("inh.p1", (x) => x.spouseDed), t.krw("inh.p2", (x) => x.spouseDed), t.krw("inh.p3", (x) => x.spouseDed)]),
+          row(["상속세 과세표준", t.krw("inh.p1", (x) => x.taxBase), t.krw("inh.p2", (x) => x.taxBase), t.krw("inh.p3", (x) => x.taxBase)]),
+          row(["증여세액공제 (사전증여)", t.krw("inh.p1", (x) => x.priorCredit), t.krw("inh.p2", (x) => x.priorCredit), t.krw("inh.p3", (x) => x.priorCredit)]),
+          row([{ text: "1차 상속세 (신고공제 3% 후)", note: t.note(["inh.common"], (c) => `과세가액 ${formatKrw(c.taxableEstate)}`) }, t.txt("inh.p1", pf), t.txt("inh.p2", pf), t.txt("inh.p3", pf)], "row-total"),
+          row([{ text: "(참고) 1차 + 2차(배우자 사망 시) 합산", note: "배우자가 받은 재산만 남는다고 본 단순 가정치" }, t.ok("inh.p1") ? "해당 없음" : STATUS_TEXT[items["inh.p1"].status], t.txt("inh.p2", (x) => (x.combined12 === null ? "해당 없음" : formatKrw(x.combined12))), t.txt("inh.p3", (x) => (x.combined12 === null ? "해당 없음" : formatKrw(x.combined12)))], "row-sub"),
+          row([{ text: "연부연납 (안② 기준 · 연 3.1%)", note: t.note(["inst"], (x) => x.status) }, t.txt("inst", (x) => `회당 원금 ${formatKrw(x.baseInstallment)}`), t.txt("inst", (x) => `총 가산금 ${formatKrw(x.totalInterest)}`), t.txt("inst", (x) => `총 납부액 ${formatKrw(x.totalPaid)}`)]),
+        ],
+      },
+    ],
+    blocked: t.blocked(["val", "trade", "opt1", "opt2", "opt3", "opt3risk", "inh.p1", "inh.p2", "inh.p3", "inst"]),
+    alerts: [],
+    lines: [
+      `1) 비상장주식 보충적 평가: 최종 1주당 ${t.krw("val", (x) => x.finalPricePerShare)} (${t.txt("val", (x) => x.valuationType)})`,
+      `   - 보유 지분 총 평가액: ${t.krw("val", (x) => x.heldTotalValue)}`,
+      `2) 자기주식 3안: 의제배당(소각) ${t.krw("opt1", (x) => x.total)} / 처분목적 양도 ${t.krw("opt2", (x) => x.total)} / 배우자증여 형식 ${t.krw("opt3", (x) => x.total)} (의제배당 재과세 추정 ${t.krw("opt3risk")})`,
+      `3) 상속세 배우자 분할 3안: 최소공제 5억안 ${t.txt("inh.p1", pf)} / 입력한 실제 분할안 ${t.txt("inh.p2", pf)} / 법정상속분 최대안 ${t.txt("inh.p3", pf)}`,
+      `4) 연부연납(안② 기준, 연 3.1%): ${t.txt("inst", (x) => `${x.status} / 총 가산금 ${formatKrw(x.totalInterest)}`)}`,
+    ],
+  };
+
+  const al = view.alerts;
+  if (val) {
+    if (val.is80Applied) {
+      al.push({ level: val.reformDiffPerShare > 0 ? "danger" : "warn", tag: "2026개정", title: `부동산/주식 80%↑ 법인 — 2026.2.27 개정 상증령 §54④ 단서 적용 (${formatSignedKrw(val.reformDiffPerShare)}/주)`, body: val.reformDiffPerShare > 0 ? `구법 평가액(${formatKrw(val.oldFinalPricePerShare)}, 순자산 100%${val.premiumApplied ? " + 최대주주 20% 할증" : ""}) 대신 MAX(가중평균, 순자산가치)${val.premiumApplied ? "에 최대주주 20% 할증" : ""}이 적용되어 주당 평가액이 ${formatKrw(val.reformDiffPerShare)} 상승했습니다.` : "부동산·주식 비율 80% 이상 법인으로 MAX(가중평균, 순자산가치)가 적용됩니다." });
+    } else {
+      const liqNote = val.liquidating && val.is80Rule ? " 사업개시 3년 미만·청산·휴폐업·잔여 존속기한 3년 이내 법인(상증령 §54④1·2·6호)은 80% 보유비율 개정 단서(제3호·제5호)와 무관하게 순자산가치 100% 단독 평가 대상입니다." : "";
+      al.push({ level: "ok", tag: "평가유형", title: `${val.valuationType} · 최종 1주당 ${formatKrw(val.finalPricePerShare)}`, body: `${val.incomeValuePerShare === null ? "순자산 단독평가 · " : `순손익가치 ${formatKrw(val.incomeValuePerShare)} · `}순자산가치 ${formatKrw(val.navPerShare)} · 평가심의위 신청 가능 범위(70~130%) ${formatKrw(val.committeeLow)} ~ ${formatKrw(val.committeeHigh)}.${liqNote}` });
+    }
+    const all3Loss = !val.liquidating && v.netIncome1 < 0 && v.netIncome2 < 0 && v.netIncome3 < 0;
+    if (val.premiumApplied && (val.liquidating || all3Loss)) {
+      const premBody = all3Loss
+        ? "직전 3년 순손익이 모두 음수입니다. 법인세법 §14②상 직전 3개 사업연도 계속 결손에 해당하면 최대주주 20% 할증이 배제되므로(상증령 §53⑧1호) '할증 배제 사유' 선택을 확인하세요."
+        : "순자산 단독평가 대상(사업개시 3년 미만·청산·휴폐업·잔여 존속기한 3년 이내)으로 선택하셨습니다. 이 중 법정 신고기한 내 청산 확정이나 사업개시 3년 미만으로서 결손 등 상증령 §53⑧ 배제 사유에 해당하면 20% 할증이 배제되므로 해당 여부를 확인하세요(단순 잔여 존속기한 3년 이내는 별도 배제 사유가 없으면 할증 대상).";
+      al.push({ level: "warn", tag: "할증확인", title: "일반기업 최대주주 20% 할증 배제 요건 재확인 (상증령 §53⑧1·5·6호)", body: premBody });
+    }
+  }
+  if (t.ok("trade")) {
+    al.push({ level: "danger", tag: "거래리스크", title: t.ok("opt3risk") ? `자기주식 거래 리스크: 배우자 증여 후 단기 소각 적출 시 추징 추정 ${formatKrw(t.val("opt3risk"))}` : "자기주식 거래 리스크: 거래 목적과 실질에 따라 과세가 달라집니다", body: "① 회사가 소각(자본감소)하려고 사들이는 자기주식의 대가는 의제배당이고(소득세법 §17②1호), 매매로 신고했더라도 취득 뒤 처분 실체가 없으면 거래의 실질에 따라 의제배당으로 다시 과세될 수 있습니다(국세기본법 §14). ② 자기주식 취득은 배당가능이익 한도와 상법 §341의 절차를 지켜야 하며, 이를 어긴 취득은 효력이 문제되어 지급 대금의 세무상 처리(업무무관 가지급금 해당 여부 등)를 따로 검토해야 합니다. ③ 배우자에게 증여한 뒤 곧바로 소각하는 거래는 실질과세(국세기본법 §14)로 당초 주주의 의제배당으로 재구성될 수 있고, 증여 후 1년 내 양도분에는 주식 이월과세(소득세법 §97조의2)가 적용됩니다." });
+  }
+  if (t.ok("inh.common")) {
+    const c = t.val("inh.common");
+    if (c.isSpouseSoleHeir) {
+      const soleDedTitle =
+        c.itemizedPersonal > R.basicInheritanceDeduction
+          ? `상속인이 배우자 한 명뿐 — 일괄공제 5억 원 배제 (기초 2억 + 추가 인적공제 = ${formatManwonShort(c.itemizedPersonal)} 적용)`
+          : "상속인이 배우자 한 명뿐 — 일괄공제 5억 원 배제 (기초공제 2억 원만 적용)";
+      al.push({ level: "danger", tag: "경보", title: soleDedTitle, body: "자녀 0명·직계존속 0명은 상속인이 배우자 한 명뿐인 경우로 계산합니다. 이때는 일괄공제 5억 원을 고를 수 없고 기초공제 2억 원과 그 밖의 인적공제만 적용됩니다(상증세법 §21② · 기본통칙 21-0…1). 자녀가 있는데 상속을 포기해 배우자가 단독으로 받게 된 경우는 여기에 해당하지 않아 일괄공제(5억 원)를 선택할 수 있으므로, 자녀 수에 상속을 포기한 자녀까지 넣어 다시 계산하세요. 부모 등 직계존속이 상속인이면 '직계존속 수'에 넣어 계산하고, 대습상속인이 있는 경우는 계산 범위 밖입니다." });
+    }
+    if (c.gifts.length > 0) {
+      al.push({ level: "info", tag: "사전증여", title: `사전증여 ${c.gifts.length}건 — 과세표준 합계 ${formatKrw(c.giftBaseSum)}, 증여 당시 산출세액 합계 ${formatKrw(c.giftTaxSum)}`, body: `각 행을 서로 다른 사람이 한 번 받은 증여로 보고 일반 증여재산공제를 전액 적용해 계산했습니다(상증세법 §28① — 증여 당시 산출세액). 증여세액공제는 총액 한도와 수증자별 한도(산출세액 × 각자 증여 과세표준 ÷ 총 과세표준)가 같을 때만 계산합니다.${c.giftCreditExcluded ? " 상속세 과세가액이 5억 원 이하라 증여세액공제는 적용하지 않았습니다(§28① 단서)." : ""}` });
+    }
+  }
+  if (t.ok("inh.p2")) {
+    const p = t.val("inh.p2");
+    if (p.capTrimmed > 0) al.push({ level: "warn", tag: "한도주의", title: `상증세법 §24 상속공제 종합한도 초과로 ${formatKrw(p.capTrimmed)} 차감`, body: "사전증여 합산액·비상속인 유증으로 인해 상속공제 합계가 종합한도에서 깎였습니다." });
+    if (p.belowFloor) al.push({ level: "info", tag: "과세최저한", title: "상속세 과세표준 50만 원 미만 — 상속세를 부과하지 않습니다", body: "상증세법 §25②에 따라 과세표준이 50만 원 미만이면 상속세가 없습니다." });
+    if (v.spouseAlive === true && v.spouseDividedInTime === false) al.push({ level: "warn", tag: "기한주의", title: "배우자 상속재산 미분할 → 실제 상속액과 무관하게 5억 원만 공제", body: "상속세 신고기한으로부터 9개월 이내에 배우자 명의로 등기·명의개서 및 신고를 마쳐야 실제 분할 공제를 받을 수 있습니다." });
+  }
+  if (t.ok("inst")) {
+    const i = t.val("inst");
+    const splitNote = i.generalPrincipal > 0 ? ` (가업 20년 대상 ${formatKrw(i.principal)} · 비율 ${formatPct(i.bizRatio, 1)}; 나머지 일반재산분 ${formatKrw(i.generalPrincipal)}은 일반 10년 한도로 별도 검토)` : "";
+    al.push({ level: "info", tag: "연부연납", title: `연부연납 판정: ${i.status} (연 3.1%, ${v.installmentType})`, body: `대상 세액 ${formatKrw(i.principal)} 기준 ${i.count}회 분할 시 총 가산금 ${formatKrw(i.totalInterest)}, 총 납부액 ${formatKrw(i.totalPaid)}입니다.${splitNote}` });
+  }
+
+  const statutes = [
+    "상속세 및 증여세법 제63조제3항(중소·중견 최대주주 할증 배제) · 시행령 제53조제7항·제8항(결손·청산 할증 배제)·제54조(2026.2.27 개정 80%↑ MAX · 1·2·6호 단독평가)·제55조·제56조 · 시행규칙 제17조(환원율 10%)",
+    "소득세법 제17조제2항제1호(의제배당)·제3항(Gross-up 10%, 2026년 지급분)·제97조·제97조의2·제104조제1항11호 · 시행령 제163조제5항제1호가목(증권거래세 필요경비)·제167조의8(대주주 4%·10억 원) · 증권거래세법 제8조(0.35%)",
+    "상속세 및 증여세법 제13조·제14조·제19조(배우자공제)·제20조제1항(추가 인적공제)·제21조·제22조(금융 2억, 최대주주 주식 제외)·제23조의2(동거주택 6억)·제24조(종합한도)·제25조제2항(과세최저한 50만 원)·제28조(증여세액공제) · 시행령 제3조·제9조②(장례비 500만~1,500만)·제17조(배우자 한도 장례비 미차감)·제20조의4",
+    "상속세 및 증여세법 제71조·제72조 · 시행령 제68조(매회 1천만 원 초과 분할 · 가업 20년 기업재산 비율 안분) · 국세기본법 시행규칙 제19조의3(연부연납 가산금 연 3.1%) · 민법 제1000조·제1003조·제1009조",
+  ];
   const cautions = [
     "시가 우선 원칙: 평가기준일 전후 6개월(증여 전6~후3월) 내 비상장주식 매매사례가액이 있으면 보충적 평가액보다 우선 적용됩니다.",
     "순자산가액 입력 시 법인 보유 부동산의 시가 평가 차액 및 영업권 평가액(상증령 §59) 반영 여부를 별도 정밀 검토해야 합니다.",
-    "2차 상속세(배우자 사망 시)는 10년 후 사망·재상속공제 0원·일괄공제 5억 원 단순 가정치이며, 신고 확정 전 회계사 개별 자문이 필수입니다.",
+    "사전증여는 수증자별 1회 증여·일반 증여재산공제 전액 사용 가능·특례 없음을 전제로 엔진이 과세표준과 산출세액을 계산합니다. 신고서 금액과 다르면 상담이 필요합니다.",
+    "2차 상속 참고액은 배우자가 받은 재산만 남기고 사망하며 일괄공제 5억 원만 적용된다고 본 단순 가정치입니다. 의제배당에 따른 건강보험료, 2027년 이후 지급 배당(Gross-up 11%)은 계산하지 않습니다.",
+    `본 계산은 ${BASIS_LABEL} 사전 시뮬레이션이며 신고 확정용이 아닙니다.`,
   ];
-
-  return {
-    valid: true,
-    tabId: "unlisted-stock",
-    tabTitle: TAB_MAP["unlisted-stock"].title,
-    asOfDate: AS_OF_DATE,
-    input: {
-      netIncome1,
-      netIncome2,
-      netIncome3,
-      totalShares,
-      heldShares,
-      netAssetValue,
-      totalAssetValue,
-      realEstateValue,
-      otherStockValue,
-      under3YearsOrLiquidating,
-      isMajorShareholder,
-      isSmeOrMidsize,
-      tradeShares,
-      acqPricePerShare,
-      otherIncomeBase,
-      isLargeStockholder,
-      spousePriorGift10yr,
-      estateTotal,
-      debtsAndFuneral,
-      cohabitingHouseValue,
-      cohabitingHouseDebt,
-      cohabitingEligible,
-      netFinancialAssets,
-      priorGiftHeirs10yr,
-      priorGiftSpouseBase,
-      priorGiftTotalBase,
-      priorGiftPaidTax,
-      priorGiftNonHeir5yr,
-      spouseAlive,
-      childrenCount,
-      spouseActualShare,
-      spouseDividedInTime,
-      installmentType,
-    },
-    valuation: {
-      weightedNetIncome,
-      epsWeighted,
-      incomeValuePerShare,
-      navPerShare,
-      realEstateRatio,
-      otherStockRatio,
-      is80Rule,
-      is50RealEstate,
-      valuationType,
-      weightedAvgPerShare,
-      nav80Floor,
-      prePremium2026,
-      prePremiumOld,
-      reformDiffPerShare,
-      premiumApplied,
-      finalPricePerShare,
-      heldTotalValue,
-      committeeLow,
-      committeeHigh,
-    },
-    buyback: {
-      tradeShares,
-      tradeAmount,
-      origCost,
-      tradeGain,
-      option1: {
-        label: "소각목적 (의제배당)",
-        natTax: opt1NatTax,
-        localTax: opt1LocalTax,
-        stt: 0,
-        total: opt1Total,
-        effRate: tradeAmount > 0 ? opt1Total / tradeAmount : 0,
-        extraHealth: opt1ExtraHealth,
-        riskTax: opt1Total,
-      },
-      option2: {
-        label: "처분목적 (양도소득)",
-        taxBase: opt2Base,
-        natTax: opt2NatTax,
-        localTax: opt2LocalTax,
-        stt: opt2Stt,
-        total: opt2Total,
-        effRate: tradeAmount > 0 ? opt2Total / tradeAmount : 0,
-        extraHealth: 0,
-        riskTax: opt1Total,
-      },
-      option3: {
-        label: "배우자증여(6억) 후 소각",
-        giftBase: opt3GiftBase,
-        natTax: opt3FormalTax,
-        localTax: 0,
-        stt: 0,
-        total: opt3FormalTax,
-        effRate: tradeAmount > 0 ? opt3FormalTax / tradeAmount : 0,
-        extraHealth: 0,
-        riskTax: opt3SubstanceRiskTax,
-      },
-      diffOpt1VsOpt2: opt1Total - opt2Total,
-    },
-    inheritance: {
-      netEstate,
-      priorGiftSum,
-      taxableEstate,
-      spouseLegalRatio,
-      spouseLegalCap,
-      isSpouseSoleHeir,
-      lumpSumOrBasic,
-      financialDeduction,
-      cohabitingDeduction,
-      sec24Cap,
-      min5: inhMin5,
-      actual: inhActual,
-      legalMax: inhLegalMax,
-      savingActualVsMin5: inhMin5.finalTax - inhActual.finalTax,
-      savingLegalMaxVsMin5: inhMin5.finalTax - inhLegalMax.finalTax,
-    },
-    installment: {
-      principal: instPrincipal,
-      years: instYears,
-      count: instCount,
-      rate: instRate,
-      baseInstallment,
-      totalInterest,
-      totalPaid: cumPaid,
-      status: instStatus,
-      schedule: instSchedule,
-    },
-    alerts,
-    statutes,
-    cautions,
-    relatedColumns: TAB_MAP["unlisted-stock"].relatedColumns,
-    contactUrl: buildContactUrl("unlisted-stock"),
-  };
-}
-
-export function evaluateTab(tabId, input = {}) {
-  switch (normalizeTabId(tabId)) {
-    case "burdened-gift":
-      return evaluateBurdenedGift(input);
-    case "corp-conversion":
-      return evaluateCorpConversion(input);
-    case "unlisted-stock":
-      return evaluateUnlistedStock(input);
-    default:
-      return evaluateBurdenedGift(input);
-  }
+  return finish("unlisted-stock", v, run, view, ["val", "opt1", "opt2", "opt3", "inh.p1", "inh.p2", "inh.p3", "inst"], statutes, cautions);
 }
 
 /* ==========================================================================
- * 결과 요약 텍스트 포맷터 (클립보드 복사 · 고객 상담 전달용)
+ * 진입점
  * ========================================================================== */
 
+/**
+ * @param {string} tabId
+ * @param {object} input 화면 입력값. input.schemaVersion 이 엔진의 SCHEMA_VERSION 과 같아야 한다.
+ */
+export function evaluateTab(tabId, input = {}) {
+  const id = normalizeTabId(tabId);
+  if (!input || input.schemaVersion !== SCHEMA_VERSION) {
+    return invalidResult(id, ["화면과 계산 엔진의 판이 서로 다릅니다. 페이지를 새로고침한 뒤 다시 계산해 주세요."], "version_mismatch");
+  }
+  const { v, missing, errors } = readInputs(id, input);
+  if (errors.length > 0) return invalidResult(id, errors);
+  if (id === "corp-conversion") return evaluateCorpConversion(v, missing);
+  if (id === "unlisted-stock") return evaluateUnlistedStock(v, missing);
+  return evaluateBurdenedGift(v, missing);
+}
+
+/** 결과 요약 글(복사용). 화면과 같은 view 에서만 만든다. */
 export function formatSummaryText(result) {
-  if (!result || !result.valid) return "";
+  if (!result || !result.valid || !result.view) return "";
+  const view = result.view;
   const lines = [
-    `[재무해결사 세무 시뮬레이션 결과 요약 | 기준일 ${result.asOfDate}]`,
+    `[재무해결사 세무 시뮬레이션 결과 요약 | ${result.basisLabel}]`,
     `구분: ${result.tabTitle}`,
     "",
+    ...view.lines,
   ];
-
-  if (result.tabId === "burdened-gift") {
-    const s = result.summary;
-    lines.push(
-      `최저 세부담 판정: ${s.optimalLabel}`,
-      `1) 부담부증여 총 세부담: ${formatKrw(s.burdenedTotal)} (실효 ${formatPct(s.burdenedEffRate, 1)})`,
-      `   - 증여자 양도세: ${formatKrw(result.transfer.burdened.totalTax)} / 수증자 증여세: ${formatKrw(result.gift.burdened.finalTax)} / 수증자 취득세: ${formatKrw(result.acquisition.burdened.total)}`,
-      `2) 단순증여 총 세부담: ${formatKrw(s.simpleTotal)} (실효 ${formatPct(s.simpleEffRate, 1)})`,
-      `3) 일반양도 총 세부담: ${formatKrw(s.directSaleTotal)} (실효 ${formatPct(s.directSaleEffRate, 1)})`,
-      `단순증여 대비 부담부증여 절세액: ${formatSignedKrw(s.savingsVsSimple)}`,
-      `10년 내 매도 이월과세 적용 시 최종 양도세: ${formatKrw(result.carryover.finalTax)} (추가 부담 ${formatKrw(result.carryover.extraBurden)})`
-    );
-  } else if (result.tabId === "corp-conversion") {
-    const s = result.summary;
-    lines.push(
-      `판정: ${s.optimalLabel}`,
-      `1) 개인사업자 유지 연간 총 부담: ${formatKrw(s.indTotalBurden)} (세금 ${formatKrw(result.individual.taxTotal)} + 사회보험 ${formatKrw(result.individual.socialTotal)})`,
-      `2) 법인전환 연간 총 부담: ${formatKrw(s.corpTotalBurden)} (세금 ${formatKrw(result.corporate.allTaxes)} + 4대보험 ${formatKrw(result.corporate.allSocial)})`,
-      `연간 순절감액: ${formatSignedKrw(s.annualSaving)}`,
-      `초기 법인전환 비용: ${formatKrw(s.initialConversionCost)} (부동산 취득세 ${formatKrw(result.transition.acqTaxTotal)} + 등록면허세 ${formatKrw(result.transition.regTax)} + 부대비 ${formatKrw(result.transition.setupCosts)})`,
-      `손익분기(Payback): ${s.paybackYears !== null ? `${s.paybackYears.toFixed(2)}년` : "회수 불가(개인 유리)"}`,
-      `5년 누적 순절감액(전환비 차감 후): ${formatSignedKrw(s.fiveYearNetSaving)}`
-    );
-  } else if (result.tabId === "unlisted-stock") {
-    const v = result.valuation;
-    const b = result.buyback;
-    const inh = result.inheritance;
-    const inst = result.installment;
-    lines.push(
-      `1) 비상장주식 보충적 평가 (${v.valuationType}): 최종 1주당 ${formatKrw(v.finalPricePerShare)} (구법 대비 ${formatSignedKrw(v.reformDiffPerShare)}/주)`,
-      `   - 보유 ${result.input.heldShares.toLocaleString("ko-KR")}주 총 평가액: ${formatKrw(v.heldTotalValue)}`,
-      `2) 자기주식 ${b.tradeShares.toLocaleString("ko-KR")}주 (${formatKrw(b.tradeAmount)}) 3안 비교`,
-      `   - 의제배당(소각): ${formatKrw(b.option1.total)} / 처분목적 양도: ${formatKrw(b.option2.total)} / 배우자증여 형식: ${formatKrw(b.option3.total)} (실질과세 추징 추정 ${formatKrw(b.option3.riskTax)})`,
-      `3) 상속세 배우자 분할 3안 (과세가액 ${formatKrw(inh.taxableEstate)})`,
-      `   - 최소 5억안: ${formatKrw(inh.min5.finalTax)} / 입력 실제안: ${formatKrw(inh.actual.finalTax)} / 법정최대안: ${formatKrw(inh.legalMax.finalTax)}`,
-      `4) 연부연납 (${result.input.installmentType}, 연 3.1%): ${inst.status} / 총 가산금 ${formatKrw(inst.totalInterest)}`
-    );
+  if (view.blocked.length > 0) {
+    lines.push("", "계산하지 않은 항목");
+    for (const b of view.blocked) lines.push(`- ${b.label}: ${b.statusText}${b.reason ? ` (${b.reason})` : ""}`);
   }
-
   lines.push(
     "",
-    "주의: 본 결과는 2026-12-18 현행 법령 기준 사전 시뮬레이션이며 신고 확정용이 아닙니다. 개별 거래·신고 전 회계사 검토가 필요합니다.",
+    `주의: 본 결과는 ${result.basisLabel} 사전 시뮬레이션이며 신고 확정용이 아닙니다. 개별 거래·신고 전 회계사 검토가 필요합니다.`,
     "재무해결사 · https://finance-fixer.net/tax-check/"
   );
   return lines.join("\n");
