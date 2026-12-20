@@ -11,7 +11,7 @@ import {
   evaluateTrack,
   buildResultBlocks,
   formatSummaryText,
-} from "./engine.js";
+} from "./engine.js?v=20261220a";
 
 const FORM_SCHEMA = {
   oegam: [
