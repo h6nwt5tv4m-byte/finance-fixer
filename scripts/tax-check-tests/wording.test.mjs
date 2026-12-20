@@ -89,7 +89,7 @@ test("화면 배치: 엔진의 모든 입력 칸이 화면 묶음에 한 번씩 
       assert.equal(part.split(`"${spec.name}"`).length - 1, 1, `${tab}: ${spec.name}`);
     }
   }
-  for (const gone of ["futureSalePrice", "doneeHoldingYears", "priorGiftAmount", "priorGiftTax", "priorGiftTotalBase", "priorGiftPaidTax", "propertyAcqValue", "deceasedChildrenWithHeirs"]) {
+  for (const gone of ["futureSalePrice", "doneeHoldingYears", "priorGiftAmount", "priorGiftTax", "priorGiftTotalBase", "priorGiftPaidTax", "propertyAcqValue", "deceasedChildrenWithHeirs", "debtsAndFuneral"]) {
     assert.ok(!app.includes(gone), `app.js: 옛 칸 ${gone}`);
     assert.ok(!src("engine.js").includes(gone), `engine.js: 옛 칸 ${gone}`);
   }

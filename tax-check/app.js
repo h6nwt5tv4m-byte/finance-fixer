@@ -1,10 +1,10 @@
-import * as E from "./engine.js?v=20261220b";
+import * as E from "./engine.js?v=20261220c";
 
 /* ==========================================================================
  * 화면 판본. index.html(data-schema-version·#result-template) → app.js → engine.js
  * 모두 같은 문자열이어야만 화면을 활성화하고 계산을 실행한다.
  * ========================================================================== */
-const APP_SCHEMA_VERSION = "20261220b";
+const APP_SCHEMA_VERSION = "20261220c";
 const VERSION_MESSAGE = "새 판이 배포되어 화면과 계산 엔진의 판이 서로 다릅니다. 페이지를 새로고침한 뒤 다시 계산해 주세요.";
 
 /* ==========================================================================
@@ -30,7 +30,7 @@ const FIELD_UI = {
   regulatedArea: { hint: "양도세 다주택 중과와 취득세 중과 판정에 씁니다" },
   heavyTaxExempt: { full: true, hint: "민간매입임대 등 중과 제외 특례에 해당하면 '예'" },
   assessedValue: { ...MAN, placeholder: "예: 105000", hint: "조정지역 3억 원 이상이면 무상취득세 12% 중과 판정" },
-  doneePriorHomes: { unit: "주택", scale: 1, placeholder: "예: 0", hint: "수증자 1세대 기준(지방세법 시행령 §28조의3: 배우자·미혼 30세 미만 등 합산, 입주권·분양권·주거용 오피스텔 포함)에서 이 주택을 뺀 기존 주택 수" },
+  doneePriorHomes: { unit: "주택", scale: 1, placeholder: "예: 0", hint: "수증자 1세대 기준(지방세법 시행령 §28조의3: 배우자·미혼 30세 미만 등 합산, 입주권·분양권·주거용 오피스텔 포함; 단 미혼 30세 미만이라도 주민등록이 분리되고 직전 12개월 소득이 기준 중위소득 40% 이상 등으로 독립생계를 유지하면 별도 세대, §28조의3②1호)에서 이 주택을 뺀 기존 주택 수" },
   acqPaidHeavyExempt: { full: true, hint: "일시적 2주택(지방세법 시행령 §28조의5)은 일반세율(1~3%) 적용, 그 밖의 중과 제외 특례(§28조의2·§28조의4)는 상담으로 안내합니다" },
   over85Sqm: {},
   debtAssumptionProven: { full: true, hint: "금융기관 부채증명·확정일자 임대차계약 등. 증명하지 못하면 채무를 빼지 않고 전체를 증여로 봅니다(상증세법 §47③)" },
@@ -41,8 +41,9 @@ const FIELD_UI = {
   // 02
   businessType: { full: true },
   operatingProfit: { ...MAN, placeholder: "예: 30000", hint: "법인전환 전 개인사업자 순이익 (건보료 차감 전)" },
-  ceoHealthType: { full: true, hint: "월 60시간 이상 근로자(친족·1년 미만 계약자 포함)를 1명 이상 고용한 개인사업장 대표는 직장가입자입니다(국민건강보험법 §6② · 시행령 §9)" },
-  nonFamilyEmployees: { unit: "명", scale: 1, placeholder: "예: 0", hint: "친족·단시간·1년 미만 계약자 제외(법인령 §42②④). 5명 미만은 소규모 임대법인 판정에만 쓰며 개인 건보 가입 유형과 별개입니다" },
+  ceoHealthType: { full: true, hint: "상근·월 60시간 이상 근로자(친족·단기 포함)를 1명 이상 고용한 개인사업장 대표는 직장가입자입니다. 비상근 근로자나 월 60시간 미만 단시간근로자만 고용한 사업주는 제외(지역가입자, 국민건강보험법 §6② · 시행령 §9 1·4호)" },
+  maxEmployeeMonthlyWage: { ...MAN, placeholder: "예: 400", hint: "대표 확인소득의 월 환산액이 사업장 최고 보수월액 근로자보다 낮으면 이 금액을 하한으로 건강보험료를 계산합니다(건보령 §38③1호)" },
+  nonFamilyEmployees: { unit: "명", scale: 1, placeholder: "예: 0", hint: "매월 말 비친족 상시근로자 수 평균(소수 둘째 자리까지 허용, 0.01 미만 버림 — 법인령 §42⑤ · 조특령 §26조의4③). 친족·단시간·1년 미만 계약자는 제외하되 연속 갱신으로 총 1년 이상인 계약자는 포함합니다(법인령 §42④3호). 5명 미만은 소규모 임대법인 판정에만 쓰며 개인 건보 가입 유형과 별개입니다" },
   personalDeduction: { ...MAN, placeholder: "예: 150", hint: "본인 기본공제 150만 원 (부양가족 추가 가능)" },
   regionalPropertyBase: { ...MAN, placeholder: "예: 30000", hint: "지역건보 재산분 간편 추정용 (없으면 0)" },
   ceoSalary: { ...MAN, placeholder: "예: 10000", hint: "법인 손금산입 + 대표자 근로소득·직장 4대보험 기준" },
@@ -51,9 +52,11 @@ const FIELD_UI = {
   passiveIncomeRatio: { unit: "%", scale: 0.01, placeholder: "예: 0", hint: "50% 이상 시 소규모 임대법인 2차 요건" },
   carCount: { full: true, hint: "2대 이상이면 법인 쪽 세부담을 계산하지 않습니다" },
   carAcqPrice: { ...MAN, placeholder: "예: 6000", hint: "8,000만 원 이상이면 연두색 번호판 부착 여부를 묻습니다 (국토부 고시 §1조의2 5호)" },
-  carAnnualExpense: { ...MAN, placeholder: "예: 1800", hint: "감가 점검 '예'일 때는 연간 감가상각비(취득가÷5) 이상이어야 합니다. 미작성 한도 일반 1,500만 / 소규모 임대 500만" },
+  carAnnualExpense: { ...MAN, placeholder: "예: 1800", hint: "감가 점검 '예'일 때는 연간 감가상각비(취득가÷5) 이상이어야 합니다. 운행기록부 미작성 시 한도(일반 1,500만 / 소규모 임대 500만) 초과분과 업무사용분 감가상각 한도 초과분을 합산 불산입합니다(법인령 §50조의2⑦·⑩·⑮)" },
+  carBizInsurance: { full: true, hint: "전 기간 미가입 시 차량 관련비용 전액 손금불산입 (법인령 §50조의2④2호)" },
   carLogKept: {},
-  carIncludesDepr: { hint: "일반 연 800만 / 소규모 임대 연 400만 초과분 불산입" },
+  carBizUseRatio: { unit: "%", scale: 0.01, placeholder: "예: 100", hint: "총 주행거리 중 업무용 사용거리 비율. 사적 사용분은 손금불산입됩니다(법인령 §50조의2④·⑤)" },
+  carIncludesDepr: { hint: "업무사용분 감가상각비 중 일반 연 800만 / 소규모 임대 연 400만 초과분 불산입(법인령 §50조의2⑩)" },
   greenPlateAttached: { hint: "취득가 8,000만 원 이상 미부착 시 차량 관련비용 전액 손금불산입 (법인령 §50조의2④ · 고시 §1조의2 5호)" },
   propertyType: { full: true },
   propertyMarketValue: { ...MAN, placeholder: "예: 100000", hint: "현물출자·포괄양수도 감정평가액" },
@@ -73,26 +76,30 @@ const FIELD_UI = {
   totalAssetValue: { ...MAN, placeholder: "예: 800000", hint: "부동산·주식 비율 분모" },
   realEstateValue: { ...MAN, placeholder: "예: 200000", hint: "50%↑ 2:3 / 80%↑ MAX(가중, 순자산) (없으면 0)" },
   otherStockValue: { ...MAN, placeholder: "예: 0", hint: "80%↑ 시 MAX(가중, 순자산) (없으면 0)" },
-  under3YearsOrLiquidating: { hint: "해당하면 순자산가치 100% 단독 적용" },
+  under3YearsOrLiquidating: { hint: "사업개시 3년 미만·청산·휴폐업·정관상 잔여 존속기한 3년 이내(상증령 §54④1·2·6호)이면 순자산가치 100% 단독 적용" },
   companySize: { full: true, hint: "중소·중견기업은 최대주주 할증 제외. 소액주주 양도세율은 중소기업만 10%" },
   isMajorShareholder: {},
-  tradeShares: { unit: "주", scale: 1, placeholder: "예: 10000", hint: "0이면 자기주식 3안은 계산하지 않습니다" },
+  majorPremiumExempt: { full: true, hint: "법인세법 §14②상 직전 3개 사업연도 계속 결손, 법정 신고기한 내 청산 확정 등에 해당하면 최대주주 20% 할증이 배제됩니다(상증령 §53⑧1·5·6호)" },
+  tradeShares: { unit: "주", scale: 1, placeholder: "예: 10000", hint: "0이면 자기주식 3안은 계산하지 않습니다. 처분양도 시 증빙 있는 납부 증권거래세(0.35%)는 양도 필요경비로 차감합니다(소득세법 시행령 §163⑤1호가목)" },
   acqPricePerShare: { unit: "원/주", scale: 1, placeholder: "예: 5000", hint: "주당 취득원가 (원 단위)" },
   otherIncomeBase: { ...MAN, placeholder: "예: 10000", hint: "의제배당 종합과세 합산용 (없으면 0)" },
   isLargeStockholder: { full: true, hint: "직전 사업연도 종료일 현재 기준입니다 (소득세법 시행령 §167조의8①2호)" },
   heldOverOneYear: {},
   spousePriorGift: { hint: "있으면 배우자 증여안을 계산하지 않습니다" },
   estateTotal: { ...MAN, placeholder: "예: 350000", hint: "상속개시일 시가 평가 총액" },
-  debtsAndFuneral: { ...MAN, placeholder: "예: 20000", hint: "상증세법 §14 공제 합계 (동거주택 담보채무 포함 · 없으면 0)" },
+  debtsAndTaxes: { ...MAN, placeholder: "예: 19500", hint: "장례비를 제외한 공과금·채무 합계 (동거주택 담보채무 포함 · 없으면 0)" },
+  funeralExpense: { ...MAN, placeholder: "예: 500", hint: "거주자 장례비용은 실비가 500만 원 미만이어도 500만 원 공제(직접 장례비 500~1,000만 + 봉안·자연장지 최대 500만, 상증령 §9②). 배우자 법정상속분 한도에서는 차감하지 않습니다(상증령 §17①2호)" },
   bequestToNonHeir: { ...MAN, placeholder: "예: 0", hint: "손자녀·사위·며느리 등에게 유언으로 주는 재산 (없으면 0)" },
   spouseAlive: {},
   childrenCount: { unit: "명", scale: 1, placeholder: "예: 2", hint: "상속을 포기한 자녀도 셉니다 (없으면 0)" },
   hasPredeceasedChild: { hint: "있으면 대습상속이라 상속세를 계산하지 않습니다" },
   ascendantsCount: { unit: "명", scale: 1, placeholder: "예: 0", hint: "부모가 계시면 부모만, 없으면 조부모 (없으면 0)" },
-  spouseActualShare: { ...MAN, placeholder: "예: 120000", hint: "신고기한+9개월 내 등기·명의개서 분할액" },
+  hasOtherPersonalDed: { full: true, hint: "상속인·동거가족 중 미성년자·65세 이상(배우자 제외)·장애인이 있으면 '예'를 선택해 추가 인적공제를 합산합니다" },
+  otherPersonalDedAmount: { ...MAN, placeholder: "예: 15000", hint: "미성년자 1천만×(19세까지 연수), 65세↑(배우자 제외) 5천만/명, 장애인 1천만×기대여명 합계(상증세법 §20① · 1년 미만은 1년). 자녀 기본공제 5천만/명은 자동 반영" },
+  spouseActualShare: { ...MAN, placeholder: "예: 120000", hint: "신고기한+9개월 내 등기·명의개서 분할액 (승계 공과금·채무 차감 순액, 장례비 미차감)" },
   spouseDividedInTime: { hint: "미분할이면 실제 상속액과 무관하게 5억 원만 공제" },
-  netFinancialAssets: { ...MAN, placeholder: "예: 60000", hint: "20% 공제, 최대 2억 원 (없으면 0)" },
-  cohabitingApply: { full: true },
+  netFinancialAssets: { ...MAN, placeholder: "예: 60000", hint: "금융자산 − 금융채무의 20%(2천만 이하 전액, 1억 이하 2천만, 최대 2억 원 · 없으면 0). 최대주주·최대출자자 보유주식은 제외합니다(상증세법 §22②)" },
+  cohabitingApply: { full: true, hint: "피상속인과 미성년 기간 제외 10년 이상 1세대 1주택 동거하고, 상속개시일 현재 무주택자이거나 피상속인과 공동으로 1세대 1주택을 보유한 직계비속이 상속받는 경우 적용(상증세법 §23조의2①1·3호)" },
   cohabitingHouseValue: { ...MAN, placeholder: "예: 100000", hint: "1세대 1주택 시가" },
   cohabitingHouseDebt: { ...MAN, placeholder: "예: 10000", hint: "주택 근저당·전세보증금 (없으면 0)" },
   cohabitingHeirConfirmed: { full: true },
@@ -100,6 +107,8 @@ const FIELD_UI = {
   priorGifts: { full: true, hint: "행마다 서로 다른 상속인(배우자·자녀·상속인인 직계존속)이 한 번 받은 증여를 넣습니다. 과세표준과 산출세액은 일반 증여재산공제를 전액 적용해 자동 계산합니다. 배우자 행은 1개, 최대 3행." },
   priorGiftSpecial: { full: true, hint: "하나라도 해당하면 신고서 자료가 필요해 상속세를 계산하지 않습니다" },
   installmentType: {},
+  familyBizInstallmentQualified: { full: true, hint: "가업상속공제(§18조의2)를 함께 받거나 요건 확인이 필요하면 '아니오'(상담 안내)" },
+  familyBizAssetValue: { ...MAN, placeholder: "예: 350000", hint: "상증령 §68②~④: 사업무관자산을 제외한 적격 기업상속재산가액. 총 상속재산(사전증여 포함) 중 이 비율에 해당하는 세액만 20년 분납 대상입니다" },
 };
 
 const FORM_SECTIONS = {
@@ -111,15 +120,15 @@ const FORM_SECTIONS = {
   ],
   "corp-conversion": [
     { title: "계산 기준", fields: ["timing"] },
-    { title: "개인사업자 유지", note: "금액은 만 원 단위로 입력 (예: 3억 = 30,000). 빈칸은 0으로 보지 않습니다.", fields: ["businessType", "operatingProfit", "ceoHealthType", "personalDeduction", "regionalPropertyBase"] },
-    { title: "법인전환 후 급여 · 배당 · 지분 · 차량", fields: ["ceoSalary", "ceoDividend", "nonFamilyEmployees", "controllingShareRatio", "passiveIncomeRatio", "carCount", "carAcqPrice", "carAnnualExpense", "carLogKept", "carIncludesDepr", "greenPlateAttached"] },
+    { title: "개인사업자 유지", note: "금액은 만 원 단위로 입력 (예: 3억 = 30,000). 빈칸은 0으로 보지 않습니다.", fields: ["businessType", "operatingProfit", "ceoHealthType", "maxEmployeeMonthlyWage", "personalDeduction", "regionalPropertyBase"] },
+    { title: "법인전환 후 급여 · 배당 · 지분 · 차량", fields: ["ceoSalary", "ceoDividend", "nonFamilyEmployees", "controllingShareRatio", "passiveIncomeRatio", "carCount", "carAcqPrice", "carAnnualExpense", "carBizInsurance", "carLogKept", "carBizUseRatio", "carIncludesDepr", "greenPlateAttached"] },
     { title: "초기 전환비용", fields: ["propertyType", "propertyMarketValue", "overcrowdedZone", "metroExemptBusiness", "acqReliefQualified", "capital", "setupCosts", "sincereFilingSubject"] },
   ],
   "unlisted-stock": [
     { title: "계산 기준", fields: ["timing"] },
-    { title: "A. 비상장주식 보충적 평가", note: "금액은 만 원 단위 · 결손/자본잠식은 음수(-) 입력. 빈칸은 0으로 보지 않습니다.", fields: ["netIncome1", "netIncome2", "netIncome3", "totalShares", "heldShares", "netAssetValue", "totalAssetValue", "realEstateValue", "otherStockValue", "under3YearsOrLiquidating", "companySize", "isMajorShareholder"] },
+    { title: "A. 비상장주식 보충적 평가", note: "금액은 만 원 단위 · 결손/자본잠식은 음수(-) 입력. 빈칸은 0으로 보지 않습니다.", fields: ["netIncome1", "netIncome2", "netIncome3", "totalShares", "heldShares", "netAssetValue", "totalAssetValue", "realEstateValue", "otherStockValue", "under3YearsOrLiquidating", "companySize", "isMajorShareholder", "majorPremiumExempt"] },
     { title: "B. 자기주식 이익소각 vs 처분양도 vs 배우자증여", note: "A에서 계산한 1주당 평가액을 씁니다", fields: ["tradeShares", "acqPricePerShare", "otherIncomeBase", "isLargeStockholder", "heldOverOneYear", "spousePriorGift"] },
-    { title: "C. 상속세 배우자 분할 · 동거주택 · 사전증여 · 연부연납", fields: ["estateTotal", "debtsAndFuneral", "bequestToNonHeir", "spouseAlive", "childrenCount", "hasPredeceasedChild", "ascendantsCount", "spouseActualShare", "spouseDividedInTime", "netFinancialAssets", "cohabitingApply", "cohabitingHouseValue", "cohabitingHouseDebt", "cohabitingHeirConfirmed", "hasPriorGifts", "priorGifts", "priorGiftSpecial", "installmentType"] },
+    { title: "C. 상속세 배우자 분할 · 동거주택 · 사전증여 · 연부연납", fields: ["estateTotal", "debtsAndTaxes", "funeralExpense", "bequestToNonHeir", "spouseAlive", "childrenCount", "hasPredeceasedChild", "ascendantsCount", "hasOtherPersonalDed", "otherPersonalDedAmount", "spouseActualShare", "spouseDividedInTime", "netFinancialAssets", "cohabitingApply", "cohabitingHouseValue", "cohabitingHouseDebt", "cohabitingHeirConfirmed", "hasPriorGifts", "priorGifts", "priorGiftSpecial", "installmentType", "familyBizInstallmentQualified", "familyBizAssetValue"] },
   ],
 };
 

@@ -1,6 +1,6 @@
 {
   "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다.",
-  "schemaVersion": "20261220b",
+  "schemaVersion": "20261220c",
   "asOfDate": "2026-12-20",
   "presets": [
     {
@@ -140,6 +140,7 @@
         "carCount": "1대",
         "carAcqPrice": 60000000,
         "carAnnualExpense": 18000000,
+        "carBizInsurance": true,
         "carLogKept": false,
         "carIncludesDepr": true,
         "propertyType": "상가·토지",
@@ -152,12 +153,12 @@
       },
       "outputs": {
         "ind#total": 121614255,
-        "corp#total": 53465328,
-        "saving": 68148927,
+        "corp#total": 53575328,
+        "saving": 68038927,
         "init#acqTax": 27000000,
         "init#total": 43440000,
         "payback#paybackYears": 0.64,
-        "payback#fiveYearNet": 297304635
+        "payback#fiveYearNet": 296754635
       },
       "column": [
         {
@@ -173,7 +174,7 @@
           "kind": "table-row",
           "row": "법인 전환 연간 총부담",
           "cell": 1,
-          "text": "53,465,328원",
+          "text": "53,575,328원",
           "from": "corp#total"
         },
         {
@@ -181,7 +182,7 @@
           "kind": "table-row",
           "row": "연간 순절감액",
           "cell": 1,
-          "text": "68,148,927원",
+          "text": "68,038,927원",
           "from": "saving"
         },
         {
@@ -213,7 +214,7 @@
           "kind": "table-row",
           "row": "5년 누적 순절감액",
           "cell": 1,
-          "text": "+297,304,635원",
+          "text": "+296,754,635원",
           "from": "payback#fiveYearNet"
         }
       ],
@@ -239,6 +240,7 @@
         "carCount": "1대",
         "carAcqPrice": 70000000,
         "carAnnualExpense": 15000000,
+        "carBizInsurance": true,
         "carLogKept": false,
         "carIncludesDepr": true,
         "propertyType": "상가·토지",
@@ -250,8 +252,8 @@
       },
       "outputs": {
         "ind#total": 121798628,
-        "corp#total": 74515502,
-        "saving": 47283126,
+        "corp#total": 74662168,
+        "saving": 47136460,
         "init#acqTax": {
           "status": "out_of_scope"
         },
@@ -279,7 +281,7 @@
           "kind": "table-row",
           "row": "법인 전환 연간 총부담",
           "cell": 2,
-          "text": "74,515,502원",
+          "text": "74,662,168원",
           "from": "corp#total"
         },
         {
@@ -287,7 +289,7 @@
           "kind": "table-row",
           "row": "연간 순절감액",
           "cell": 2,
-          "text": "47,283,126원",
+          "text": "47,136,460원",
           "from": "saving"
         }
       ],
@@ -315,7 +317,7 @@
           "kind": "table-row",
           "row": "손익분기 연수 (Payback)",
           "cell": 2,
-          "text": "3.56년",
+          "text": "3.57년",
           "from": "payback",
           "note": "칼럼 가정값. 도구는 계산 범위 밖"
         },
@@ -324,7 +326,7 @@
           "kind": "table-row",
           "row": "5년 누적 순절감액",
           "cell": 2,
-          "text": "+68,215,630원",
+          "text": "+67,482,300원",
           "from": "payback",
           "note": "칼럼 가정값. 도구는 계산 범위 밖"
         }
@@ -351,6 +353,7 @@
         "carCount": "1대",
         "carAcqPrice": 60000000,
         "carAnnualExpense": 15000000,
+        "carBizInsurance": true,
         "carLogKept": false,
         "carIncludesDepr": true,
         "propertyType": "없음",
@@ -454,11 +457,13 @@
         "isLargeStockholder": true,
         "spousePriorGift": false,
         "estateTotal": 3500000000,
-        "debtsAndFuneral": 200000000,
+        "debtsAndTaxes": 195000000,
+        "funeralExpense": 5000000,
         "bequestToNonHeir": 0,
         "spouseAlive": true,
         "childrenCount": 2,
         "hasPredeceasedChild": false,
+        "hasOtherPersonalDed": false,
         "spouseActualShare": 1200000000,
         "spouseDividedInTime": true,
         "netFinancialAssets": 600000000,
@@ -479,14 +484,14 @@
       "outputs": {
         "val#finalPricePerShare": 47998,
         "opt1#total": 151484036,
-        "opt2#total": 102736930,
+        "opt2#total": 102274950,
         "opt3#total": 0,
         "opt3risk": 165255312,
         "inh.p1#finalTax": 574240000,
         "inh.p2#finalTax": 302640000,
-        "inh.p3#finalTax": 141065714,
+        "inh.p3#finalTax": 140442143,
         "inh.p2#combined12": 448140000,
-        "inh.p3#combined12": 423751429,
+        "inh.p3#combined12": 423959286,
         "inst#totalInterest": 46909200
       },
       "column": [
@@ -511,7 +516,7 @@
           "kind": "table-row",
           "row": "일반 중소제조 (거래가 4.80억)",
           "cell": 2,
-          "text": "102,736,930원",
+          "text": "102,274,950원",
           "from": "opt2#total"
         },
         {
@@ -541,9 +546,9 @@
         {
           "file": "columns/unlisted-stock-valuation-treasury/index.html",
           "kind": "list-item",
-          "item": "법정상속분 최대(16.29억)",
+          "item": "법정상속분 최대(16.31억 · 장례비 미차감, 상증령 §17①2호)",
           "before": "1차 상속세 ",
-          "text": "141,065,714원",
+          "text": "140,442,143원",
           "from": "inh.p3#finalTax"
         }
       ],
@@ -585,11 +590,13 @@
         "isLargeStockholder": true,
         "spousePriorGift": false,
         "estateTotal": 5000000000,
-        "debtsAndFuneral": 300000000,
+        "debtsAndTaxes": 295000000,
+        "funeralExpense": 5000000,
         "bequestToNonHeir": 0,
         "spouseAlive": true,
         "childrenCount": 2,
         "hasPredeceasedChild": false,
+        "hasOtherPersonalDed": false,
         "spouseActualShare": 1800000000,
         "spouseDividedInTime": true,
         "netFinancialAssets": 400000000,
@@ -601,12 +608,12 @@
       "outputs": {
         "val#finalPricePerShare": 72668,
         "opt1#total": 249719976,
-        "opt2#total": 171442880,
+        "opt2#total": 170743451,
         "opt3#total": 14875920,
         "opt3risk": 272421792,
         "inh.p1#finalTax": 1309500000,
         "inh.p2#finalTax": 744960000,
-        "inh.p3#finalTax": 661817143,
+        "inh.p3#finalTax": 660985715,
         "inh.p2#combined12": 1094160000,
         "inh.p3#combined12": 1094160000,
         "inst#totalInterest": 115468801
@@ -633,7 +640,7 @@
           "kind": "table-row",
           "row": "부동산 82% 법인 (거래가 7.27억)",
           "cell": 2,
-          "text": "171,442,880원",
+          "text": "170,743,451원",
           "from": "opt2#total"
         }
       ],
@@ -643,7 +650,7 @@
       "tab": "unlisted-stock",
       "index": 2,
       "label": "상속인이 배우자뿐 (자녀·직계존속 없음 · 가업 20년)",
-      "premise": "기준일 거래 가정 · 배우자 단독상속(순재산 38억 전액 취득, 공제 상한 30억, 분할안 ① 해당 없음, 20년 분납은 회당 1천만 원 이하라 기간 단축 필요)",
+      "premise": "기준일 거래 가정 · 배우자 단독상속(순재산 38.05억 전액 취득 — 장례비 500만 미차감, 공제 상한 30억, 분할안 ① 해당 없음, 20년 분납은 회당 1천만 원 이하라 기간 단축 필요)",
       "status": "partial",
       "inputs": {
         "timing": "기준일",
@@ -664,22 +671,26 @@
         "isLargeStockholder": true,
         "spousePriorGift": false,
         "estateTotal": 4000000000,
-        "debtsAndFuneral": 200000000,
+        "debtsAndTaxes": 195000000,
+        "funeralExpense": 5000000,
         "bequestToNonHeir": 0,
         "spouseAlive": true,
         "childrenCount": 0,
         "hasPredeceasedChild": false,
         "ascendantsCount": 0,
+        "hasOtherPersonalDed": false,
         "spouseDividedInTime": true,
         "netFinancialAssets": 500000000,
         "hasPriorGifts": false,
         "priorGiftSpecial": false,
-        "installmentType": "가업(20년)"
+        "installmentType": "가업(20년)",
+        "familyBizInstallmentQualified": true,
+        "familyBizAssetValue": 3500000000
       },
       "outputs": {
         "val#finalPricePerShare": 55998,
         "opt1#total": 167280036,
-        "opt2#total": 111266930,
+        "opt2#total": 110727950,
         "opt3#total": 0,
         "opt3risk": 182487312,
         "inh.p1#finalTax": {
@@ -687,8 +698,8 @@
         },
         "inh.p2#finalTax": 87300000,
         "inh.p3#finalTax": 87300000,
-        "inh.p2#combined12": 1241600000,
-        "inh.p3#combined12": 1241600000,
+        "inh.p2#combined12": 1244025000,
+        "inh.p3#combined12": 1244025000,
         "inst#totalInterest": {
           "status": "out_of_scope"
         }

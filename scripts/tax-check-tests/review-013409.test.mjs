@@ -107,15 +107,15 @@ test("P1-F5: 개인 건보 가입 유형(건보법 §6②·시행령 §9)과 소
   // 비친족 상시근로자 0명이지만 친족·단기 근로자 고용으로 직장가입자인 경우: 재산보험료 0 + 법인은 소규모 판정용 0명 유지
   const base = { regionalPropertyBase: 1_000_000_000, setupCosts: 313_000_000 };
   const reg = ev("corp-conversion", 0, { ...base, ceoHealthType: "지역가입자", nonFamilyEmployees: 0 });
-  const wp0 = ev("corp-conversion", 0, { ...base, ceoHealthType: "직장가입자", nonFamilyEmployees: 0 });
+  const wp0 = ev("corp-conversion", 0, { ...base, ceoHealthType: "직장가입자", maxEmployeeMonthlyWage: 4_000_000, nonFamilyEmployees: 0 });
   assert.equal(val(reg, "ind").workplace, false);
-  assert.equal(val(reg, "payback").fiveYearNet, 2_531_175);
+  assert.equal(val(reg, "payback").fiveYearNet, 1_981_175);
   assert.equal(val(wp0, "ind").workplace, true);
   assert.equal(val(wp0, "ind").healthProp, 0);
-  assert.equal(val(wp0, "payback").fiveYearNet, -2_078_170);
+  assert.equal(val(wp0, "payback").fiveYearNet, -2_628_170);
 
   // 임대업에서 비친족 상시근로자 0명 + 직장가입자 → 개인은 직장가입자, 법인은 여전히 소규모 임대법인(20% 단일)
-  const rentalWp = ev("corp-conversion", 1, { ceoHealthType: "직장가입자", nonFamilyEmployees: 0 });
+  const rentalWp = ev("corp-conversion", 1, { ceoHealthType: "직장가입자", maxEmployeeMonthlyWage: 4_000_000, nonFamilyEmployees: 0 });
   assert.equal(val(rentalWp, "ind").workplace, true);
   assert.equal(val(rentalWp, "corp").isSmallRentalCorp, true);
 
@@ -131,23 +131,23 @@ test("P1-F5: 개인 건보 가입 유형(건보법 §6②·시행령 §9)과 소
   assert.equal(st(other, "payback"), "out_of_scope");
 });
 
-test("P1-F6: 배우자 단독상속 시 공제 한도(30억)와 실제 취득재산(순재산 전액) 분리(상증세법 §19·§21②)", () => {
-  // 순재산 38억(상속재산 40억 − 채무 2억), 유증 0, 금융재산 5억(공제 1억), 배우자 단독상속
+test("P1-F6: 배우자 단독상속 시 공제 한도(30억)와 실제 취득재산(순재산 전액, 장례비 미차감) 분리(상증세법 §19·§21② · 시행령 §17①2호)", () => {
+  // 상속재산 40억, 공과금·채무 1.95억, 장례비 500만 → 과세가액 38억, 실제 취득 38.05억(장례비 미차감), 유증 0, 금융재산 5억(공제 1억)
   const r = ev("unlisted-stock", 2);
   assert.equal(st(r, "inh.p1"), "na"); // 단독상속에서는 배우자 몫 0 분할안 성립 불가
-  assert.equal(val(r, "inh.p2").spouseShare, 3_800_000_000);
+  assert.equal(val(r, "inh.p2").spouseShare, 3_805_000_000);
   assert.equal(val(r, "inh.p2").spouseDed, 3_000_000_000);
   assert.equal(val(r, "inh.p2").finalTax, 87_300_000);
-  assert.equal(val(r, "inh.p2").combined12, 1_241_600_000);
-  assert.equal(val(r, "inh.p3").spouseShare, 3_800_000_000);
+  assert.equal(val(r, "inh.p2").combined12, 1_244_025_000);
+  assert.equal(val(r, "inh.p3").spouseShare, 3_805_000_000);
   assert.equal(val(r, "inh.p3").spouseDed, 3_000_000_000);
   assert.equal(val(r, "inh.p3").finalTax, 87_300_000);
-  assert.equal(val(r, "inh.p3").combined12, 1_241_600_000);
-  // 기한 내 미등기(분할기한 미준수) 시: 1차 공제는 5억(1,008,800,000원), 실제 취득재산은 여전히 38억(2차 1,154,300,000원)
+  assert.equal(val(r, "inh.p3").combined12, 1_244_025_000);
+  // 기한 내 미등기(분할기한 미준수) 시: 1차 공제는 5억(1,008,800,000원), 실제 취득재산은 여전히 38.05억(2차 1,156,725,000원)
   const undiv = ev("unlisted-stock", 2, { spouseDividedInTime: false });
   assert.equal(val(undiv, "inh.p2").spouseDed, 500_000_000);
   assert.equal(val(undiv, "inh.p2").finalTax, 1_008_800_000);
-  assert.equal(val(undiv, "inh.p2").sec2Tax, 1_154_300_000);
+  assert.equal(val(undiv, "inh.p2").sec2Tax, 1_156_725_000);
   assert.equal(val(undiv, "inh.p3").finalTax, 87_300_000);
 });
 
@@ -165,16 +165,16 @@ test("P1-M1: 증여자·수증자 주택 수 질문이 1세대 기준(배우자�
 
 test("P1-M2: 법인전환 취득세 50% 감면 요건(부동산 공급업·소비성서비스업·조특법 §32) 확인·차단(지특법 §57조의2④)", () => {
   const base = { operatingProfit: 135_000_000, controllingShareRatio: 0.45 };
-  // 충족: 2.7% → 5년 순절감 +9,997,905원 (법인 유리)
+  // 충족: 2.7% → 5년 순절감 +9,447,905원 (법인 유리)
   const ok = ev("corp-conversion", 0, { ...base, acqReliefQualified: "충족" });
   assert.equal(val(ok, "init").acqTax, 27_000_000);
-  assert.equal(val(ok, "payback").fiveYearNet, 9_997_905);
+  assert.equal(val(ok, "payback").fiveYearNet, 9_447_905);
   assert.equal(val(ok, "payback").outcome, "corp");
 
-  // 미충족(부동산 공급업 또는 조특법 §32 요건 미충족): 4.6% → 5년 순절감 -9,002,095원 (개인 유지 유리)
+  // 미충족(부동산 공급업 또는 조특법 §32 요건 미충족): 4.6% → 5년 순절감 -9,552,095원 (개인 유지 유리)
   const no = ev("corp-conversion", 0, { ...base, acqReliefQualified: "미충족" });
   assert.equal(val(no, "init").acqTax, 46_000_000);
-  assert.equal(val(no, "payback").fiveYearNet, -9_002_095);
+  assert.equal(val(no, "payback").fiveYearNet, -9_552_095);
   assert.equal(val(no, "payback").outcome, "ind");
   assert.match(alertsText(no), /취득세 50% 감면 미적용/);
 
@@ -205,21 +205,21 @@ test("P2-F7: app.js 복사 함수가 결과 동일성·순번을 대체 복사 �
 
 test("P2-F8 & P2-M6: 연부연납 신청 불가(2천만↓)·기간 단축 필요(매회·마지막 회차 1천만↓) 시 가산금 미출력(상증세법 §71①② · 시행령 §68①)", () => {
   // F8: 납부세액 4,850,000원 (≤ 2,000만) → na, 가산금(751,750원)·총납부액(5,601,750원) 출력 금지
-  const low = ev("unlisted-stock", 1, { estateTotal: 1_055_000_000, debtsAndFuneral: 5_000_000, spouseActualShare: 500_000_000, netFinancialAssets: 0 });
+  const low = ev("unlisted-stock", 1, { estateTotal: 1_055_000_000, debtsAndTaxes: 0, funeralExpense: 5_000_000, spouseActualShare: 500_000_000, netFinancialAssets: 0 });
   assert.equal(val(low, "inh.p2").finalTax, 4_850_000);
   assert.equal(st(low, "inst"), "na");
   assert.ok(!shownText(low).includes("751,750"));
   assert.ok(!shownText(low).includes("5,601,750"));
 
   // M6: 납부세액 110,000,006원, 일반 10년(11회) → 11회 모두 1천만 원 초과 불가(최소 110,000,011원 필요) → out_of_scope
-  const edgeFail = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_892, debtsAndFuneral: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
+  const edgeFail = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_892, debtsAndTaxes: 0, funeralExpense: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
   assert.equal(val(edgeFail, "inh.p2").finalTax, 110_000_006);
   assert.equal(st(edgeFail, "inst"), "out_of_scope");
   assert.ok(!shownText(edgeFail).includes("연부연납 가능"));
   assert.match(edgeFail.items.inst.reason, /기간 단축 필요/);
 
   // 경계 통과: 납부세액이 정확히 110,000,011원 이상(상속재산 +17원 → 과표 578,006,909 → 산출 113,402,073 → 97% = 110,000,011원)이면 11회 모두 10,000,001원 > 10,000,000원
-  const edgeOk = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_909, debtsAndFuneral: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
+  const edgeOk = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_909, debtsAndTaxes: 0, funeralExpense: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
   assert.equal(val(edgeOk, "inh.p2").finalTax, 110_000_011);
   assert.equal(st(edgeOk, "inst"), "ok");
   assert.equal(val(edgeOk, "inst").baseInstallment, 10_000_001);
@@ -227,7 +227,7 @@ test("P2-F8 & P2-M6: 연부연납 신청 불가(2천만↓)·기간 단축 필�
 });
 
 test("P2-F9: 공동상속인인 직계존속의 10년 내 사전증여 입력·계산 및 자녀 있을 때의 차단(상증세법 §13①1·§53)", () => {
-  const base = { childrenCount: 0, ascendantsCount: 1, estateTotal: 2_005_000_000, debtsAndFuneral: 5_000_000, spouseActualShare: 1_200_000_000, netFinancialAssets: 0 };
+  const base = { childrenCount: 0, ascendantsCount: 1, estateTotal: 2_005_000_000, debtsAndTaxes: 0, funeralExpense: 5_000_000, spouseActualShare: 1_200_000_000, netFinancialAssets: 0 };
   const none = ev("unlisted-stock", 2, base);
   assert.equal(val(none, "inh.p2").finalTax, 48_500_000);
 
@@ -247,7 +247,7 @@ test("P2-F9: 공동상속인인 직계존속의 10년 내 사전증여 입력·�
 });
 
 test("P2-F10 & P2-M4: 동거주택+순금융재산 > 상속재산, 담보채무 > 전체 채무 모순 차단(상증세법 §14·§22·§23조의2)", () => {
-  const base = { spouseAlive: false, childrenCount: 2, estateTotal: 1_600_000_000, debtsAndFuneral: 5_000_000, cohabitingApply: true, cohabitingHouseValue: 1_100_000_000, cohabitingHouseDebt: 0, hasPriorGifts: false, priorGifts: undefined };
+  const base = { spouseAlive: false, childrenCount: 2, estateTotal: 1_600_000_000, debtsAndTaxes: 0, funeralExpense: 5_000_000, cohabitingApply: true, cohabitingHouseValue: 1_100_000_000, cohabitingHouseDebt: 0, hasPriorGifts: false, priorGifts: undefined };
   // F10: 11억 + 5억 = 16억 → ok (66,930,000원)
   const ok = ev("unlisted-stock", 0, { ...base, netFinancialAssets: 500_000_000 });
   assert.equal(val(ok, "inh.p2").finalTax, 66_930_000);
@@ -258,12 +258,12 @@ test("P2-F10 & P2-M4: 동거주택+순금융재산 > 상속재산, 담보채무 
   // 순금융재산 단독으로 상속재산 총액 초과 → need_input
   assert.equal(st(ev("unlisted-stock", 0, { ...base, cohabitingApply: false, netFinancialAssets: 1_700_000_000 }), "inh.p2"), "need_input");
 
-  // M4: 담보채무 8억 > 전체 채무·장례비 500만 → need_input (173,145,000원 출력 금지)
+  // M4: 담보채무 8억 > 전체 공과금·채무(0원) → need_input (173,145,000원 출력 금지)
   const overDebt = ev("unlisted-stock", 0, { ...base, cohabitingHouseDebt: 800_000_000, netFinancialAssets: 0 });
   assert.equal(st(overDebt, "inh.p2"), "need_input");
   assert.ok(!shownText(overDebt).includes("173,145,000"));
-  // 전체 채무에 담보채무 포함(8억 500만) → ok (세액 0)
-  const fixedDebt = ev("unlisted-stock", 0, { ...base, debtsAndFuneral: 805_000_000, cohabitingHouseDebt: 800_000_000, netFinancialAssets: 0 });
+  // 전체 채무에 담보채무 포함(8억 + 장례비 500만) → ok (세액 0)
+  const fixedDebt = ev("unlisted-stock", 0, { ...base, debtsAndTaxes: 800_000_000, funeralExpense: 5_000_000, cohabitingHouseDebt: 800_000_000, netFinancialAssets: 0 });
   assert.equal(val(fixedDebt, "inh.p2").finalTax, 0);
 });
 
@@ -295,17 +295,17 @@ test("P2-F13: app.js가 입력 반올림으로 표시값과 내부값을 어긋�
 });
 
 test("P2-F14: 차량 유지비(감가 포함)가 취득가 5년 정액 감가상각비보다 작으면 모순 차단(법인령 §50조의2)", () => {
-  const r = ev("corp-conversion", 0, { carAcqPrice: 70_000_000, carAnnualExpense: 1_000_000, carLogKept: true, carIncludesDepr: true });
+  const r = ev("corp-conversion", 0, { carAcqPrice: 70_000_000, carAnnualExpense: 1_000_000, carLogKept: true, carBizUseRatio: 1, carIncludesDepr: true });
   assert.equal(st(r, "corp"), "need_input");
   assert.match(r.items.corp.reason, /5년 정액 감가상각비/);
   assert.ok(!shownText(r).includes("6,000,000원"));
   // 감가 점검을 '아니오'로 바꾸면 정상 계산되고 불산입 0
-  const noDepr = ev("corp-conversion", 0, { carAcqPrice: 70_000_000, carAnnualExpense: 1_000_000, carLogKept: true, carIncludesDepr: false });
+  const noDepr = ev("corp-conversion", 0, { carAcqPrice: 70_000_000, carAnnualExpense: 1_000_000, carLogKept: true, carBizUseRatio: 1, carIncludesDepr: false });
   assert.equal(val(noDepr, "corp").carDisallowed, 0);
 });
 
 test("P2-F15: 최대주주 20% 할증 시 구법 대비 주당 차이도 할증 후 기준으로 일치한다", () => {
-  const r = ev("unlisted-stock", 1, { companySize: "일반", isMajorShareholder: true, heldOverOneYear: true });
+  const r = ev("unlisted-stock", 1, { companySize: "일반", isMajorShareholder: true, majorPremiumExempt: "해당없음", heldOverOneYear: true });
   const v = val(r, "val");
   assert.equal(v.finalPricePerShare, 87_202);
   assert.equal(v.oldFinalPricePerShare, 60_000);
@@ -346,7 +346,7 @@ test("P2-M5: 법인 순자산가액 > 총자산가액 모순 차단(상증령 §
 });
 
 test("P2-M7: 5년 누적 순절감액 정확히 0원일 때 표·배지·제목·요약 판정 일치", () => {
-  const r = ev("corp-conversion", 0, { setupCosts: 312_304_635 });
+  const r = ev("corp-conversion", 0, { setupCosts: 311_754_635 });
   const pb = val(r, "payback");
   assert.equal(pb.fiveYearNet, 0);
   assert.equal(pb.outcome, "tie");

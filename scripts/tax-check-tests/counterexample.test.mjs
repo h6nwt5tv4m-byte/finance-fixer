@@ -65,8 +65,8 @@ test("P1-1 ⑦행: 거래주식 0주면 자기주식 3안은 해당 없음 — �
 
 test("P1-1 추가: 상속세 과세표준 40만 원 — 38,800원이 아니라 0원", () => {
   const r = evRaw("unlisted-stock", {
-    timing: "기준일", estateTotal: 1_200_400_000, debtsAndFuneral: 200_000_000, bequestToNonHeir: 0, spouseAlive: true,
-    childrenCount: 1, hasPredeceasedChild: false, spouseActualShare: 500_000_000, spouseDividedInTime: true,
+    timing: "기준일", estateTotal: 1_200_400_000, debtsAndTaxes: 195_000_000, funeralExpense: 5_000_000, bequestToNonHeir: 0, spouseAlive: true,
+    childrenCount: 1, hasPredeceasedChild: false, hasOtherPersonalDed: false, spouseActualShare: 500_000_000, spouseDividedInTime: true,
     netFinancialAssets: 0, cohabitingApply: false, hasPriorGifts: false, priorGiftSpecial: false, installmentType: "일반(10년)",
   });
   assert.equal(val(r, "inh.p2").finalTax, 0);
@@ -116,7 +116,7 @@ test("P1-2: 02 차량 2대 이상이면 법인 세부담·순절감·손익분�
   for (const id of ["corp", "saving", "payback"]) assert.equal(st(r, id), "out_of_scope", id);
   assert.equal(st(r, "ind"), "ok");
   assert.equal(st(r, "init"), "ok");
-  notShown(r, 53_465_328, 68_148_927, 297_304_635);
+  notShown(r, 53_575_328, 68_038_927, 296_754_635);
   assert.ok(!/법인전환 유리|개인사업자 유지 유리|유리합니다/.test(shownText(r)));
 });
 
@@ -190,24 +190,24 @@ test("P1-6 반례 1: 배우자 20억 + 유증 8억 + 동거주택 10억 > 상속
   assert.equal(st(r, "inst"), "out_of_scope");
   notShown(r, 502_182_857);
   assert.match(E.formatSummaryText(r), /입력한 실제 분할안 계산 범위 밖 — 상담 필요/);
-  // 법정최대안(배우자 12.86억 + 유증 8억 + 주택 10억 ≤ 35억)은 성립하고 269,382,857원은 그 안의 값으로만 나온다
+  // 법정최대안(배우자 12.88억(장례비 미차감) + 유증 8억 + 주택 10억 ≤ 35억)은 성립하고 268,551,429원은 그 안의 값으로만 나온다
   assert.equal(st(r, "inh.p3"), "ok");
-  assert.equal(val(r, "inh.p3").finalTax, 269_382_857);
+  assert.equal(val(r, "inh.p3").finalTax, 268_551_429);
   assert.equal(st(r, "inh.p1"), "ok");
 });
 
-test("P1-6 반례 2: 동거주택 20억이면 법정최대안(배우자 16.29억)과 함께 배분할 수 없다", () => {
+test("P1-6 반례 2: 동거주택 20억이면 법정최대안(배우자 16.31억)과 함께 배분할 수 없다", () => {
   const r = ev("unlisted-stock", 0, { cohabitingHouseValue: 2_000_000_000 });
   assert.equal(st(r, "inh.p3"), "out_of_scope");
   assert.equal(st(r, "inh.p2"), "ok"); // 실제안 12억 + 20억 ≤ 35억
-  notShown(r, 141_065_714);
+  notShown(r, 140_442_143);
 });
 
 test("P1-6 추가: 배우자 분할액만 33억으로 올리면 실제안이 막힌다(동거주택 6억 공제가 남지 않는다)", () => {
   const r = ev("unlisted-stock", 0, { spouseActualShare: 3_300_000_000 });
   assert.equal(st(r, "inh.p2"), "out_of_scope");
-  notShown(r, 141_065_714 + 1); // 실제안 자리에 법정최대안과 같은 금액이 나오지 않는다
-  assert.ok(!E.formatSummaryText(r).includes("입력한 실제 분할안 141,065,714원"));
+  notShown(r, 140_442_143 + 1); // 실제안 자리에 법정최대안과 같은 금액이 나오지 않는다
+  assert.ok(!E.formatSummaryText(r).includes("입력한 실제 분할안 140,442,143원"));
 });
 
 test("P1-6: 직계비속이 주택을 받지 않거나 자녀가 없으면 동거주택 공제를 계산하지 않는다", () => {
