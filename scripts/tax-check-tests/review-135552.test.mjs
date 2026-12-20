@@ -40,7 +40,7 @@ test("P1-F2: 가업 20년 연부연납은 기업상속재산 비율 안분 세�
   const smallBiz = ev("unlisted-stock", 1, {
     estateTotal: 5_000_000_000, debtsAndTaxes: 0, funeralExpense: 5_000_000, spouseAlive: false, childrenCount: 1,
     netFinancialAssets: 0, cohabitingApply: false, hasPriorGifts: false,
-    installmentType: "가업(20년)", familyBizInstallmentQualified: true, familyBizAssetValue: 500_000_000,
+    installmentType: "가업(20년)", familyBizInstallmentQualified: "충족", familyBizAssetValue: 500_000_000,
   });
   assert.equal(val(smallBiz, "inh.p2").finalTax, 1_733_875_000);
   assert.equal(st(smallBiz, "inst"), "out_of_scope");
@@ -51,7 +51,7 @@ test("P1-F2: 가업 20년 연부연납은 기업상속재산 비율 안분 세�
   const halfBiz = ev("unlisted-stock", 1, {
     estateTotal: 5_000_000_000, debtsAndTaxes: 0, funeralExpense: 5_000_000, spouseAlive: false, childrenCount: 1,
     netFinancialAssets: 0, cohabitingApply: false, hasPriorGifts: false,
-    installmentType: "가업(20년)", familyBizInstallmentQualified: true, familyBizAssetValue: 2_500_000_000,
+    installmentType: "가업(20년)", familyBizInstallmentQualified: "충족", familyBizAssetValue: 2_500_000_000,
   });
   assert.equal(st(halfBiz, "inst"), "ok");
   assert.equal(val(halfBiz, "inst").principal, 866_937_500);
@@ -64,14 +64,15 @@ test("P1-F2: 가업 20년 연부연납은 기업상속재산 비율 안분 세�
     estateTotal: 4_000_000_000, debtsAndTaxes: 0, funeralExpense: 5_000_000, spouseAlive: false, childrenCount: 1,
     netFinancialAssets: 0, cohabitingApply: false, hasPriorGifts: true,
     priorGifts: [{ relation: "성년자녀", amount: 1_000_000_000 }],
-    installmentType: "가업(20년)", familyBizInstallmentQualified: true, familyBizAssetValue: 2_500_000_000,
+    installmentType: "가업(20년)", familyBizInstallmentQualified: "충족", familyBizAssetValue: 2_500_000_000,
   });
   assert.equal(st(withGift, "inst"), "ok");
   assert.equal(val(withGift, "inst").bizRatio, 0.5); // 25억 / (40억 + 10억) = 50%
 
-  // 가업상속공제 적용·요건 미확인이면 out_of_scope
-  const unqual = ev("unlisted-stock", 2, { familyBizInstallmentQualified: false });
+  // 가업상속공제 미적용 · 20년 요건 미확인이면 연부연납만 out_of_scope
+  const unqual = ev("unlisted-stock", 2, { familyBizInstallmentQualified: "요건미확인" });
   assert.equal(st(unqual, "inst"), "out_of_scope");
+  assert.equal(st(unqual, "inh.p2"), "ok");
 
   // 기업상속재산 + 유증 > 상속재산 총액 모순 차단
   const badMix = ev("unlisted-stock", 2, { bequestToNonHeir: 1_000_000_000, familyBizAssetValue: 3_500_000_000 });
@@ -229,12 +230,12 @@ test("P2-F9: 직장가입 개인사업자 대표 보수월액 하한(사업장 �
 test("P2-F10: 업무전용자동차보험 미가입 차량은 운행기록 여부와 무관하게 전액 손금불산입(법인령 §50조의2④2호)", () => {
   for (const logKept of [false, true]) {
     const r = ev("corp-conversion", 0, {
-      carAcqPrice: 40_000_000, carAnnualExpense: 12_000_000, carBizInsurance: false, carLogKept: logKept, carIncludesDepr: true,
+      carAcqPrice: 40_000_000, carAnnualExpense: 12_000_000, carBizInsurance: "미가입", carLogKept: logKept, carIncludesDepr: true,
     });
     assert.equal(val(r, "corp").carAllDisallowed, true, `carLogKept=${logKept}`);
     assert.equal(val(r, "corp").carAllReason, "insurance");
     assert.equal(val(r, "corp").carDisallowed, 12_000_000);
-    assert.match(alertsText(r), /업무전용자동차보험에 가입하지 않아/);
+    assert.match(alertsText(r), /업무전용자동차보험에 전 기간 가입하지 않아/);
   }
 });
 
@@ -254,10 +255,10 @@ test("P2-M2: 비상근·월 60시간 미만 근로자만 고용한 사업주는 
 test("P2-M3: 운행기록부 작성 시 실제 업무사용비율로 사적 사용분 불산입(법인령 §50조의2④·⑤)", () => {
   // 리뷰 사례: 취득가 4,000만, 연간 비용 1,200만, 보험 가입, 운행기록 작성, 업무사용비율 50% → 불산입 600만(법인세·지방세 +66만)
   const r50 = ev("corp-conversion", 0, {
-    carAcqPrice: 40_000_000, carAnnualExpense: 12_000_000, carBizInsurance: true, carLogKept: true, carBizUseRatio: 0.5, carIncludesDepr: true,
+    carAcqPrice: 40_000_000, carAnnualExpense: 12_000_000, carBizInsurance: "전기간", carLogKept: true, carBizUseRatio: 0.5, carIncludesDepr: true,
   });
   const r100 = ev("corp-conversion", 0, {
-    carAcqPrice: 40_000_000, carAnnualExpense: 12_000_000, carBizInsurance: true, carLogKept: true, carBizUseRatio: 1, carIncludesDepr: true,
+    carAcqPrice: 40_000_000, carAnnualExpense: 12_000_000, carBizInsurance: "전기간", carLogKept: true, carBizUseRatio: 1, carIncludesDepr: true,
   });
   assert.equal(val(r50, "corp").carDisallowed, 6_000_000);
   assert.equal(val(r100, "corp").carDisallowed, 0);
@@ -265,7 +266,7 @@ test("P2-M3: 운행기록부 작성 시 실제 업무사용비율로 사적 사�
 
   // 사적 사용분 + 업무사용 감가 한도 초과 합산: 취득가 1억(감가 2,000만), 유지비 2,400만, 비율 70% → 사적 720만 + 감가초과(1,400-800=600만) = 1,320만
   const both = ev("corp-conversion", 0, {
-    carAcqPrice: 100_000_000, greenPlateAttached: true, carAnnualExpense: 24_000_000, carBizInsurance: true, carLogKept: true, carBizUseRatio: 0.7, carIncludesDepr: true,
+    carAcqPrice: 100_000_000, greenPlateAttached: true, carAnnualExpense: 24_000_000, carBizInsurance: "전기간", carLogKept: true, carBizUseRatio: 0.7, carIncludesDepr: true,
   });
   assert.equal(val(both, "corp").carNonBizDisallowed, 7_200_000);
   assert.equal(val(both, "corp").carDeprExcess, 6_000_000);

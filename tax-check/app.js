@@ -1,10 +1,10 @@
-import * as E from "./engine.js?v=20261220c";
+import * as E from "./engine.js?v=20261220d";
 
 /* ==========================================================================
  * 화면 판본. index.html(data-schema-version·#result-template) → app.js → engine.js
  * 모두 같은 문자열이어야만 화면을 활성화하고 계산을 실행한다.
  * ========================================================================== */
-const APP_SCHEMA_VERSION = "20261220c";
+const APP_SCHEMA_VERSION = "20261220d";
 const VERSION_MESSAGE = "새 판이 배포되어 화면과 계산 엔진의 판이 서로 다릅니다. 페이지를 새로고침한 뒤 다시 계산해 주세요.";
 
 /* ==========================================================================
@@ -53,7 +53,7 @@ const FIELD_UI = {
   carCount: { full: true, hint: "2대 이상이면 법인 쪽 세부담을 계산하지 않습니다" },
   carAcqPrice: { ...MAN, placeholder: "예: 6000", hint: "8,000만 원 이상이면 연두색 번호판 부착 여부를 묻습니다 (국토부 고시 §1조의2 5호)" },
   carAnnualExpense: { ...MAN, placeholder: "예: 1800", hint: "감가 점검 '예'일 때는 연간 감가상각비(취득가÷5) 이상이어야 합니다. 운행기록부 미작성 시 한도(일반 1,500만 / 소규모 임대 500만) 초과분과 업무사용분 감가상각 한도 초과분을 합산 불산입합니다(법인령 §50조의2⑦·⑩·⑮)" },
-  carBizInsurance: { full: true, hint: "전 기간 미가입 시 차량 관련비용 전액 손금불산입 (법인령 §50조의2④2호)" },
+  carBizInsurance: { full: true, hint: "전 기간 미가입 시 전액 불산입(법인령 §50조의2④2호), 일부 기간 가입은 가입일수 비율 안분이 필요해(§50조의2⑨) 계산하지 않고 상담으로 안내합니다" },
   carLogKept: {},
   carBizUseRatio: { unit: "%", scale: 0.01, placeholder: "예: 100", hint: "총 주행거리 중 업무용 사용거리 비율. 사적 사용분은 손금불산입됩니다(법인령 §50조의2④·⑤)" },
   carIncludesDepr: { hint: "업무사용분 감가상각비 중 일반 연 800만 / 소규모 임대 연 400만 초과분 불산입(법인령 §50조의2⑩)" },
@@ -100,14 +100,14 @@ const FIELD_UI = {
   spouseDividedInTime: { hint: "미분할이면 실제 상속액과 무관하게 5억 원만 공제" },
   netFinancialAssets: { ...MAN, placeholder: "예: 60000", hint: "금융자산 − 금융채무의 20%(2천만 이하 전액, 1억 이하 2천만, 최대 2억 원 · 없으면 0). 최대주주·최대출자자 보유주식은 제외합니다(상증세법 §22②)" },
   cohabitingApply: { full: true, hint: "피상속인과 미성년 기간 제외 10년 이상 1세대 1주택 동거하고, 상속개시일 현재 무주택자이거나 피상속인과 공동으로 1세대 1주택을 보유한 직계비속이 상속받는 경우 적용(상증세법 §23조의2①1·3호)" },
-  cohabitingHouseValue: { ...MAN, placeholder: "예: 100000", hint: "1세대 1주택 시가" },
-  cohabitingHouseDebt: { ...MAN, placeholder: "예: 10000", hint: "주택 근저당·전세보증금 (없으면 0)" },
+  cohabitingHouseValue: { ...MAN, placeholder: "예: 100000", hint: "1세대 1주택 시가 중 피상속인이 보유해 상속받는 지분가액만 입력 (공동소유 시 상속인 기존 보유지분 제외, 상증세법 §23조의2①)" },
+  cohabitingHouseDebt: { ...MAN, placeholder: "예: 10000", hint: "상속받는 주택 지분에 대응하는 피상속인 담보채무·임대보증금만 입력 (없으면 0)" },
   cohabitingHeirConfirmed: { full: true },
   hasPriorGifts: { full: true },
   priorGifts: { full: true, hint: "행마다 서로 다른 상속인(배우자·자녀·상속인인 직계존속)이 한 번 받은 증여를 넣습니다. 과세표준과 산출세액은 일반 증여재산공제를 전액 적용해 자동 계산합니다. 배우자 행은 1개, 최대 3행." },
   priorGiftSpecial: { full: true, hint: "하나라도 해당하면 신고서 자료가 필요해 상속세를 계산하지 않습니다" },
   installmentType: {},
-  familyBizInstallmentQualified: { full: true, hint: "가업상속공제(§18조의2)를 함께 받거나 요건 확인이 필요하면 '아니오'(상담 안내)" },
+  familyBizInstallmentQualified: { full: true, hint: "가업상속공제(§18조의2)를 함께 적용 예정이면 상속세·연부연납 모두 상담 안내, 공제 없이 20년 요건만 불확실하면 연부연납만 상담 안내합니다" },
   familyBizAssetValue: { ...MAN, placeholder: "예: 350000", hint: "상증령 §68②~④: 사업무관자산을 제외한 적격 기업상속재산가액. 총 상속재산(사전증여 포함) 중 이 비율에 해당하는 세액만 20년 분납 대상입니다" },
 };
 
@@ -126,7 +126,7 @@ const FORM_SECTIONS = {
   ],
   "unlisted-stock": [
     { title: "계산 기준", fields: ["timing"] },
-    { title: "A. 비상장주식 보충적 평가", note: "금액은 만 원 단위 · 결손/자본잠식은 음수(-) 입력. 빈칸은 0으로 보지 않습니다.", fields: ["netIncome1", "netIncome2", "netIncome3", "totalShares", "heldShares", "netAssetValue", "totalAssetValue", "realEstateValue", "otherStockValue", "under3YearsOrLiquidating", "companySize", "isMajorShareholder", "majorPremiumExempt"] },
+    { title: "A. 비상장주식 보충적 평가", note: "금액은 만 원 단위 · 결손/자본잠식은 음수(-) 입력. 빈칸은 0으로 보지 않습니다.", fields: ["under3YearsOrLiquidating", "netIncome1", "netIncome2", "netIncome3", "totalShares", "heldShares", "netAssetValue", "totalAssetValue", "realEstateValue", "otherStockValue", "companySize", "isMajorShareholder", "majorPremiumExempt"] },
     { title: "B. 자기주식 이익소각 vs 처분양도 vs 배우자증여", note: "A에서 계산한 1주당 평가액을 씁니다", fields: ["tradeShares", "acqPricePerShare", "otherIncomeBase", "isLargeStockholder", "heldOverOneYear", "spousePriorGift"] },
     { title: "C. 상속세 배우자 분할 · 동거주택 · 사전증여 · 연부연납", fields: ["estateTotal", "debtsAndTaxes", "funeralExpense", "bequestToNonHeir", "spouseAlive", "childrenCount", "hasPredeceasedChild", "ascendantsCount", "hasOtherPersonalDed", "otherPersonalDedAmount", "spouseActualShare", "spouseDividedInTime", "netFinancialAssets", "cohabitingApply", "cohabitingHouseValue", "cohabitingHouseDebt", "cohabitingHeirConfirmed", "hasPriorGifts", "priorGifts", "priorGiftSpecial", "installmentType", "familyBizInstallmentQualified", "familyBizAssetValue"] },
   ],
