@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>지방보조금 정산보고서 검증(3억)·특정사업자 회계감사(10억)·민간 2개월 기한·지연 삭감 규정 실무 | 재무해결사</title>
+  <meta name="description" content="지방보조금은 사업별 3억 원 이상 정산보고서 검증, 연간 교부 총액 10억 원 이상 특정지방보조사업자 회계감사(교부 후 3개월 선임·1개월 통지·종료 후 4개월 제출) 의무 대상입니다. 민간 2개월 실적보고 기한, 3·6·12개월 지연 최대 50% 삭감, 국고보조금 중복 제외 요건과 9대 검증 항목을 현행 지방보조금법으로 정리했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="지방보조금 정산보고서 검증(3억)·특정사업자 회계감사(10억)·민간 2개월 기한·지연 삭감 규정 실무">
+  <meta property="og:description" content="지방보조금법 §17·§18 및 시행령 §9~§11 기준 3억 검증·10억 회계감사·2개월 기한·지연 10~50% 삭감, 국고 중복 제외와 격년 생략 특례, 감사인 독립성 규정을 정리했습니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-20">
+  <meta property="article:modified_time" content="2026-12-20">
+  <meta property="article:section" content="사업비정산">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="지방보조금 정산보고서 검증(3억)·특정사업자 회계감사(10억)·민간 2개월 기한·지연 삭감 규정 실무">
+  <meta name="twitter:description" content="지방보조금 3억 검증·10억 회계감사, 민간 2개월 실적보고, 지연 삭감 10/20/50%, 국고보조금 중복 제외 요건을 현행 법령으로 정리했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.25rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card h3 { margin: 0 0 .45rem; font-size: 1rem; color: var(--ff-green); }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-grid-2 { grid-template-columns: 1fr; }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.6pt/1.68 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "지방보조금 정산보고서 검증(3억)·특정사업자 회계감사(10억)·민간 2개월 기한·지연 삭감 규정 실무",
+    "description": "지방보조금법 제17조·제18조 및 시행령 제9~11조·시행규칙 제4~5조에 따른 지방보조금 3억 정산보고서 검증, 10억 특정지방보조사업자 회계감사, 2개월 기한과 지연 10~50% 삭감, 국고보조금 중복 제외 요건을 실무 중심으로 정리했습니다.",
+    "inLanguage": "ko-KR",
+    "datePublished": "2026-12-20",
+    "dateModified": "2026-12-20",
+    "articleSection": "사업비정산",
+    "keywords": ["지방보조금 정산보고서 검증 3억", "특정지방보조사업자 회계감사 10억", "지방보조금법 제17조", "지방보조금법 제18조", "실적보고 지연 삭감 50%", "국고보조금 중복 검증 제외"],
+    "image": "https://finance-fixer.net/og-image.jpg",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/"
+    },
+    "author": { "@type": "Organization", "@id": "https://finance-fixer.net/contact/#office", "name": "재무해결사", "url": "https://finance-fixer.net/" },
+    "publisher": {
+      "@type": "Organization", "@id": "https://finance-fixer.net/contact/#office", "name": "재무해결사", "url": "https://finance-fixer.net/",
+      "logo": { "@type": "ImageObject", "url": "https://finance-fixer.net/favicon.png" }
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "국고보조금과 지방비(매칭)가 섞인 사업에서 이미 국고보조금법상 정산검증을 받았는데, 지방보조금 검증을 또 받아야 하나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "아닙니다. 지방보조금법 제17조 제2항 단서에 따라 보조금 관리에 관한 법률 제27조 제2항 후단에 따라 해당 지방보조사업의 내용이 포함되어 있는 보조사업 또는 간접보조사업을 수행하는 자가 이미 정산보고서의 적정성에 대하여 검증을 받은 경우에는 지방보조금법상 중복 검증에서 제외됩니다. 또한 e나라도움(보조금통합관리망)을 통해 해당 지자체장에게 실적보고를 완료한 경우 실적보고를 마친 것으로 볼 수 있습니다(시행령 제9조 제2항)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "연간 지방보조금을 10억 원 이상 받는 특정지방보조사업자는 매년 회계감사보고서를 제출해야 하나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "2년 이상 계속하여 지방보조금을 교부받은 특정지방보조사업자로서 직전 회계연도에 감사보고서를 제출한 경우에는 지방보조금법 제18조 제1항 단서에 따라 해당 회계연도의 감사보고서 작성·제출을 생략할 수 있습니다(격년 생략 가능). 또한 외감법·상증세법 등 다른 법률에 따라 회계감사를 받는 경우 그 감사 관련 보고서에 지방보조사업에 관한 감사의견이 포함되어 있다면 이를 갈음하여 제출할 수 있습니다(법 제18조 제2항)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "실적보고서 제출 기한(2개월)을 넘기면 지방보조금이 얼마나 삭감되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "지방보조금법 제17조 제3항 및 시행령 제9조 제4항에 따라 실적보고서가 제출된 이후 최초로 교부하는 지방보조금 금액을 기준으로 지연기간이 3개월 이상 6개월 미만이면 10% 이하, 6개월 이상 12개월 미만이면 10% 초과 20% 이하, 12개월 이상이면 20% 초과 50% 이하 범위에서 삭감할 수 있습니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "평소 기장을 맡고 있는 세무·회계법인에 10억 원 특정지방보조사업자 회계감사를 함께 맡겨도 되나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "불가능합니다. 지방보조금법 시행규칙 제5조 제3항 제1호는 감사인이 공인회계사법 제21조 또는 제33조의 직무제한(회계기록·재무제표 작성 등 이해상충 업무 동시 수행 금지)을 위반한 경우 특정지방보조사업자가 지체 없이 감사계약을 해지하고 2개월 이내에 감사인을 다시 선정하도록 규정하고 있습니다. 반드시 기장대리인과 독립된 회계법인 또는 감사반을 선정해야 합니다."
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "재무해결사", "item": "https://finance-fixer.net/" },
+      { "@type": "ListItem", "position": 2, "name": "인사이트 칼럼", "item": "https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/" }
+    ]
+  }
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/local-subsidy-settlement-audit-guide/ · 2026년 12월 20일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>지방보조금 정산검증·회계감사 실무</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">사업비정산 실무 · 지방보조금법 전용 가이드</span>
+        <h1>지방보조금 정산보고서 검증(3억)·특정사업자 회계감사(10억)·민간 2개월 기한·지연 삭감 규정 실무</h1>
+        <p class="col-deck">시·도·군·구에서 교부하는 지방보조금은 국고보조금과 검증 기준 금액(3억 원 vs 1억 원)부터 중복 제외 단서, 특정지방보조사업자(10억 원) 회계감사 통지 절차, 지연 삭감 구간까지 법령 구조가 미묘하게 다릅니다. 현행 「지방자치단체 보조금 관리에 관한 법률」과 시행령·시행규칙 원문으로 지방보조사업자가 꼭 지켜야 할 모든 기준과 검증 체크포인트를 정리했습니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-20">2026년 12월 20일</time> 현행 법령 기준</span>
+          <span>근거: 지방보조금법 §17·§18·§19·§34·§35 · 시행령 §9·§10·§11 · 시행규칙 §3·§4·§5 · 공인회계사법 §21·§33</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p><strong>민간 지방보조사업자</strong>는 사업 완료·폐지 승인·회계연도 종료일부터 <strong>2개월 이내</strong>에 실적·정산보고서를 제출해야 하며(지방보조금법 §17① · 영 §9①), 지연 시 3·6·12개월 구간별로 차기 최초 교부 지방보조금의 <strong>10%·20%·50% 이하</strong>가 삭감될 수 있습니다(§17③ · 영 §9④). 해당 사업 지방보조금 총액이 <strong>3억 원 이상</strong>이면 감사인의 <strong>정산보고서 검증</strong>(단, 국고보조금법상 이미 검증받은 사업은 중복 제외, §17② 단서), 같은 회계연도 교부 지방보조금 총액이 <strong>10억 원 이상</strong>이면 <strong>특정지방보조사업자 회계감사</strong>(교부통지 3개월 내 선임·계약 후 1개월 내 지자체 통지·종료 후 4개월 내 제출, §18 · 영 §11 · 규칙 §5) 대상입니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-compare">지방보조금 vs 국고보조금 핵심 기준 한눈에 비교</a></li>
+          <li><a href="#sec-verif">정산보고서 검증(3억 원)과 중복 제외·9대 법정 확인 항목</a></li>
+          <li><a href="#sec-audit10">특정지방보조사업자 회계감사(10억 원)·격년 생략·타 법률 갈음</a></li>
+          <li><a href="#sec-penalty">2개월 기한·지연 삭감(10~50%)·부정수급 5배 제재부가금</a></li>
+          <li><a href="#sec-checklist">지방보조사업자 정산·감사 사전 준비 체크리스트</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-compare">
+        <h2>1. 지방보조금 vs 국고보조금 핵심 기준 한눈에 비교</h2>
+        <p>비영리단체·복지기관·중소기업은 국고보조금과 지방보조금을 동시에 수령하는 경우가 많습니다. 두 법률은 구조가 비슷하지만 <strong>정산보고서 검증 기준 금액</strong>과 <strong>중복 제외·선정 통지 기한</strong>이 다르므로 반드시 구분해 관리해야 합니다.</p>
+
+        <div class="col-grid-4">
+          <div class="col-card">
+            <div class="col-card-step">정산보고서 검증</div>
+            <div class="col-card-num">3억 원 이상</div>
+            <p>사업별 지방보조금 총액 (국고는 1억 원↑)</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">특정사업자 감사</div>
+            <div class="col-card-num">연 10억 원↑</div>
+            <p>같은 회계연도 지자체 교부 총액 합산</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">실적보고 기한</div>
+            <div class="col-card-num">2개월 이내</div>
+            <p>완료·폐지승인·회계연도 종료일부터</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">지연 삭감 상한</div>
+            <div class="col-card-num">최대 50%</div>
+            <p>3개월 10% · 6개월 20% · 12개월 50%</p>
+          </div>
+        </div>
+
+        <div class="col-tool-banner">
+          <p><strong>국고·지방보조금을 함께 받고 있다면 검증 대상 사업과 10억 특정사업자 해당 여부를 바로 확인해 보세요.</strong></p>
+          <a class="col-tool-btn" href="/audit-check/?track=subsidy&amp;utm_source=column">보조금 검증·감사 자가진단 →</a>
+        </div>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>항목</th>
+                <th>지방보조금 (지방보조금법)</th>
+                <th>국고보조금 (보조금법)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>실적보고서 제출 기한</strong></td>
+                <td>민간 사업자: 사유 발생일부터 <strong>2개월 이내</strong>(영 §9①)</td>
+                <td>민간 <strong>2개월</strong> / 지자체 <strong>3개월</strong> 이내(영 §12①)</td>
+              </tr>
+              <tr>
+                <td><strong>정산보고서 검증 기준</strong></td>
+                <td>사업별 지방보조금 총액 <strong>3억 원 이상</strong>(법 §17②)<small>지자체 조례로 기준 하향 가능 여부 별도 확인</small></td>
+                <td>사업별 보조금·간접보조금 총액 <strong>1억 원 이상</strong>(영 §12조의2②)</td>
+              </tr>
+              <tr>
+                <td><strong>특정사업자 회계감사</strong></td>
+                <td>연간 지자체 교부 총액 <strong>10억 원 이상</strong>(법 §18①)<br>선임 <strong>3개월</strong> · 통지 <strong>1개월</strong> · 제출 <strong>4개월</strong></td>
+                <td>연간 중앙관서 교부 총액 <strong>10억 원 이상</strong>(법 §27조의2①)<br>선임 <strong>3개월</strong> · 제출 <strong>4개월</strong></td>
+              </tr>
+              <tr>
+                <td><strong>격년 생략 특례</strong></td>
+                <td>2년↑ 계속 교부 + 직전 감사보고서 제출 시 당해 생략 가능(법 §18① 단서)</td>
+                <td>2년↑ 계속 교부 + 직전 감사보고서 제출 시 당해 생략 가능(법 §27조의2① 단서)</td>
+              </tr>
+              <tr>
+                <td><strong>지연 제출 삭감</strong></td>
+                <td>3~6개월 <strong>10%↓</strong> / 6~12개월 <strong>10%초과~20%↓</strong> / 12개월↑ <strong>20%초과~50%↓</strong>(영 §9④)</td>
+                <td>3개월↑ <strong>10%↓</strong> / 6개월↑ <strong>20%↓</strong> / 12개월↑ <strong>50%↓</strong>(영 §12③)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-verif">
+        <h2>2. 정산보고서 검증(3억 원)과 중복 제외·9대 법정 확인 항목</h2>
+        <p>지방보조금법 제17조 제2항 본문은 지방보조금 총액이 <strong>3억 원 이상</strong>인 사업의 지방보조사업자(지자체 제외)가 외감법 §2 7호 및 §9에 따른 감사인(회계법인·감사반)으로부터 정산보고서의 적정성 검증을 받도록 규정합니다. 이때 국비·지방비 매칭 사업이라면 아래 <strong>중복 제외 규정</strong>을 먼저 대조해 불필요한 이중 검증 비용을 막아야 합니다.</p>
+
+        <div class="col-tip">
+          <p class="col-tip-title">국고보조금 중복 검증·실적보고 제외 요건 (지방보조금법 §17①② 단서 · 영 §9②)</p>
+          <p>① 해당 지방보조사업의 내용이 포함되어 있는 국고 보조사업·간접보조사업을 수행하면서 「보조금 관리에 관한 법률」 제27조 제2항 후단에 따라 <strong>이미 정산보고서 적정성 검증을 받은 경우</strong>에는 지방보조금법상 정산검증에서 제외됩니다. ② 또한 보조금통합관리망(e나라도움)을 통해 해당 지자체장에게 실적보고를 한 경우에는 지방보조금법상 실적보고를 완료한 것으로 볼 수 있습니다.</p>
+        </div>
+
+        <p>지방보조금법 시행규칙 제4조 제2항은 감사인이 별지 제4호서식의 검증 관련 보고서를 작성할 때 반드시 확인해야 할 <strong>9대 법정 검증 항목</strong>을 명시합니다.</p>
+        <div class="col-grid-2">
+          <div class="col-card">
+            <div class="col-card-step">시행규칙 §4② 1~5호</div>
+            <h3>집행·계약·계획·이자·교부조건</h3>
+            <p>① 집행·지출 증명서류 ② 계약 체결 절차 및 증명서류 적절성 ③ 사업계획서와 집행의 적절성 ④ 지방보조금으로 발생한 이자 산정의 정확성 ⑤ 교부조건(§9①) 위반 여부 및 불인정금액 정확성</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">시행규칙 §4② 6~9호</div>
+            <h3>반환조건·승인이월·첨부서류·잔액</h3>
+            <p>⑥ 반환조건(§9②) 해당 반환금액 정확성 ⑦ 지자체장 사전 승인(§14)에 따른 변경·이월금액 정확성 ⑧ 지자체장 지정 서류 구비 여부 ⑨ 집행잔액 및 재원별 반환액(영 §9③) 정확성</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-audit10">
+        <h2>3. 특정지방보조사업자 회계감사(10억 원)·격년 생략·타 법률 갈음</h2>
+        <p>같은 회계연도 중 지자체장으로부터 교부받은 지방보조금 총액이 <strong>10억 원 이상</strong>인 민간 사업자는 개별 사업 정산검증과 별개로 <strong>법인 전체 재무제표에 대한 회계감사</strong>(외감법 §16 회계감사기준 적용, 영 §11②)를 받아야 합니다.</p>
+
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>절차 · 특례</th>
+                <th>법정 요건 및 기한</th>
+                <th>실무 핵심 포인트 (근거)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>감사인 선정 기한</strong></td>
+                <td>지방보조금 <strong>교부 결정 통지일부터 3개월 이내</strong></td>
+                <td>복수 사업 합산으로 연중 10억 원에 도달한 경우 도달 결정 통지일 기준 기한 관리 필수(영 §11①)</td>
+              </tr>
+              <tr>
+                <td><strong>선정 사실 지자체 통지</strong></td>
+                <td>감사계약 체결일부터 <strong>1개월 이내</strong></td>
+                <td>감사계약서 사본 + 법인등기부등본 첨부. 직전 감사 대상 연도와 동일 감사인 재선정 시 통지 생략 가능(규칙 §5①)</td>
+              </tr>
+              <tr>
+                <td><strong>감사보고서 제출</strong></td>
+                <td>회계연도 종료일부터 <strong>4개월 이내</strong></td>
+                <td>12월 결산 기준 익년 4월 30일까지 교부 지자체장에게 제출(영 §11④). 별지 제5호서식 첨부(규칙 §6)</td>
+              </tr>
+              <tr>
+                <td><strong>격년 생략 · 타 법률 갈음</strong></td>
+                <td>· 2년↑ 계속 교부 + 직전 제출 시 당해 생략 가능<br>· 외감법·상증법 등 타 법률 감사보고서 갈음 가능</td>
+                <td>타 법률 보고서 갈음 시 <strong>해당 보고서에 지방보조사업에 관한 감사의견이 반드시 포함</strong>되어 있어야 함(법 §18①②)</td>
+              </tr>
+              <tr>
+                <td><strong>감사인 독립성 위반 해지</strong></td>
+                <td>공인회계사법 §21·§33 위반 시 <strong>지체 없이 해지</strong> 후 <strong>2개월 이내 재선정</strong></td>
+                <td>기장·재무제표 대리작성·내부감사 대행을 맡긴 회계법인·회계사는 감사인 결격(규칙 §5③1호)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-penalty">
+        <h2>4. 2개월 기한·지연 삭감(10~50%)·부정수급 5배 제재부가금</h2>
+        <div class="col-warn">
+          <p class="col-warn-title">지연 제출 삭감과 부정수급 5배 제재부가금 리스크</p>
+          <p>실적보고서(정산보고서·검증보고서 포함)를 2개월 기한 내에 제출하지 못하면 지연기간에 따라 차기 최초 교부 지방보조금이 <strong>10%(3~6개월) · 20%(6~12개월) · 50%(12개월 이상)</strong>까지 삭감될 수 있습니다(지방보조금법 §17③ · 영 §9④). 나아가 거짓·부정 수급 또는 목적 외 사용으로 교부 결정 취소 및 반환명령을 받으면 반환 대상 지방보조금 총액의 <strong>5배 이내 제재부가금</strong>(법 §35①)과 수행 배제(규칙 §8) 처분이 뒤따릅니다.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>5. 지방보조사업자 정산·감사 사전 준비 체크리스트</h2>
+        <ul class="col-checklist">
+          <li><strong>당해 연도 국고·지방보조금 전 사업 목록과 교부결정통지서 취합</strong> — 사업별 3억 원(국고 1억 원) 검증 대상과 연간 지방비 합산 10억 원 여부 판정</li>
+          <li><strong>국고 매칭 사업의 e나라도움 검증 포함 여부 확인</strong> — 지방보조금법 §17② 단서 중복 제외 요건 증빙 확보</li>
+          <li><strong>전용계좌 분리·발생이자 산정·부가세 환급분 구분 정리</strong> — 재원별 사용내역과 반환액 명확 구분(영 §9③)</li>
+          <li><strong>사업계획 변경·이월 사전 승인 공문 및 계약 절차 증빙 파일링</strong> — 시행규칙 §4② 9대 검증 항목별 증빙 폴더 구성</li>
+          <li><strong>기장 대리인과 분리된 독립 감사인 사전 선임</strong> — 특정사업자는 교부통지 후 3개월 내 선임·1개월 내 지자체 통지 완료</li>
+          <li><strong>종료 후 2개월(실적·정산검증) · 4개월(특정사업자 회계감사) 이중 마감 캘린더 관리</strong> — 보완 기간을 감안해 종료 직후 3주 이내 검증 착수</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 국고보조금과 지방비(매칭)가 섞인 사업에서 이미 국고보조금법상 정산검증을 받았는데, 지방보조금 검증을 또 받아야 하나요?</h3>
+            <p>아닙니다. 지방보조금법 제17조 제2항 단서에 따라 보조금 관리에 관한 법률 제27조 제2항 후단에 따라 해당 지방보조사업의 내용이 포함되어 있는 보조사업 또는 간접보조사업을 수행하는 자가 이미 정산보고서의 적정성에 대하여 검증을 받은 경우에는 지방보조금법상 중복 검증에서 제외됩니다. 또한 e나라도움(보조금통합관리망)을 통해 해당 지자체장에게 실적보고를 완료한 경우 실적보고를 마친 것으로 볼 수 있습니다(시행령 제9조 제2항).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 연간 지방보조금을 10억 원 이상 받는 특정지방보조사업자는 매년 회계감사보고서를 제출해야 하나요?</h3>
+            <p>2년 이상 계속하여 지방보조금을 교부받은 특정지방보조사업자로서 직전 회계연도에 감사보고서를 제출한 경우에는 지방보조금법 제18조 제1항 단서에 따라 해당 회계연도의 감사보고서 작성·제출을 생략할 수 있습니다(격년 생략 가능). 또한 외감법·상증세법 등 다른 법률에 따라 회계감사를 받는 경우 그 감사 관련 보고서에 지방보조사업에 관한 감사의견이 포함되어 있다면 이를 갈음하여 제출할 수 있습니다(법 제18조 제2항).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 실적보고서 제출 기한(2개월)을 넘기면 지방보조금이 얼마나 삭감되나요?</h3>
+            <p>지방보조금법 제17조 제3항 및 시행령 제9조 제4항에 따라 실적보고서가 제출된 이후 최초로 교부하는 지방보조금 금액을 기준으로 지연기간이 3개월 이상 6개월 미만이면 10% 이하, 6개월 이상 12개월 미만이면 10% 초과 20% 이하, 12개월 이상이면 20% 초과 50% 이하 범위에서 삭감할 수 있습니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 평소 기장을 맡고 있는 세무·회계법인에 10억 원 특정지방보조사업자 회계감사를 함께 맡겨도 되나요?</h3>
+            <p>불가능합니다. 지방보조금법 시행규칙 제5조 제3항 제1호는 감사인이 공인회계사법 제21조 또는 제33조의 직무제한(회계기록·재무제표 작성 등 이해상충 업무 동시 수행 금지)을 위반한 경우 특정지방보조사업자가 지체 없이 감사계약을 해지하고 2개월 이내에 감사인을 다시 선정하도록 규정하고 있습니다. 반드시 기장대리인과 독립된 회계법인 또는 감사반을 선정해야 합니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 (2026년 12월 20일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「지방자치단체 보조금 관리에 관한 법률」 제17조, 제18조, 제19조, 제34조, 제35조 <span>시행 2026-10-20</span></li>
+          <li>「지방자치단체 보조금 관리에 관한 법률 시행령」 제9조, 제10조, 제11조 <span>시행 2026-11-17</span></li>
+          <li>「지방자치단체 보조금 관리에 관한 법률 시행규칙」 제3조, 제4조, 제5조, 제6조 <span>시행 2023-12-13</span></li>
+          <li>「보조금 관리에 관한 법률」 제27조, 제27조의2 · 시행령 제12조, 제12조의2, 제12조의3 <span>시행 2026-06-02 / 2026-12-03</span></li>
+          <li>「공인회계사법」 제21조, 제33조 <span>시행 2024-01-16</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/audit-check/?track=subsidy&amp;utm_source=column">회계감사·정산검증 의무 통합 자가진단기 — 국고·지방보조금 판정</a></li>
+            <li><a href="/columns/national-subsidy-verification-thresholds/">국고·지방보조금 1억 정산검증·10억 회계감사 기준과 불인정 빈발 항목 7선</a></li>
+            <li><a href="/columns/mingan-wuitak-settlement-audit/">지자체 민간위탁 사업비 결산서 검사 의무와 조례 기준</a></li>
+            <li><a href="/columns/grant-settlement/">보조금 정산 검증 현장 기록</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>지방보조금 3억 정산검증 또는 10억 특정사업자 회계감사를 준비 중이신가요?</h2>
+        <p>유월공인회계사감사반(제550호)은 보탬e·e나라도움 지방·국고보조금 정산보고서 검증과 특정지방보조사업자 회계감사를 독립된 감사인으로 수행합니다. 2개월 실적보고 및 4개월 감사보고서 마감 일정에 맞춘 사전 검토가 필요하시면 편하게 문의해 주세요.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0">지방보조금 검증·감사 문의 →</a>
+          <div class="col-cta-links">
+            <a href="/audit-check/?track=subsidy&amp;utm_source=column">보조금 의무 자가진단</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 및 독립성 고지:</strong> 이 글은 2026년 12월 20일 현행 지방보조금법령 및 보조금법령을 바탕으로 작성한 일반 실무 안내이며, 개별 지자체 조례와 교부조건에 따라 검증 기준 금액이나 첨부서류가 강화될 수 있습니다. 정산보고서 검증과 특정사업자 회계감사 업무는 유월공인회계사감사반(제550호)이 공인회계사법 제21조 제2항 등 독립성 규정을 준수하여 수행합니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>

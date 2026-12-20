@@ -16,7 +16,7 @@
   <url><loc>https://finance-fixer.net/accounting-firms/</loc></url>
   <url><loc>https://finance-fixer.net/columns/collective-buildings/</loc></url>
   <url><loc>https://finance-fixer.net/columns/grant-settlement/</loc></url>
-  <url><loc>https://finance-fixer.net/services/</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://finance-fixer.net/services/</loc><lastmod>2026-12-20</lastmod></url>
   <url><loc>https://finance-fixer.net/about/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://finance-fixer.net/people/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://finance-fixer.net/contact/</loc><lastmod>2026-12-12</lastmod></url>
@@ -34,4 +34,9 @@
   <url><loc>https://finance-fixer.net/columns/local-public-entity-audit/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/corporate-conversion-breakeven/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/unlisted-stock-valuation-treasury/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/apt-audit-selection-guide/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/first-external-audit-preparation-timeline/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/nonprofit-welfare-audit-disclosure-guide/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/corp-ceo-bonus-retirement-tax-limit/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

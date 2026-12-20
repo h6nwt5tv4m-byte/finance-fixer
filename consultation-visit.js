@@ -4,7 +4,7 @@
   const key = 'ff-consult-public-pages-v1';
   const board = 'https://board.finance-fixer.net';
   const minute = () => Math.floor(Date.now() / 60000);
-  const office = /^\/(?:|(?:about|services|people|contact|db|oegam|audit-check|tax-check|rates|public-audit|privacy|terms|faq|accounting-firms(?:\/firm)?)\/|columns\/(?:grant-settlement|collective-buildings|apartment-reserve|jiphap-building-audit|first-external-audit-thresholds|burdened-gift-vs-direct-gift|multi-home-acquisition-tax-2026|mingan-wuitak-settlement-audit|private-university-audit-guide|vc-fund-audit-checklist|national-subsidy-verification-thresholds|local-public-entity-audit|corporate-conversion-breakeven|unlisted-stock-valuation-treasury)\/|faq\/[sw][0-9]{1,8}\.html|accounting-firms\/firm\/[0-9]{8}\.html)$/;
+  const office = /^\/(?:|(?:about|services|people|contact|db|oegam|audit-check|tax-check|rates|public-audit|privacy|terms|faq|accounting-firms(?:\/firm)?)\/|columns\/(?:grant-settlement|collective-buildings|apartment-reserve|jiphap-building-audit|first-external-audit-thresholds|burdened-gift-vs-direct-gift|multi-home-acquisition-tax-2026|mingan-wuitak-settlement-audit|private-university-audit-guide|vc-fund-audit-checklist|national-subsidy-verification-thresholds|local-public-entity-audit|corporate-conversion-breakeven|unlisted-stock-valuation-treasury|apt-audit-selection-guide|first-external-audit-preparation-timeline|nonprofit-welfare-audit-disclosure-guide|local-subsidy-settlement-audit-guide|corp-ceo-bonus-retirement-tax-limit)\/|faq\/[sw][0-9]{1,8}\.html|accounting-firms\/firm\/[0-9]{8}\.html)$/;
   function recent() {
     try {
       const items = JSON.parse(sessionStorage.getItem(key) || '[]');
