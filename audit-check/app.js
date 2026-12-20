@@ -406,7 +406,7 @@ const FORM_SCHEMA = {
       options: [
         { value: "none", label: "일반 집합건물 (지식산업센터·오피스텔·상가 등)" },
         { value: "mandatory_apt", label: "의무관리대상 공동주택·임대주택" },
-        { value: "large_store", label: "유통산업발전법 대규모·준대규모점포" },
+        { value: "large_store", label: "유통산업발전법 대규모·준대규모점포 (관리자 신고 완료)" },
       ],
     },
     {
@@ -626,6 +626,17 @@ function syncUrlTrack(trackId) {
   }
 }
 
+function syncUrlPreset(idx) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("track", state.trackId);
+    url.searchParams.set("preset", String(idx));
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // file:// 환경 등 history.replaceState 미지원 시 무시
+  }
+}
+
 function invalidateResult({ dropPreset = false } = {}) {
   state.resultVersion += 1;
   state.lastResult = null;
@@ -720,6 +731,7 @@ function renderPresets() {
     btn.append(strong, span);
     btn.addEventListener("click", () => {
       state.valuesByTrack[state.trackId] = normalizePresetValues(state.trackId, preset.values);
+      syncUrlPreset(idx);
       renderFormFields();
       runEvaluation({ scroll: false });
     });
