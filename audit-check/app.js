@@ -11,7 +11,7 @@ import {
   evaluateTrack,
   buildResultBlocks,
   formatSummaryText,
-} from "./engine.js?v=20261220a";
+} from "./engine.js?v=20261220b";
 
 const FORM_SCHEMA = {
   oegam: [
@@ -975,11 +975,12 @@ function renderResult(result, { scroll = false } = {}) {
   els.resHeadline.textContent = result.headline;
   els.resSummary.textContent = result.summary;
 
+  const missing = result.displayMissingFields ?? result.missingFields;
   els.resMissing.replaceChildren();
-  if (result.missingFields && result.missingFields.length > 0) {
+  if (missing && missing.length > 0) {
     const p = document.createElement("p");
     p.dataset.line = "";
-    p.textContent = `미입력 칸: ${result.missingFields.join(" · ")}`;
+    p.textContent = `미입력 칸: ${missing.join(" · ")}`;
     els.resMissing.append(p);
     els.resMissing.hidden = false;
   } else {

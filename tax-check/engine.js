@@ -15,7 +15,7 @@
  */
 
 export const AS_OF_DATE = "2026-12-20";
-export const SCHEMA_VERSION = "20261220d";
+export const SCHEMA_VERSION = "20261220e";
 export const BASIS_LABEL = `기준일 ${AS_OF_DATE} 현재 시행 법령 · 모든 거래일을 기준일로 가정`;
 
 export const STATUS_TEXT = {
@@ -996,11 +996,14 @@ function evaluateBurdenedGift(v, missing) {
     return null;
   });
 
+  const spouseHomeMismatch = house && v.relationship === "배우자" && v.donorHomes >= 1
+    && Number.isInteger(v.doneePriorHomes) && v.doneePriorHomes !== v.donorHomes - 1;
   gate("g.acq", "취득세 계산 조건", ["g.base"], () => {
     if (!house) return null;
     const m = req(["regulatedArea", "donorHomes", "doneePriorHomes", "over85Sqm", "assessedValue"]);
     if (m) return m;
     if (v.donorHomes < 1) return needInput("주택을 증여·양도하므로 증여자 1세대 보유 주택 수는 이 주택을 포함해 1 이상이어야 합니다.");
+    if (spouseHomeMismatch) return outOfScope("배우자 간 주택 수가 맞지 않습니다. 세목별 주택 수 산입 차이를 확인하기 전에는 취득세와 총 세부담을 비교할 수 없습니다.");
     if (v.regulatedArea === true && v.assessedValue <= 0) return needInput("조정대상지역 주택은 시가표준액(공시가격)이 무상취득세 중과 판정에 쓰입니다. 0보다 큰 값을 입력해 주세요.");
     return null;
   });
@@ -1215,10 +1218,18 @@ function evaluateBurdenedGift(v, missing) {
     }
     return "";
   };
+  const burdenedAcq = t.ok("acq.burdened") ? t.val("acq.burdened") : null;
+  // 세액을 원 단위로 버리기 전의 과세표준으로 무상분 존재 여부를 구분한다.
+  const allPaid = burdenedAcq?.debtIsPaid && v.debt === v.marketPrice;
+  const freeTarget = !burdenedAcq || allPaid ? "② 단순증여 전액"
+    : burdenedAcq.debtIsPaid ? "① 순증여분과 ② 단순증여 전액" : "① 부담부증여 전액과 ② 단순증여 전액";
   const acqRowNote = () => {
     const parts = [];
-    if (t.ok("acq.paidRates")) parts.push(`유상 ${formatPct(t.val("acq.paidRates").paidEffectiveRate, 2)}`);
-    if (t.ok("acq.freeRates")) parts.push(`무상 ${formatPct(t.val("acq.freeRates").freeEffectiveRate, 2)}`);
+    if (t.ok("acq.freeRates")) parts.push(`${freeTarget} 무상 ${formatPct(t.val("acq.freeRates").freeEffectiveRate, 2)}`);
+    if (t.ok("acq.paidRates")) {
+      const scope = allPaid ? "① 전액 유상 · ③ 일반양도 유상" : burdenedAcq?.debtIsPaid ? "① 채무 인수분과 ③ 일반양도 유상" : "③ 일반양도 유상";
+      parts.push(`${scope} ${formatPct(t.val("acq.paidRates").paidEffectiveRate, 2)}`);
+    }
     return parts.join(" / ");
   };
   const giftPremise = t.ok("g.gift")
@@ -1282,6 +1293,7 @@ function evaluateBurdenedGift(v, missing) {
       `   - 증여자 양도세: ${t.krw("xfer.burdened", (x) => x.totalTax)} / 수증자 증여세: ${t.krw("gift.burdened", (x) => x.finalTax)} / 수증자 취득세: ${t.krw("acq.burdened", (x) => x.total)}`,
       `2) 단순증여 총 세부담: ${t.krw("total.simple", (x) => x.total)}`,
       `3) 일반양도 총 세부담: ${t.krw("total.sale", (x) => x.total)}`,
+      ...(acqRowNote() ? [`취득세율(교육·농특세 포함) ${acqRowNote()}`] : []),
       `단순증여 대비 부담부증여 절세액: ${t.txt("cmp.saving", formatSignedKrw)}`,
       `증여 후 10년 내 양도 시 이월과세 비교: ${STATUS_TEXT[items.carryover.status]}`,
     ],
@@ -1312,7 +1324,7 @@ function evaluateBurdenedGift(v, missing) {
   if (t.ok("acq.freeRates")) {
     const fr = t.val("acq.freeRates");
     if (fr.freeBaseRate >= 0.12) {
-      al.push({ level: "danger", tag: "경보", title: `조정대상지역 무상취득세 12% 중과 (실효 ${formatPct(fr.freeEffectiveRate, 1)})`, body: "조정대상지역 시가표준액 3억 원 이상 주택을 다주택 세대(또는 1세대 1주택자라도 가족 외)가 증여하면 순증여분·단순증여 전액에 12% 중과가 적용됩니다(지방세법 §13조의2②)." });
+      al.push({ level: "danger", tag: "경보", title: `${freeTarget} 무상취득세 12% 중과 (실효 ${formatPct(fr.freeEffectiveRate, 1)})`, body: "조정대상지역 시가표준액 3억 원 이상 주택의 무상취득분에 적용했습니다(지방세법 §13조의2②)." });
     }
   }
   if (t.ok("acq.paidRates")) {
@@ -1335,8 +1347,8 @@ function evaluateBurdenedGift(v, missing) {
       al.push({ level: "info", tag: "확인", title: "시가표준액 1억 원 이하 주택의 유상 중과 제외 여부 확인 (지방세법 시행령 §28조의2 1호)", body: "정비구역·사업시행구역 외의 수도권 시가표준액 1억 원(비수도권 2억 원) 이하 주택은 유상취득 중과에서 제외될 수 있습니다. 해당하면 중과 제외 특례를 '그 밖의 중과 제외'로 선택해 상담받으세요." });
     }
   }
-  if (t.ok("g.acq") && house && v.relationship === "배우자" && v.doneePriorHomes !== v.donorHomes - 1) {
-    al.push({ level: "warn", tag: "세대확인", title: "배우자 간 거래: 1세대 주택 수 일치 여부 확인 (지방세법 시행령 §28조의3①)", body: `배우자는 주민등록 분리 여부와 무관하게 같은 1세대입니다. 오피스텔·저가주택 등 세목별 주택 수 산입 차이가 없다면 수증자 1세대 기존 주택 수는 증여자 1세대 주택 수에서 이 주택을 뺀 ${Math.max(0, v.donorHomes - 1)}주택과 같아야 합니다.` });
+  if (t.ok("g.base") && spouseHomeMismatch) {
+    al.push({ level: "warn", tag: "세대확인", title: "배우자 간 거래: 1세대 주택 수 일치 여부 확인 (지방세법 시행령 §28조의3①)", body: `배우자는 주민등록 분리 여부와 무관하게 같은 1세대입니다. 세목별 주택 수가 다를 수 있어 취득세와 세부담 비교를 보류했습니다. 오피스텔·저가주택 등 세목별 주택 수 산입 차이가 없다면 수증자 1세대 기존 주택 수는 증여자 1세대 주택 수에서 이 주택을 뺀 ${Math.max(0, v.donorHomes - 1)}주택과 같아야 합니다.` });
   }
   if (t.ok("acq.burdened") && !t.val("acq.burdened").debtIsPaid) {
     al.push({ level: "warn", tag: "주의", title: "채무분도 증여 취득세율로 계산했습니다", body: "배우자·직계존비속 사이의 부담부증여는 수증자가 자기 소득·재산으로 대가를 지급한 사실을 증명하지 못하면 채무분도 증여로 취득한 것으로 봅니다(지방세법 §7⑪⑫)." });
@@ -1740,13 +1752,16 @@ function evaluateCorpConversion(v, missing) {
     if (v.propertyType === "상가·토지" && v.businessType === "부동산임대업") {
       al.push({ level: "warn", tag: "주의", title: "부동산임대업은 법인전환 취득세 50% 감면 제외 (실효 4.6% 전액 납부)", body: "지특법 §57조의2④에 따라 부동산 임대 및 공급업은 취득세 50% 감면 대상에서 제외됩니다." });
     } else if (v.propertyType === "상가·토지" && i.reliefApplied) {
-      al.push({ level: "ok", tag: "감면가능", title: "비과밀 일반 업종 취득세 50% 감면 적용 (실효 2.7%, 감면분 농특세 포함)", body: "2027.12.31까지 현물출자·사업양수도 전환 요건(조특법 §32)을 갖추고 부동산 임대·공급업 및 소비성서비스업이 아닌 경우의 세율입니다. 취득일로부터 5년 내 처분·임대 전환 시 추징됩니다." });
+      al.push({ level: "ok", tag: "감면가능", title: "비과밀 일반 업종 취득세 50% 감면 적용 (실효 2.7%, 감면분 농특세 포함)", body: "2027.12.31까지 현물출자·사업양수도 전환 요건(조특법 §32)을 갖추고 부동산 임대·공급업 및 소비성서비스업이 아닌 경우의 세율입니다. 감면 부동산을 취득일부터 5년 내에 처분하거나 임대할 경우 취득세 추징 요건과 예외를 확인하세요." });
     } else if (v.propertyType === "상가·토지") {
       al.push({ level: "warn", tag: "감면제외", title: "취득세 50% 감면 미적용 — 일반 세율 4.6% 전액 납부로 계산했습니다", body: "부동산 공급업·소비성서비스업이거나 조특법 §32 요건(순자산가액 이상 출자, 현물출자·포괄사업양수도)을 충족하지 못하면 지특법 §57조의2④ 취득세 50% 감면이 배제되어 4.6%가 부과됩니다." });
     }
     if (i.regHeavy) al.push({ level: "warn", tag: "주의", title: "대도시 법인 설립 등록면허세 3배 중과 (1.44%)", body: "과밀억제권역 안에서 법인을 설립하면 설립 등기 등록면허세가 3배로 중과됩니다. 중과 제외 업종(지방세법 시행령 §26① 각 호)은 제외됩니다." });
   }
-  al.push({ level: "warn", tag: "5년사후관리", title: "설립 후 5년 사후관리 및 법인 유보금 인출세금 유의", body: "5년 내 폐업·자산 1/2↑ 처분·주식 50%↑ 처분(가족 증여 포함)·감면부동산 임대 전환 시 이월 양도세 및 감면 취득세가 추징됩니다. 법인 누적 유보금은 추후 배당·퇴직금·청산 시 추가 세금이 발생합니다." });
+  if (v.propertyType === "상가·토지") {
+    al.push({ level: "info", tag: "이월과세", title: "양도소득세 이월과세를 신청한 경우", body: "이월과세를 적용받았다면 법인 설립 후 5년 내 사업 폐지나 주식 처분에 따른 납부 요건과 예외를 별도로 확인하세요. 이 계산에는 이월과세를 반영하지 않았습니다." });
+  }
+  al.push({ level: "warn", tag: "유보금", title: "법인 유보금 인출 시 세금 확인", body: "법인에 쌓인 유보금을 나중에 배당·퇴직금·청산 등으로 인출하면 추가 세금이 발생할 수 있습니다." });
 
   const statutes = [
     "법인세법 제27조의2(업무용승용차)·제55조제1항(2026.1.1 +1%p 인상)·제60조의2·제75조(미제출 가산세 5%·수입금액 0.02% 중 큰 금액) · 시행령 제42조②④⑤(조특령 §26조의4③ 준용)·제50조의2 · 시행규칙 제27조의2 · 자동차 등록번호판 등의 기준에 관한 고시 제1조의2제5호(8,000만 원 이상)",
@@ -2124,6 +2139,8 @@ function evaluateUnlistedStock(v, missing) {
   // ---- 표시 ----
   const t = viewTools(items);
   const val = t.ok("val") ? t.val("val") : null;
+  const missedDeadline = v.spouseAlive === true && v.spouseDividedInTime === false;
+  const maxPlanLabel = missedDeadline ? "법정상속분 최대안 (기한 내 등기·신고 가정)" : "법정상속분 최대안";
   const pf = (x) => formatKrw(x.finalTax);
   const view = {
     badge: val ? { text: val.valuationType, tone: val.reformDiffPerShare > 0 ? "danger" : "ok" } : null,
@@ -2146,7 +2163,7 @@ function evaluateUnlistedStock(v, missing) {
       { label: "상속세 (입력한 실제 분할안)", value: t.krw("inh.p2", (x) => x.finalTax),
         tag: t.note(["inst"], (x) => x.status),
         sub: t.ok("inh.p1") && t.ok("inh.p3")
-          ? `최소공제안 ${formatManwonShort(t.val("inh.p1").finalTax)} / 법정최대안 ${formatManwonShort(t.val("inh.p3").finalTax)}`
+          ? `최소공제안 ${formatManwonShort(t.val("inh.p1").finalTax)} / ${missedDeadline ? "기한 내 등기·신고 가정" : "법정최대안"} ${formatManwonShort(t.val("inh.p3").finalTax)}`
           : t.ok("inh.p2") && t.ok("inh.common") && t.val("inh.common").isSpouseSoleHeir
           ? `단독상속 취득 ${formatManwonShort(t.val("inh.p2").spouseShare)} · 배우자공제 ${formatManwonShort(t.val("inh.p2").spouseDed)}`
           : "" },
@@ -2175,7 +2192,7 @@ function evaluateUnlistedStock(v, missing) {
       },
       {
         title: "상속세 배우자 분할 3안",
-        headers: [{ label: "항목" }, { label: "안① 최소공제 5억", num: true }, { label: "안② 입력한 실제 분할", num: true }, { label: "안③ 법정상속분 최대", num: true }],
+        headers: [{ label: "항목" }, { label: "안① 최소공제 5억", num: true }, { label: "안② 입력한 실제 분할", num: true }, { label: missedDeadline ? "안③ " + maxPlanLabel : "안③ 법정상속분 최대", num: true }],
         rows: [
           row(["배우자 상속공제", t.krw("inh.p1", (x) => x.spouseDed), t.krw("inh.p2", (x) => x.spouseDed), t.krw("inh.p3", (x) => x.spouseDed)]),
           row(["상속세 과세표준", t.krw("inh.p1", (x) => x.taxBase), t.krw("inh.p2", (x) => x.taxBase), t.krw("inh.p3", (x) => x.taxBase)]),
@@ -2192,7 +2209,7 @@ function evaluateUnlistedStock(v, missing) {
       `1) 비상장주식 보충적 평가: 최종 1주당 ${t.krw("val", (x) => x.finalPricePerShare)} (${t.txt("val", (x) => x.valuationType)})`,
       `   - 보유 지분 총 평가액: ${t.krw("val", (x) => x.heldTotalValue)}`,
       `2) 자기주식 3안: 의제배당(소각) ${t.krw("opt1", (x) => x.total)} / 처분목적 양도 ${t.krw("opt2", (x) => x.total)} / 배우자증여 형식 ${t.krw("opt3", (x) => x.total)} (의제배당 재과세 추정 ${t.krw("opt3risk")})`,
-      `3) 상속세 배우자 분할 3안: 최소공제 5억안 ${t.txt("inh.p1", pf)} / 입력한 실제 분할안 ${t.txt("inh.p2", pf)} / 법정상속분 최대안 ${t.txt("inh.p3", pf)}`,
+      `3) 상속세 배우자 분할 3안: 최소공제 5억안 ${t.txt("inh.p1", pf)} / 입력한 실제 분할안 ${t.txt("inh.p2", pf)} / ${maxPlanLabel} ${t.txt("inh.p3", pf)}`,
       `4) 연부연납(안② 기준, 연 3.1%): ${t.txt("inst", (x) => `${x.status} / 총 가산금 ${formatKrw(x.totalInterest)}`)}`,
     ],
   };
@@ -2233,7 +2250,7 @@ function evaluateUnlistedStock(v, missing) {
     const p = t.val("inh.p2");
     if (p.capTrimmed > 0) al.push({ level: "warn", tag: "한도주의", title: `상증세법 §24 상속공제 종합한도 초과로 ${formatKrw(p.capTrimmed)} 차감`, body: "사전증여 합산액·비상속인 유증으로 인해 상속공제 합계가 종합한도에서 깎였습니다." });
     if (p.belowFloor) al.push({ level: "info", tag: "과세최저한", title: "상속세 과세표준 50만 원 미만 — 상속세를 부과하지 않습니다", body: "상증세법 §25②에 따라 과세표준이 50만 원 미만이면 상속세가 없습니다." });
-    if (v.spouseAlive === true && v.spouseDividedInTime === false) al.push({ level: "warn", tag: "기한주의", title: "배우자 상속재산 미분할 → 실제 상속액과 무관하게 5억 원만 공제", body: "상속세 신고기한으로부터 9개월 이내에 배우자 명의로 등기·명의개서 및 신고를 마쳐야 실제 분할 공제를 받을 수 있습니다." });
+    if (missedDeadline) al.push({ level: "warn", tag: "기한주의", title: "안②는 분할기한 미준수로 배우자 공제 5억 원을 적용했습니다", body: "상속공제 종합한도 적용 전 금액입니다. 안③은 기한 안에 등기·신고를 마쳤다고 가정한 비교용입니다. 부득이한 사유로 기한을 연장할 수 있는지는 별도로 확인하세요." });
   }
   if (t.ok("inst")) {
     const i = t.val("inst");
