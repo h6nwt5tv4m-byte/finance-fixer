@@ -44,8 +44,10 @@ test("기준 시점: 세 탭의 결과·요약·화면에 기준일과 가정이
     assert.equal(E.FIELD_SPECS[tab][0].name, "timing");
   }
   const html = src("index.html");
+  const css = src("tax-check.css");
   assert.match(html, /법령 기준일: 2026-12-20 \(모든 거래일을 기준일로 가정 · 2027년 이후 거래는 계산하지 않음\)/);
   assert.ok(!/2026-12-18|12월 18일/.test(html));
+  assert.ok(!/2026-12-18|12월 18일/.test(css), "tax-check.css 인쇄 꼬리말에도 옛 기준일이 없어야 한다");
   // 2027년 지급분 의제배당 참고액(148,868,364원)은 만들지 않는다
   assert.ok(!shownText(ev("unlisted-stock", 0)).includes("148,868,364"));
   // 5년 누적표는 요율 고정 가정을 밝힌다
@@ -59,15 +61,21 @@ test("수증자별 증여세액공제 한도(§28② 후단): 총액 한도와 �
   assert.match(src("engine.js"), /수증자별 증여세액공제 한도\(상증세법 §28② 후단\)가 총액 한도와 달라 상속인별 자료로 계산해야 합니다/);
 });
 
-test("판본 일치: index.html → app.js → engine.js 주소와 구조 버전이 같은 문자열이다", () => {
+test("판본 일치: index.html(data-schema-version·템플릿·가드) → app.js → engine.js 주소와 구조 버전이 같은 문자열이다", () => {
   const v = E.SCHEMA_VERSION;
   assert.match(v, /^\d{8}[a-z]$/);
-  assert.ok(src("index.html").includes(`src="./app.js?v=${v}"`));
-  assert.ok(src("index.html").includes(`href="./tax-check.css?v=${v}"`));
+  const html = src("index.html");
+  assert.ok(html.includes(`data-schema-version="${v}"`));
+  assert.ok(html.includes(`id="result-template" data-schema-version="${v}"`));
+  assert.ok(html.includes(`const EXPECTED = "${v}";`));
+  assert.ok(html.includes(`src="./app.js?v=${v}"`));
+  assert.ok(html.includes(`href="./tax-check.css?v=${v}"`));
   const app = src("app.js");
   assert.ok(app.includes(`from "./engine.js?v=${v}"`));
   assert.ok(app.includes(`const APP_SCHEMA_VERSION = "${v}";`));
   assert.match(app, /E\.SCHEMA_VERSION === APP_SCHEMA_VERSION/);
+  assert.match(app, /htmlVersion === APP_SCHEMA_VERSION/);
+  assert.match(app, /templateVersion === APP_SCHEMA_VERSION/);
 });
 
 test("화면 배치: 엔진의 모든 입력 칸이 화면 묶음에 한 번씩 들어 있고 옛 칸은 없다", () => {

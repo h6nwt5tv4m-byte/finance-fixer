@@ -76,28 +76,34 @@ test("가족 간 부담부증여 채무분 취득세(지방세법 §7⑪⑫): �
   assert.equal(val(ev("burdened-gift", 0, { donorHomes: 2, heavyTaxExempt: false }), "acq.burdened").total, 140_500_000);
 });
 
-test("가입자 구분(국민건강보험법 §6②): 근로자 있는 개인사업장 대표는 직장가입자", () => {
-  // 영업이익 3억, 근로자 6명: 건보 3억×7.19% = 21,570,000, 장기요양 3억×0.9448% = 2,834,400, 연금 659만×9.5%×12 = 7,512,600
-  const w = val(ev("corp-conversion", 0, { nonFamilyEmployees: 6 }), "ind");
+test("가입자 구분(국민건강보험법 §6② · 시행령 §9): 직장가입자 여부와 비친족 상시근로자 수를 분리한다", () => {
+  // 영업이익 3억, 직장가입자(근로자 1명 이상 고용 — 비친족 0명이어도 친족·단기 고용 시 직장가입자):
+  // 건보 3억×7.19% = 21,570,000, 장기요양 3억×0.9448% = 2,834,400, 연금 659만×9.5%×12 = 7,512,600
+  const w = val(ev("corp-conversion", 0, { ceoHealthType: "직장가입자", nonFamilyEmployees: 0 }), "ind");
   assert.equal(w.workplace, true);
   assert.equal(w.healthProp, 0);
   assert.equal(w.healthIncome, 21_570_000);
   assert.equal(w.longTermCare, 2_834_400);
   assert.equal(w.pension, 7_512_600);
   assert.equal(w.socialTotal, 31_917_000);
-  // 근로자 0명(지역가입자): 재산분 3억 × 0.14% = 420,000
+  // 지역가입자: 재산분 3억 × 0.14% = 420,000
   assert.equal(val(ev("corp-conversion", 0), "ind").healthProp, 420_000);
   // 영업이익 15억: 직장 월 1.25억×7.19% = 8,987,500(상한 9,183,480 미만) → 107,850,000 / 지역 상한 4,591,740×12 = 55,100,880
-  assert.equal(val(ev("corp-conversion", 0, { operatingProfit: 1_500_000_000, nonFamilyEmployees: 6 }), "ind").healthIncome, 107_850_000);
+  assert.equal(val(ev("corp-conversion", 0, { operatingProfit: 1_500_000_000, ceoHealthType: "직장가입자" }), "ind").healthIncome, 107_850_000);
   assert.equal(val(ev("corp-conversion", 0, { operatingProfit: 1_500_000_000 }), "ind").healthIncome, 55_100_880);
 });
 
-test("연두색 번호판(법인령 §50조의2④): 취득가 8,000만 원 '이상' 미부착이면 전액 손금불산입", () => {
-  const r = ev("corp-conversion", 0, { carAcqPrice: 80_000_000, greenPlateAttached: false });
-  assert.equal(val(r, "corp").carDisallowed, 18_000_000);
-  // 7,999만 원이면 번호판 칸이 비활성 — 미작성 한도 초과 300만과 감가 한도 초과 중 큰 금액
-  const below = ev("corp-conversion", 0, { carAcqPrice: 79_990_000, greenPlateAttached: false });
+test("연두색 번호판(법인령 §50조의2④ · 법인규칙 §27조의2② · 국토부 고시 §1조의2 5호): 취득가 8,000만 원 '이상' 미부착이면 전액 손금불산입", () => {
+  const at = ev("corp-conversion", 0, { carAcqPrice: 80_000_000, greenPlateAttached: false });
+  assert.equal(val(at, "corp").carAllDisallowed, true);
+  assert.equal(val(at, "corp").carDisallowed, 18_000_000);
+  const above = ev("corp-conversion", 0, { carAcqPrice: 80_000_001, greenPlateAttached: false });
+  assert.equal(val(above, "corp").carAllDisallowed, true);
+  assert.equal(val(above, "corp").carDisallowed, 18_000_000);
+  // 79,999,999원 이하이면 번호판 칸이 비활성 — 미작성 한도 초과 300만과 감가 한도 초과(16,000,000−8,000,000=8,000,000) 중 큰 금액
+  const below = ev("corp-conversion", 0, { carAcqPrice: 79_999_999, greenPlateAttached: false });
   assert.equal(val(below, "corp").carAllDisallowed, false);
+  assert.equal(val(below, "corp").carDisallowed, 8_000_000);
 });
 
 test("주식 양도세율(소득세법 §104①11호)과 최대주주 할증(상증세법 §63③)", () => {
@@ -118,15 +124,22 @@ test("의제배당(소득세법 §17·§62, Gross-up 10%): 차익 429,980,000 �
   assert.equal(val(r, "opt1").total, 151_484_036);
 });
 
-test("상속인 구성(민법 §1000·§1003, 상증세법 §21②): 배우자+직계존속, 배우자 단독", () => {
+test("상속인 구성(민법 §1000·§1003, 상증세법 §19·§21②): 배우자+직계존속, 배우자 단독", () => {
   // 상속재산 20억, 배우자 실제 12억. 직계존속 1명: 배우자 한도 20억×1.5/2.5 = 12억, 일괄 5억 → 과표 3억 → 5,000만 → 48,500,000
   assert.equal(val(inh({ ascendantsCount: 1 }), "inh.p2").finalTax, 48_500_000);
   // 직계존속 2명: 한도 20억×1.5/3.5 = 857,142,857 → 과표 642,857,143×30% − 6,000만 = 132,857,143 → 128,871,429
   assert.equal(val(inh({ ascendantsCount: 2 }), "inh.p2").finalTax, 128_871_429);
-  // 배우자 단독: 기초공제 2억 + 배우자 12억, 과표 6억×30% − 6,000만 = 1.2억 → 116,400,000
-  const sole = inh({});
+  // 배우자 단독(순재산 38억, 유증 0): 기초공제 2억 + 배우자공제 한도 30억 → 과표 6억 → 산출 1.2억 → 116,400,000
+  // 실제 취득재산은 38억 그대로 2차 상속에 반영(30억으로 자르지 않음): 38억 − 5억 = 33억 → 11.9억 → 1,154,300,000 → 합산 1,270,700,000
+  const sole = inh({ estateTotal: 3_800_000_000 });
   assert.equal(val(sole, "inh.common").isSpouseSoleHeir, true);
+  assert.equal(st(sole, "inh.p1"), "na");
+  assert.equal(val(sole, "inh.p2").spouseShare, 3_800_000_000);
+  assert.equal(val(sole, "inh.p2").spouseDed, 3_000_000_000);
   assert.equal(val(sole, "inh.p2").finalTax, 116_400_000);
+  assert.equal(val(sole, "inh.p2").combined12, 1_270_700_000);
+  assert.equal(val(sole, "inh.p3").finalTax, 116_400_000);
+  assert.equal(val(sole, "inh.p3").combined12, 1_270_700_000);
 });
 
 test("상속인 아닌 자 유증(상증세법 §19①·§24 1호)", () => {
@@ -156,11 +169,12 @@ test("증여세액공제(상증세법 §28): 증여 당시 산출세액, 과세�
   assert.equal(st(r, "inh.p1"), "na"); // 배우자가 없으면 분할안 비교 없음
 });
 
-test("사전증여 행 계산: 배우자 6억·성년 5천만·미성년 2천만 공제, 과표 50만 미만은 세액 0", () => {
+test("사전증여 행 계산: 배우자 6억·성년 5천만·미성년 2천만·직계존속 5천만 공제, 과표 50만 미만은 세액 0", () => {
   const rows = E.calcPriorGiftRows([
     { relation: "배우자", amount: 700_000_000 }, // 과표 1억 → 1,000만
     { relation: "성년자녀", amount: 50_400_000 }, // 과표 40만 → 과세최저한 0
     { relation: "미성년자녀", amount: 120_000_000 }, // 과표 1억 → 1,000만
+    { relation: "직계존속", amount: 200_000_000 }, // 과표 1.5억 → 2,000만
   ]);
-  assert.deepEqual(rows.map((g) => [g.taxBase, g.tax]), [[100_000_000, 10_000_000], [400_000, 0], [100_000_000, 10_000_000]]);
+  assert.deepEqual(rows.map((g) => [g.taxBase, g.tax]), [[100_000_000, 10_000_000], [400_000, 0], [100_000_000, 10_000_000], [150_000_000, 20_000_000]]);
 });

@@ -1,6 +1,6 @@
 {
   "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다.",
-  "schemaVersion": "20261220a",
+  "schemaVersion": "20261220b",
   "asOfDate": "2026-12-20",
   "presets": [
     {
@@ -28,6 +28,7 @@
         "debtAssumptionProven": true,
         "acqPayProven": "예",
         "hasPriorGift": false,
+        "priorDeductionUsed": 0,
         "marriageBirth": "미적용"
       },
       "outputs": {
@@ -68,6 +69,7 @@
         "debtAssumptionProven": true,
         "acqPayProven": "예",
         "hasPriorGift": false,
+        "priorDeductionUsed": 0,
         "marriageBirth": "미적용"
       },
       "outputs": {
@@ -101,6 +103,7 @@
         "debtAssumptionProven": true,
         "acqPayProven": "예",
         "hasPriorGift": false,
+        "priorDeductionUsed": 0,
         "marriageBirth": "미적용"
       },
       "outputs": {
@@ -126,6 +129,7 @@
         "timing": "기준일",
         "businessType": "일반",
         "operatingProfit": 300000000,
+        "ceoHealthType": "지역가입자",
         "nonFamilyEmployees": 0,
         "personalDeduction": 1500000,
         "regionalPropertyBase": 300000000,
@@ -141,6 +145,7 @@
         "propertyType": "상가·토지",
         "propertyMarketValue": 1000000000,
         "overcrowdedZone": false,
+        "acqReliefQualified": "충족",
         "capital": 300000000,
         "setupCosts": 15000000,
         "sincereFilingSubject": false
@@ -224,6 +229,7 @@
         "timing": "기준일",
         "businessType": "부동산임대업",
         "operatingProfit": 300000000,
+        "ceoHealthType": "지역가입자",
         "nonFamilyEmployees": 0,
         "personalDeduction": 1500000,
         "regionalPropertyBase": 500000000,
@@ -334,6 +340,7 @@
         "timing": "기준일",
         "businessType": "일반",
         "operatingProfit": 500000000,
+        "ceoHealthType": "지역가입자",
         "nonFamilyEmployees": 0,
         "personalDeduction": 1500000,
         "regionalPropertyBase": 200000000,
@@ -636,8 +643,8 @@
       "tab": "unlisted-stock",
       "index": 2,
       "label": "상속인이 배우자뿐 (자녀·직계존속 없음 · 가업 20년)",
-      "premise": "기준일 거래 가정 · 사전증여는 수증자별 1회, 일반 증여재산공제 전액 사용 가능, 특례 없음 · 동거주택은 직계비속 상속인이 취득",
-      "status": "ok",
+      "premise": "기준일 거래 가정 · 배우자 단독상속(순재산 38억 전액 취득, 공제 상한 30억, 분할안 ① 해당 없음, 20년 분납은 회당 1천만 원 이하라 기간 단축 필요)",
+      "status": "partial",
       "inputs": {
         "timing": "기준일",
         "netIncome1": 800000000,
@@ -663,7 +670,6 @@
         "childrenCount": 0,
         "hasPredeceasedChild": false,
         "ascendantsCount": 0,
-        "spouseActualShare": 2500000000,
         "spouseDividedInTime": true,
         "netFinancialAssets": 500000000,
         "hasPriorGifts": false,
@@ -676,12 +682,16 @@
         "opt2#total": 111266930,
         "opt3#total": 0,
         "opt3risk": 182487312,
-        "inh.p1#finalTax": 1008800000,
-        "inh.p2#finalTax": 232800000,
+        "inh.p1#finalTax": {
+          "status": "na"
+        },
+        "inh.p2#finalTax": 87300000,
         "inh.p3#finalTax": 87300000,
-        "inh.p2#combined12": 853600000,
-        "inh.p3#combined12": 902100000,
-        "inst#totalInterest": 72168002
+        "inh.p2#combined12": 1241600000,
+        "inh.p3#combined12": 1241600000,
+        "inst#totalInterest": {
+          "status": "out_of_scope"
+        }
       },
       "column": [],
       "columnOnly": []

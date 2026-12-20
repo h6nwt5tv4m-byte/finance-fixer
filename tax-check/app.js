@@ -1,11 +1,10 @@
-import * as E from "./engine.js?v=20261220a";
+import * as E from "./engine.js?v=20261220b";
 
 /* ==========================================================================
- * 화면 판본. index.html → app.js → engine.js 주소에 같은 문자열을 붙이고,
- * 엔진이 내보내는 구조 버전과 다르면 계산하지 않는다.
+ * 화면 판본. index.html(data-schema-version·#result-template) → app.js → engine.js
+ * 모두 같은 문자열이어야만 화면을 활성화하고 계산을 실행한다.
  * ========================================================================== */
-const APP_SCHEMA_VERSION = "20261220a";
-const VERSION_OK = E.SCHEMA_VERSION === APP_SCHEMA_VERSION;
+const APP_SCHEMA_VERSION = "20261220b";
 const VERSION_MESSAGE = "새 판이 배포되어 화면과 계산 엔진의 판이 서로 다릅니다. 페이지를 새로고침한 뒤 다시 계산해 주세요.";
 
 /* ==========================================================================
@@ -26,21 +25,24 @@ const FIELD_UI = {
   relationship: { full: true },
   holdingYears: { ...YEAR, placeholder: "예: 10", hint: "1년 11개월이면 1. 2년 미만은 단기세율, 3년 이상은 장기보유특별공제" },
   residenceYears: { ...YEAR, placeholder: "예: 10", hint: "1주택 비과세 거주요건·장특공 거주 공제율" },
-  donorHomes: { unit: "주택", scale: 1, placeholder: "예: 1", hint: "조정 2주택 +20%p · 3주택↑ +30%p 중과" },
-  regulatedAtAcquisition: { hint: "취득 당시 조정대상지역이면 1주택 비과세에 2년 거주가 필요합니다(소득세법 시행령 §154①)" },
+  donorHomes: { unit: "주택", scale: 1, placeholder: "예: 1", hint: "증여자 개인이 아니라 1세대 전체 합산(배우자·동일세대 가족, 입주권·분양권 포함). 조정 2주택 +20%p · 3주택↑ +30%p 중과 및 무상취득세 12% 예외 판정에 씁니다" },
+  regulatedAtAcquisition: { hint: "취득 당시 조정대상지역이면 1세대 1주택 비과세에 2년 거주가 필요합니다(소득세법 시행령 §154①)" },
   regulatedArea: { hint: "양도세 다주택 중과와 취득세 중과 판정에 씁니다" },
   heavyTaxExempt: { full: true, hint: "민간매입임대 등 중과 제외 특례에 해당하면 '예'" },
   assessedValue: { ...MAN, placeholder: "예: 105000", hint: "조정지역 3억 원 이상이면 무상취득세 12% 중과 판정" },
-  doneePriorHomes: { unit: "주택", scale: 1, placeholder: "예: 0", hint: "취득 후 주택 수 기준으로 유상취득세 중과 판정" },
+  doneePriorHomes: { unit: "주택", scale: 1, placeholder: "예: 0", hint: "수증자 1세대 기준(지방세법 시행령 §28조의3: 배우자·미혼 30세 미만 등 합산, 입주권·분양권·주거용 오피스텔 포함)에서 이 주택을 뺀 기존 주택 수" },
+  acqPaidHeavyExempt: { full: true, hint: "일시적 2주택(지방세법 시행령 §28조의5)은 일반세율(1~3%) 적용, 그 밖의 중과 제외 특례(§28조의2·§28조의4)는 상담으로 안내합니다" },
   over85Sqm: {},
   debtAssumptionProven: { full: true, hint: "금융기관 부채증명·확정일자 임대차계약 등. 증명하지 못하면 채무를 빼지 않고 전체를 증여로 봅니다(상증세법 §47③)" },
   acqPayProven: { full: true, hint: "증명하지 못한 채무분은 증여 취득세율이 적용됩니다(지방세법 §7⑪⑫)" },
   hasPriorGift: { full: true, hint: "있으면 합산과세 계산이 필요해 증여세와 합계를 계산하지 않습니다" },
+  priorDeductionUsed: { ...MAN, placeholder: "예: 0", hint: "조부모·다른 자녀·다른 친족 등 같은 공제 그룹(상증세법 §53)에서 10년 내 이미 공제받은 금액(혼인·출산 공제 제외). 없으면 0" },
   marriageBirth: { full: true },
   // 02
   businessType: { full: true },
   operatingProfit: { ...MAN, placeholder: "예: 30000", hint: "법인전환 전 개인사업자 순이익 (건보료 차감 전)" },
-  nonFamilyEmployees: { unit: "명", scale: 1, placeholder: "예: 0", hint: "1명 이상이면 대표를 직장가입자로 계산합니다(건보법 §6②). 5명 미만은 소규모 임대법인 요건" },
+  ceoHealthType: { full: true, hint: "월 60시간 이상 근로자(친족·1년 미만 계약자 포함)를 1명 이상 고용한 개인사업장 대표는 직장가입자입니다(국민건강보험법 §6② · 시행령 §9)" },
+  nonFamilyEmployees: { unit: "명", scale: 1, placeholder: "예: 0", hint: "친족·단시간·1년 미만 계약자 제외(법인령 §42②④). 5명 미만은 소규모 임대법인 판정에만 쓰며 개인 건보 가입 유형과 별개입니다" },
   personalDeduction: { ...MAN, placeholder: "예: 150", hint: "본인 기본공제 150만 원 (부양가족 추가 가능)" },
   regionalPropertyBase: { ...MAN, placeholder: "예: 30000", hint: "지역건보 재산분 간편 추정용 (없으면 0)" },
   ceoSalary: { ...MAN, placeholder: "예: 10000", hint: "법인 손금산입 + 대표자 근로소득·직장 4대보험 기준" },
@@ -48,15 +50,16 @@ const FIELD_UI = {
   controllingShareRatio: { unit: "%", scale: 0.01, placeholder: "예: 100", hint: "50% 초과 시 소규모 임대법인 1차 요건" },
   passiveIncomeRatio: { unit: "%", scale: 0.01, placeholder: "예: 0", hint: "50% 이상 시 소규모 임대법인 2차 요건" },
   carCount: { full: true, hint: "2대 이상이면 법인 쪽 세부담을 계산하지 않습니다" },
-  carAcqPrice: { ...MAN, placeholder: "예: 6000", hint: "8,000만 원 이상이면 연두색 번호판 부착 여부를 묻습니다" },
-  carAnnualExpense: { ...MAN, placeholder: "예: 1800", hint: "미작성 한도 일반 1,500만 / 소규모 임대 500만" },
+  carAcqPrice: { ...MAN, placeholder: "예: 6000", hint: "8,000만 원 이상이면 연두색 번호판 부착 여부를 묻습니다 (국토부 고시 §1조의2 5호)" },
+  carAnnualExpense: { ...MAN, placeholder: "예: 1800", hint: "감가 점검 '예'일 때는 연간 감가상각비(취득가÷5) 이상이어야 합니다. 미작성 한도 일반 1,500만 / 소규모 임대 500만" },
   carLogKept: {},
   carIncludesDepr: { hint: "일반 연 800만 / 소규모 임대 연 400만 초과분 불산입" },
-  greenPlateAttached: { hint: "부착하지 않으면 차량 관련비용 전액 손금불산입 (법인령 §50조의2④)" },
+  greenPlateAttached: { hint: "취득가 8,000만 원 이상 미부착 시 차량 관련비용 전액 손금불산입 (법인령 §50조의2④ · 고시 §1조의2 5호)" },
   propertyType: { full: true },
   propertyMarketValue: { ...MAN, placeholder: "예: 100000", hint: "현물출자·포괄양수도 감정평가액" },
   overcrowdedZone: { hint: "부동산을 옮기는 경우 과밀억제권역이면 초기비용을 계산하지 않습니다" },
   metroExemptBusiness: { hint: "해당하면 설립 등록면허세 3배 중과에서 제외됩니다" },
+  acqReliefQualified: { full: true, hint: "지특법 §57조의2④ 감면은 조특법 §32 요건(순자산 이상 출자, 소비성서비스업 제외)을 갖추고 부동산 임대·공급업이 아닌 경우에만 적용됩니다" },
   capital: { ...MAN, placeholder: "예: 30000", hint: "조특법 §32: 개인 순자산가액 이상 출자 필수" },
   setupCosts: { ...MAN, placeholder: "예: 1500", hint: "현물출자 법원인가·감정·등기 실비 (없으면 0)" },
   sincereFilingSubject: {},
@@ -80,7 +83,7 @@ const FIELD_UI = {
   heldOverOneYear: {},
   spousePriorGift: { hint: "있으면 배우자 증여안을 계산하지 않습니다" },
   estateTotal: { ...MAN, placeholder: "예: 350000", hint: "상속개시일 시가 평가 총액" },
-  debtsAndFuneral: { ...MAN, placeholder: "예: 20000", hint: "상증세법 §14 공제 합계 (없으면 0)" },
+  debtsAndFuneral: { ...MAN, placeholder: "예: 20000", hint: "상증세법 §14 공제 합계 (동거주택 담보채무 포함 · 없으면 0)" },
   bequestToNonHeir: { ...MAN, placeholder: "예: 0", hint: "손자녀·사위·며느리 등에게 유언으로 주는 재산 (없으면 0)" },
   spouseAlive: {},
   childrenCount: { unit: "명", scale: 1, placeholder: "예: 2", hint: "상속을 포기한 자녀도 셉니다 (없으면 0)" },
@@ -94,7 +97,7 @@ const FIELD_UI = {
   cohabitingHouseDebt: { ...MAN, placeholder: "예: 10000", hint: "주택 근저당·전세보증금 (없으면 0)" },
   cohabitingHeirConfirmed: { full: true },
   hasPriorGifts: { full: true },
-  priorGifts: { full: true, hint: "행마다 서로 다른 사람이 한 번 받은 증여를 넣습니다. 과세표준과 산출세액은 일반 증여재산공제를 전액 적용해 자동 계산합니다. 배우자 행은 1개, 최대 3행." },
+  priorGifts: { full: true, hint: "행마다 서로 다른 상속인(배우자·자녀·상속인인 직계존속)이 한 번 받은 증여를 넣습니다. 과세표준과 산출세액은 일반 증여재산공제를 전액 적용해 자동 계산합니다. 배우자 행은 1개, 최대 3행." },
   priorGiftSpecial: { full: true, hint: "하나라도 해당하면 신고서 자료가 필요해 상속세를 계산하지 않습니다" },
   installmentType: {},
 };
@@ -103,14 +106,14 @@ const FORM_SECTIONS = {
   "burdened-gift": [
     { title: "계산 기준", fields: ["timing"] },
     { title: "기본 물건 · 채무 · 관계", note: "금액은 만 원 단위로 입력 (예: 15억 = 150,000). 빈칸은 0으로 보지 않습니다.", fields: ["assetType", "marketPrice", "acqPrice", "expenses", "debt", "relationship", "holdingYears"] },
-    { title: "주택 요건 (양도세 · 취득세)", fields: ["residenceYears", "donorHomes", "regulatedAtAcquisition", "regulatedArea", "heavyTaxExempt", "assessedValue", "doneePriorHomes", "over85Sqm"] },
-    { title: "채무 인수 증명 · 기증여 · 혼인출산 공제", fields: ["debtAssumptionProven", "acqPayProven", "hasPriorGift", "marriageBirth"] },
+    { title: "주택 요건 (양도세 · 취득세 · 1세대 기준)", fields: ["residenceYears", "donorHomes", "regulatedAtAcquisition", "regulatedArea", "heavyTaxExempt", "assessedValue", "doneePriorHomes", "acqPaidHeavyExempt", "over85Sqm"] },
+    { title: "채무 인수 증명 · 기증여 · 혼인출산 공제", fields: ["debtAssumptionProven", "acqPayProven", "hasPriorGift", "priorDeductionUsed", "marriageBirth"] },
   ],
   "corp-conversion": [
     { title: "계산 기준", fields: ["timing"] },
-    { title: "개인사업자 유지", note: "금액은 만 원 단위로 입력 (예: 3억 = 30,000). 빈칸은 0으로 보지 않습니다.", fields: ["businessType", "operatingProfit", "nonFamilyEmployees", "personalDeduction", "regionalPropertyBase"] },
-    { title: "법인전환 후 급여 · 배당 · 지분 · 차량", fields: ["ceoSalary", "ceoDividend", "controllingShareRatio", "passiveIncomeRatio", "carCount", "carAcqPrice", "carAnnualExpense", "carLogKept", "carIncludesDepr", "greenPlateAttached"] },
-    { title: "초기 전환비용", fields: ["propertyType", "propertyMarketValue", "overcrowdedZone", "metroExemptBusiness", "capital", "setupCosts", "sincereFilingSubject"] },
+    { title: "개인사업자 유지", note: "금액은 만 원 단위로 입력 (예: 3억 = 30,000). 빈칸은 0으로 보지 않습니다.", fields: ["businessType", "operatingProfit", "ceoHealthType", "personalDeduction", "regionalPropertyBase"] },
+    { title: "법인전환 후 급여 · 배당 · 지분 · 차량", fields: ["ceoSalary", "ceoDividend", "nonFamilyEmployees", "controllingShareRatio", "passiveIncomeRatio", "carCount", "carAcqPrice", "carAnnualExpense", "carLogKept", "carIncludesDepr", "greenPlateAttached"] },
+    { title: "초기 전환비용", fields: ["propertyType", "propertyMarketValue", "overcrowdedZone", "metroExemptBusiness", "acqReliefQualified", "capital", "setupCosts", "sincereFilingSubject"] },
   ],
   "unlisted-stock": [
     { title: "계산 기준", fields: ["timing"] },
@@ -131,20 +134,62 @@ const state = {
   tabId: "burdened-gift",
   valuesByTab: { "burdened-gift": {}, "corp-conversion": {}, "unlisted-stock": {} },
   lastResult: null,
+  resultSeq: 0,
   incomingUtmSource: null,
   incomingUtmCampaign: null,
 };
 
 const $ = (id) => document.getElementById(id);
+const htmlVersion = document.documentElement?.dataset?.schemaVersion || null;
+const resultTemplate = $("result-template");
+const templateVersion = resultTemplate?.dataset?.schemaVersion || null;
+const VERSION_OK =
+  E.SCHEMA_VERSION === APP_SCHEMA_VERSION &&
+  htmlVersion === APP_SCHEMA_VERSION &&
+  templateVersion === APP_SCHEMA_VERSION &&
+  Boolean(resultTemplate);
+
 const els = {
   tabList: $("tab-list"), heading: $("active-tab-heading"), sub: $("active-tab-sub"), deeplinkBanner: $("deeplink-banner"),
   presetList: $("preset-list"), form: $("sim-form"), formFields: $("form-fields"), formError: $("form-error"),
-  btnEvaluate: $("btn-evaluate"), btnReset: $("btn-reset"), resultSection: $("result-section"), resBadge: $("res-badge"),
-  resMeta: $("res-meta"), resHeadline: $("res-headline"), resSummary: $("res-summary"), btnCopy: $("btn-copy"),
-  btnPrint: $("btn-print"), btnContact: $("btn-contact"), ctaContact: $("cta-contact"), copyFeedback: $("copy-feedback"),
-  resBlocked: $("res-blocked"), resKpis: $("res-kpis"), resTables: $("res-tables"), resAlerts: $("res-alerts"),
-  resStatutes: $("res-statutes"), resCautions: $("res-cautions"), resRelated: $("res-related"),
+  btnEvaluate: $("btn-evaluate"), btnReset: $("btn-reset"), resultSection: $("result-section"), resBadge: null,
+  resMeta: null, resHeadline: null, resSummary: null, btnCopy: null,
+  btnPrint: null, btnContact: null, ctaContact: null, copyFeedback: null,
+  resBlocked: null, resKpis: null, resTables: null, resAlerts: null,
+  resStatutes: null, resCautions: null, resRelated: null,
 };
+
+function hydrateResultTemplate() {
+  if (!els.resultSection || !resultTemplate) return false;
+  if (resultTemplate.content && typeof resultTemplate.content.cloneNode === "function") {
+    els.resultSection.replaceChildren(resultTemplate.content.cloneNode(true));
+  } else if (resultTemplate.children && resultTemplate.children.length > 0) {
+    els.resultSection.replaceChildren(...Array.from(resultTemplate.children, (n) => n.cloneNode(true)));
+  } else {
+    return false;
+  }
+  els.resBadge = $("res-badge");
+  els.resMeta = $("res-meta");
+  els.resHeadline = $("res-headline");
+  els.resSummary = $("res-summary");
+  els.btnCopy = $("btn-copy");
+  els.btnPrint = $("btn-print");
+  els.btnContact = $("btn-contact");
+  els.ctaContact = $("cta-contact");
+  els.copyFeedback = $("copy-feedback");
+  els.resBlocked = $("res-blocked");
+  els.resKpis = $("res-kpis");
+  els.resTables = $("res-tables");
+  els.resAlerts = $("res-alerts");
+  els.resStatutes = $("res-statutes");
+  els.resCautions = $("res-cautions");
+  els.resRelated = $("res-related");
+  return Boolean(
+    els.resBadge && els.resMeta && els.resHeadline && els.resSummary && els.btnCopy && els.btnPrint &&
+    els.btnContact && els.ctaContact && els.copyFeedback && els.resBlocked && els.resKpis &&
+    els.resTables && els.resAlerts && els.resStatutes && els.resCautions && els.resRelated
+  );
+}
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -166,7 +211,7 @@ function toDisplay(val, ui) {
   if (typeof val === "string") return val;
   if (!Number.isFinite(val)) return "";
   const scaled = ui.scale === 10_000 ? val / 10_000 : ui.scale === 0.01 ? val * 100 : val;
-  return Number(scaled.toPrecision(12)).toLocaleString("ko-KR", { maximumFractionDigits: 4 });
+  return Number(scaled.toPrecision(12)).toLocaleString("ko-KR", { maximumFractionDigits: 10 });
 }
 
 /** 빈칸은 null(미입력). 숫자가 아니면 원문 문자열을 그대로 두어 엔진이 오류를 내게 한다. */
@@ -183,14 +228,33 @@ function toEngine(rawStr, ui) {
 const previewText = (val, ui) => (ui.scale === 10_000 && typeof val === "number" && Number.isFinite(val) ? `= ${E.formatManwonShort(val)}` : "");
 
 /* ==========================================================================
- * 결과 무효화: 입력이 하나라도 바뀌면 화면의 결과·복사·인쇄를 즉시 없앤다
+ * 결과 무효화: 입력이 하나라도 바뀌면 화면·인쇄 DOM·복사·인쇄를 즉시 전부 지운다
  * ========================================================================== */
 function invalidateResult() {
+  state.resultSeq += 1;
   state.lastResult = null;
-  els.resultSection.hidden = true;
-  els.copyFeedback.textContent = "";
-  els.btnCopy.disabled = true;
-  els.btnPrint.disabled = true;
+  if (document.body) document.body.classList.remove("has-result");
+  if (els.resultSection) els.resultSection.hidden = true;
+  if (els.copyFeedback) els.copyFeedback.textContent = "";
+  if (els.btnCopy) els.btnCopy.disabled = true;
+  if (els.btnPrint) els.btnPrint.disabled = true;
+  if (els.resBadge) {
+    els.resBadge.textContent = "";
+    els.resBadge.className = "verdict-badge";
+  }
+  if (els.resMeta) els.resMeta.textContent = "";
+  if (els.resHeadline) els.resHeadline.textContent = "";
+  if (els.resSummary) els.resSummary.textContent = "";
+  if (els.resBlocked) {
+    els.resBlocked.replaceChildren();
+    els.resBlocked.hidden = true;
+  }
+  if (els.resKpis) els.resKpis.replaceChildren();
+  if (els.resTables) els.resTables.replaceChildren();
+  if (els.resAlerts) els.resAlerts.replaceChildren();
+  if (els.resStatutes) els.resStatutes.replaceChildren();
+  if (els.resCautions) els.resCautions.replaceChildren();
+  if (els.resRelated) els.resRelated.replaceChildren();
 }
 
 function showError(messages) {
@@ -283,7 +347,17 @@ function buildNumberInput(ui, getVal, setVal, attrs = {}) {
   });
   input.addEventListener("blur", () => {
     const converted = toEngine(input.value, ui);
-    if (typeof converted === "number") input.value = toDisplay(converted, ui);
+    if (typeof converted === "number") {
+      const formatted = toDisplay(converted, ui);
+      input.value = formatted;
+      // 표시 문자열과 내부 계산값이 어긋나지 않도록 표시된 값으로 내부 값을 동기화한다
+      const synced = toEngine(formatted, ui);
+      if (synced !== converted) {
+        setVal(synced);
+        preview.textContent = previewText(synced, ui);
+        onInputChanged();
+      }
+    }
   });
   return { input, preview };
 }
@@ -467,10 +541,12 @@ function renderResult(result, { scroll = true } = {}) {
     return showError(["결과 화면을 만드는 중 오류가 발생했습니다. 페이지를 새로고침한 뒤 다시 계산해 주세요."]);
   }
 
+  state.resultSeq += 1;
   state.lastResult = result; // 화면을 끝까지 만든 뒤에만 확정
   els.btnCopy.disabled = false;
   els.btnPrint.disabled = false;
   els.resultSection.hidden = false;
+  if (document.body) document.body.classList.add("has-result");
   if (scroll) els.resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -522,9 +598,13 @@ function selectTab(tabId, { updateUrl = false, focusTab = false, deeplinkNote = 
 }
 
 async function copySummary() {
-  if (!state.lastResult) return;
-  const text = E.formatSummaryText(state.lastResult);
+  const targetResult = state.lastResult;
+  const targetSeq = state.resultSeq;
+  if (!targetResult) return;
+  const text = E.formatSummaryText(targetResult);
   if (!text) return;
+  const isStillCurrent = () => state.lastResult === targetResult && state.resultSeq === targetSeq;
+
   let copied = false;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -534,6 +614,9 @@ async function copySummary() {
   } catch {
     copied = false;
   }
+  // 비동기 클립보드 대기 중 결과가 무효화되거나 새 결과로 바뀌었으면 대체 복사·안내를 실행하지 않는다
+  if (!isStillCurrent()) return;
+
   if (!copied) {
     const ta = document.createElement("textarea");
     ta.value = text;
@@ -548,8 +631,37 @@ async function copySummary() {
     }
     ta.remove();
   }
-  if (!state.lastResult) return; // 복사하는 사이 입력이 바뀌었으면 안내하지 않는다
+  if (!isStillCurrent()) return;
   els.copyFeedback.textContent = copied ? "계산 결과 요약이 클립보드에 복사되었습니다." : "복사에 실패했습니다. 인쇄·PDF 저장 기능을 이용해 주세요.";
+}
+
+function failVersionMismatch() {
+  if (els.resultSection) {
+    els.resultSection.hidden = true;
+    els.resultSection.replaceChildren();
+  }
+  if (document.body) document.body.classList.remove("has-result");
+  if (els.btnEvaluate) els.btnEvaluate.disabled = true;
+  if (els.btnReset) els.btnReset.disabled = true;
+  if (els.tabList) els.tabList.replaceChildren();
+  if (els.presetList) els.presetList.replaceChildren();
+  if (els.formFields) els.formFields.replaceChildren();
+  if (els.form) {
+    els.form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }, true);
+  }
+  if (els.formError) showError([VERSION_MESSAGE]);
+  window.__taxCheckState = () => ({
+    asOfDate: E.AS_OF_DATE || null,
+    schemaVersion: APP_SCHEMA_VERSION,
+    tabId: state.tabId,
+    values: {},
+    lastResult: null,
+    summaryText: "",
+    versionMismatch: true,
+  });
 }
 
 function init() {
@@ -560,11 +672,13 @@ function init() {
   state.incomingUtmSource = utmSource;
   state.incomingUtmCampaign = params.get("utm_campaign");
 
-  if (!VERSION_OK) {
-    showError([VERSION_MESSAGE]);
-    els.btnEvaluate.disabled = true;
+  if (!VERSION_OK || !hydrateResultTemplate()) {
+    failVersionMismatch();
     return;
   }
+
+  document.documentElement.dataset.appSchemaVersion = APP_SCHEMA_VERSION;
+  document.documentElement.dataset.engineSchemaVersion = E.SCHEMA_VERSION;
 
   const parsedTab = E.parseTabParam(rawTab);
   const initialTab = parsedTab || "burdened-gift";
