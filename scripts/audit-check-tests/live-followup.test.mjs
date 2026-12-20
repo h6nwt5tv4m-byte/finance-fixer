@@ -99,3 +99,33 @@ test("HTML과 화면 모듈이 같은 버전의 스타일과 엔진을 요청한
   assert.ok(html.includes(`href="./tool.css?v=${version}"`));
   assert.ok(read("app.js").includes(`from "./engine.js?v=${version}"`));
 });
+
+test("업종 특례 확정 시 외감 규모 점검을 지시하지 않고 별도 학교 의무를 명시한다", () => {
+  const current = { stock5pctStatus: "no", currAssets: 0, currRevenuePlusContrib: 0 };
+  for (const entityType of ["religious", "school_k12"]) {
+    const r = check("nonprofit", { entityType, ...current });
+    assert.equal(r.item("ext_audit").status, "excluded");
+    assert.doesNotMatch(r.checklist.join(" "), /차기 외부감사 기준|총자산 문턱/);
+    assert.match(r.checklist.join(" "), /주식 특례/);
+    if (entityType === "school_k12") {
+      assert.match(r.headline, /사립학교법 내부감사 · 결산공시 대상/);
+      assert.match(r.summary, /내부감사/);
+    }
+  }
+  const ordinary = check("nonprofit", { entityType: "public_corp", ...current, prevAssetsBook: 1, prevAssetsEval: 1, prevRevenue: 0, prevContribution: 0 });
+  assert.match(ordinary.checklist.join(" "), /차기 외부감사 기준/);
+});
+
+test("직전 자산이 90억이고 당기 금액이 비면 공시 안내가 한 번만 나온다", () => {
+  const r = check("nonprofit", { entityType: "public_corp", stock5pctStatus: "no", prevAssetsBook: 90, prevAssetsEval: 90, prevRevenue: 0, prevContribution: 0 });
+  assert.equal(r.verdict, "insufficient");
+  assert.equal(r.summary.split("홈택스 결산서류 공시").length - 1, 1);
+});
+
+test("제외가 확정된 회사에 규모 재판정을 지시하지 않는다", () => {
+  for (const companyType of ["llc", "stock"]) {
+    const r = check("oegam", { companyType, exemptReason: "other_exempt" });
+    assert.match(r.checklist.join(" "), /제외 사유의 적용 기간/);
+    assert.doesNotMatch(r.checklist.join(" "), /기준 초과 여부|축.*수치를 재확인/);
+  }
+});

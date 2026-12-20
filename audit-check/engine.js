@@ -1212,15 +1212,15 @@ export function evaluateOegam(input = {}) {
             "일용근로자(소득세법 시행령 §20①, 일반 업종 3개월 미만 계속 고용)·파견근로자를 제외한 결산일 기준 상시 종업원 수와 12개월 환산 매출액을 정확히 산정하세요.",
             "유한회사 전환은 등기일로부터 5년간 주식회사 기준이 유지되므로(외감령 §5② 단서) 조직변경으로 회피할 수 없음을 유의하세요.",
           ]
-        : [
-            "정기 결산 확정 시 재무상태표·손익계산서와 결산일 인사명부로 4축(유한회사 5축) 수치를 재확인하세요.",
-            "사업연도가 12개월 미만이면 매출액을 12개월로 연환산(1개월 미만은 1개월)해 기준 초과 여부를 점검하세요.",
-            exemptReason !== "none"
-              ? "외부감사 제외 사유의 적용 기간을 확인하고 근거 자료를 보관하세요."
-              : effectiveType === "llc"
+        : exemptReason !== "none"
+          ? ["외부감사 제외 사유의 적용 기간을 확인하고 근거 자료를 보관하세요."]
+          : [
+              "정기 결산 확정 시 재무상태표·손익계산서와 결산일 인사명부로 4축(유한회사 5축) 수치를 재확인하세요.",
+              "사업연도가 12개월 미만이면 매출액을 12개월로 연환산(1개월 미만은 1개월)해 기준 초과 여부를 점검하세요.",
+              effectiveType === "llc"
                 ? "자산 120억 미만이라도 부채 70억↑·매출 100억↑·종업원 100명↑·사원 50명↑ 중 3개 이상 조합으로 대상이 될 수 있으니 5개 축을 함께 확인하세요."
                 : "자산 120억 미만이라도 부채 70억↑ + 매출 100억↑ 등 다른 2개 조합으로 대상이 될 수 있으니 전 축을 함께 확인하세요.",
-          ];
+            ];
 
   // ── 의무·속성·독립 안내 ─────────────────────────────────
   const auditStatus =
@@ -2347,14 +2347,15 @@ export function evaluateNonprofit(input = {}) {
     verdict = VERDICT.NOT_REQUIRED;
     const auditReason = isExemptSectorFromTaxLawAudit ? "외부회계감사는 업종 특례로 제외" : "외부회계감사 기준 미만";
     const taxReason = taxCheckWaived && taxCheckSizeMet !== false ? "세무확인은 특례로 제외" : "세무확인 기준 미만";
-    headline = [auditReason, taxReason, ...confirmedExtras].join(" · ");
+    headline = [auditReason, taxReason, ...confirmedExtras].join(" · ") + (confirmedExtras.length ? " 대상입니다." : "");
     summary = disclosureExempt
       ? "종교단체(내국법인 주식 5% 초과 출연 제외)는 상증세법상 외부회계감사 및 홈택스 결산공시 대상에서 제외됩니다."
       : `외부회계감사·세무확인 의무는 없으나, ${disclosureSentence}`;
+    if (entityType === "school_k12") summary += " 사립학교법에 따른 내부감사 의무는 유지됩니다.";
   }
 
   if (entityType === "welfare") summary += " 사회복지법인은 지자체에 결산보고서도 제출해야 합니다.";
-  if (auditRequired === true || auditApproaching) {
+  if (auditRequired === true || verdict === VERDICT.APPROACHING) {
     if (taxCheckRequired === true && !auditApproaching) summary += " 외부전문가 세무확인 보고도 필요합니다.";
     if ((auditRequired === true && taxCheckSizeMet === true) || (auditApproaching && taxCheckRequired !== true)) {
       summary += " " + disclosureSentence;
@@ -2620,14 +2621,16 @@ export function evaluateNonprofit(input = {}) {
             : `미입력 칸(${displayMissingFields.join(" · ")})을 결산서 기준으로 입력한 뒤 다시 판정하세요(해당 금액이 없으면 0, 보유 부동산이 없으면 평가액 반영 총자산은 장부상 총자산과 같은 금액).`,
         ]
       : []),
-    ...(!sectorExemptUnknown || taxCheckRequired === null || formatNeedsAmounts
+    ...((!sectorExemptUnknown && !isExemptSectorFromTaxLawAudit) || taxCheckRequired === null || formatNeedsAmounts
       ? ["보유 부동산의 기준시가·공시지가를 확인해 장부가액보다 크다면 상증법 평가액으로 총자산 문턱을 재산정하세요."]
       : []),
     auditRequired === true
       ? W("회계법인 또는 공인회계사 감사반을 선임해 결산 기한(공익법인 4개월·사학 3개월) 내 외부감사보고서를 발급받으세요.", "ext_audit")
-      : sectorExemptUnknown
-        ? "주식 특례 해당 여부에 따라 외부회계감사 제외 여부를 확인하세요."
-        : "당기 출연재산 급증이나 공시가격 상승으로 차기 외부감사 기준(100억/50억/20억)을 넘지 않는지 사전 점검하세요.",
+      : isExemptSectorFromTaxLawAudit
+        ? "업종별 외부회계감사 제외 요건을 뒷받침할 자료를 보관하고, 주식 특례 해당 여부가 달라지는지 확인하세요."
+        : sectorExemptUnknown
+          ? "주식 특례 해당 여부에 따라 외부회계감사 제외 여부를 확인하세요."
+          : "당기 출연재산 급증이나 공시가격 상승으로 차기 외부감사 기준(100억/50억/20억)을 넘지 않는지 사전 점검하세요.",
     taxCheckRequired === true
       ? W("이해관계가 없는 독립 외부전문가 2명 이상(상증령 §43①)을 선임해 4개월 내 관할 세무서에 세무확인 결과를 보고하세요.", "tax_check")
       : "불특정다수 출연(1인 5% 미만) 또는 감사원 검사 예외 해당 시 증빙 자료를 보관하세요.",
@@ -3662,7 +3665,7 @@ export function evaluateApt(input = {}) {
   const notes = [
     "현행 법령 핵심(2022.6.10 개정 이후): 과거 '300세대 미만은 1/10 요구 시 수감(구 §26②)' 규정은 삭제되었고, 현재는 300세대 미만이라도 의무관리대상 공동주택(150세대↑ 승강기·중앙/지역난방·주상복합·전환단지)이면 매년 의무이며 과반수 서면동의로만 당해 연도 생략할 수 있습니다.",
     ...(verdict === VERDICT.REQUIRED
-      ? ["감사인은 입주자대표회의가 선정합니다(법 §26④). 입주자등 1/10 이상 연서 요구 시 시장·군수·구청장 또는 한국공인회계사회에 추천을 의뢰해 추천받은 자 중에서 선정해야 합니다."]
+      ? ["감사인 선정 주체는 입주자대표회의입니다(법 §26④). 입주자등 1/10 이상 연서 요구 시 시장·군수·구청장 또는 한국공인회계사회에 추천을 의뢰해 추천받은 자 중에서 선정해야 합니다."]
       : []),
     "장기수선충당금(사용검사일+1년 경과 달부터 적립) 예치금과 장부 잔액 일치 여부, 잡수입 구분, 소모품비 발생주의 회계처리가 주요 감사 포인트입니다.",
   ];
