@@ -27,7 +27,7 @@
 
   const AS_OF_DATE = "2026-12-20";
   const ENGINE_VERSION = "2026.12.20-wave3";
-  const MAX_SIM_KRW = 1_000_000_000_000_000n; // 1,000조 원 (5년 합산도 Number.MAX_SAFE_INTEGER 이내)
+  const MAX_SIM_KRW = 1_000_000_000_000_000n; // 1,000조 원 (합산 시 안전 정수 범위 별도 검사)
   const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
 
   const CONSTANTS = Object.freeze({
@@ -187,7 +187,7 @@
     if (b <= MAX_SAFE_BIG && b >= -MAX_SAFE_BIG) {
       return Number(b);
     }
-    return Number(b);
+    throw new RangeError("원 단위 계산 범위 초과");
   }
 
   /**
@@ -960,6 +960,15 @@
   }
 
   function simulateCorpConversion(rawInput, options = {}) {
+    try {
+      return simulateCheckedConversion(rawInput, options);
+    } catch (err) {
+      if (!(err instanceof RangeError)) throw err;
+      return {ok:false,code:"MONEY_RANGE",errors:["5개년 계산 범위를 넘었습니다. 금액과 성장률을 확인하세요."]};
+    }
+  }
+
+  function simulateCheckedConversion(rawInput, options) {
     const validated = validateCorpInputs(rawInput);
     if (!validated.ok) return validated;
     const core = simulateCoreBig(validated.data);

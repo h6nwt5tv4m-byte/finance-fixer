@@ -1,6 +1,6 @@
 /**
  * 재무해결사 · 유월공인회계사감사반(제550호)
- * 국고·지방보조금 정산 불인정 리스크 & 검증·회계감사 의무 자가진단기 (+ 수수료 견적)
+ * 국고·지방보조금 정산 불인정 리스크 & 검증·회계감사 의무 자가진단기
  * 순수 ES 모듈 (외부 의존성 0개, 브라우저 및 Node.js 겸용, BigInt 0원 오차 정수 연산)
  *
  * 법령 기준일: 2026-12-20 (국가법령정보센터 현행 법령 원문 검증)
@@ -71,6 +71,9 @@ function parseIntField(val, label, { min = 0, max = MAX_WON, required = true, de
   }
   if (typeof val === "boolean" || typeof val === "object") {
     return { ok: false, error: `「${label}」에는 유한한 정수 금액(또는 수량)만 입력할 수 있습니다.` };
+  }
+  if (typeof val === "string" && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(val.trim())) {
+    return {ok:false, error: "금액과 개수는 10진수 정수로 입력하세요."};
   }
   const num = typeof val === "number" ? val : Number(String(val).replace(/[,\s_]/g, ""));
   if (!Number.isFinite(num) || !Number.isInteger(num)) {
@@ -218,7 +221,7 @@ export const FIELD_SPECS = Object.freeze([
     ],
   },
 
-  // 3. 수수료 견적 모드
+  // 3. 검토 범위
   {
     name: "feeMode",
     label: "정산검증·회계감사 업무 범위",
@@ -677,25 +680,11 @@ export function evaluateSubsidyRisk(rawInput = {}) {
 
   // 독립성 및 동시수임 제한 경고 판정 (보조사업 정산보고서 검증지침 §6 · 외부감사법 §6⑥ · 공인회계사법 §21②)
   const bothVerifyAndSpecificAuditActive = (natVerifyRequired || locVerifyRequired) && (natAuditActive || locAuditActive);
-  const dualVerifyAndAudit = (natVerifyRequired || locVerifyRequired) && (natAuditRaw || locAuditRaw || otherLawSubstitutable);
+  const dualVerifyAndAudit = (natVerifyRequired || locVerifyRequired) && (natAuditSubOtherLaw || locAuditSubOtherLaw);
   const sameCpaIndependenceWarning = existingAuditStatus === "same_cpa" || bothVerifyAndSpecificAuditActive;
 
   // 3) 업무 범위 확인 계산
-  const feeBasisCost = feeMode === "agency_multi_site" ? totalProjectCost : effectiveTotalProjectCost;
-  const feeEstimate = computeFeeEstimate({
-    recipientType,
-    feeMode,
-    totalProjectCost: feeBasisCost,
-    siteCount,
-    natVerifyRequired,
-    locVerifyRequired,
-    effectiveNationalProject,
-    effectiveLocalProject,
-    natAuditActive,
-    locAuditActive,
-    nationalOrgTotal,
-    localOrgTotal,
-  });
+  const feeEstimate = computeFeeEstimate({feeMode});
 
   // 4) 15대 불인정 리스크 & 세이프가드(오탐 방지) 정밀 계산 (BigInt)
   const points = [];
@@ -1402,9 +1391,9 @@ export function evaluateSubsidyRisk(rawInput = {}) {
           title: "2. 정산보고서 검증 · 특정사업자 회계감사 업무 범위 확인",
           headers: [
             { label: "용역 구분" },
-            { label: "산정 기준 · 구간" },
-            { label: "공급가액 (VAT 별도)", num: true },
-            { label: "부가세 포함 총액", num: true },
+            { label: "대상" },
+            { label: "검증 협의", num: true },
+            { label: "감사 협의", num: true },
           ],
           rows: feeRows,
         },

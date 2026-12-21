@@ -844,6 +844,16 @@ function setUnitMode(newScale, invalidate = true) {
   if (newScale !== 1 && newScale !== 10_000) return;
   const oldScale = state.unitScale;
   if (oldScale === newScale) return;
+  if (invalidate) {
+    for (const key of MONEY_KEYS) {
+      const parsed = parseStrictUint($(`inp-${key}`).value);
+      if (parsed.error || (!parsed.empty && newScale === 10_000 && parsed.big % 10_000n !== 0n)) {
+        showFormErrors(["단위를 바꾸지 않았습니다. 원 단위 금액이 유지되도록 입력 형식과 만 원 미만 금액을 확인하세요."]);
+        return;
+      }
+    }
+    showFormErrors([]);
+  }
 
   for (const key of MONEY_KEYS) {
     const inp = $(`inp-${key}`);

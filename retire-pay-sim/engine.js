@@ -664,7 +664,7 @@ export const FIELD_SPECS = Object.freeze([
     label: "세액 단수처리 기준",
     kind: "choice",
     options: [
-      { value: "standard_round", label: "재무해결사 표준 원단위 반올림 (사례집·tax-check 정본 일치)" },
+      { value: "standard_round", label: "재무해결사 표준 원단위 반올림 (예시 계산)" },
       { value: "nts_trunc", label: "원천징수영수증 서식 절사 (국고금관리법 §47 과표 원미만·결정세액 10원미만 절사)" },
     ],
   },
@@ -677,7 +677,7 @@ export function activeFieldNames(values = {}) {
 export const PRESETS = Object.freeze([
   {
     id: "casebook_2016_2026_3x",
-    label: "표준 사례집 정본 (2016~2026 11년 · 정관 3배수 6.6억)",
+    label: "계산 예시 (2016~2026 11년 · 정관 3배수 6.6억)",
     summary: "한도 3.96억(세금 6,483.8만) vs 3배수 6.6억(1.77억) vs 정관미비(3.10억) 0원 일치",
     values: {
       periodInputMode: "dates",
@@ -777,6 +777,9 @@ function parseIntField(val, label, { min = 0, max = MAX_WON } = {}) {
   }
   if (typeof val === "boolean" || typeof val === "object") {
     return { ok: false, error: `「${label}」에는 유효한 정수만 입력할 수 있습니다.` };
+  }
+  if (typeof val === "string" && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(val.trim())) {
+    return {ok:false, error: "금액과 개수는 10진수 정수로 입력하세요."};
   }
   const num = typeof val === "number" ? val : Number(String(val).replace(/[,\s_]/g, ""));
   if (!Number.isFinite(num) || !Number.isInteger(num)) {
@@ -1081,7 +1084,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
   const corpTaxBefore = calcCorpTaxBig(corpTaxableBeforeBig, isSmallRentalCorp, roundingMode);
 
   // 전액 퇴직소득 인정 최대 지급한도 P* 역산
-  const optimalCapPayoutBig = solveMaxFullRetirementPayoutBig({
+  const personalLimitBig = solveMaxFullRetirementPayoutBig({
     periods,
     pre2012Method,
     pre2012HypotheticalBig: BigInt(pre2012HypotheticalWon),
@@ -1091,6 +1094,8 @@ export function evaluateRetirePaySim(rawInput = {}) {
     mode: roundingMode,
   });
 
+  const optimalCapPayoutBig = bylawStatus === "no_bylaw" && personalLimitBig > noBylawCorpCapBig
+    ? noBylawCorpCapBig : personalLimitBig;
   const commonCtx = {
     periods,
     pre2012Method,
@@ -1110,7 +1115,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
   const scenarioA_limitFit = evaluatePayoutScenario({
     ...commonCtx,
     payoutBig: optimalCapPayoutBig,
-    corpCapBig: hasCustomBylawCap ? validBylawCapBig : optimalCapPayoutBig,
+    corpCapBig: bylawStatus === "no_bylaw" ? noBylawCorpCapBig : (hasCustomBylawCap ? validBylawCapBig : optimalCapPayoutBig),
   });
 
   const scenarioB_withBylaw = evaluatePayoutScenario({
@@ -1504,7 +1509,7 @@ export function formatSummaryText(result) {
     `[재무해결사 임원 퇴직금 한도(3배수·2배수) & 세부담 시뮬레이션 요약]`,
     `- 기준: ${result.basisLabel}`,
     `- 종합 판정: ${result.view.headline}`,
-    `- 구간별 한도: 2012~2019(3배수, ${result.periods.m2Sec22}개월) ${formatKrw(result.caps.cap1219Won)} + 2020이후(2배수, ${result.periods.m3Sec22}개월) ${formatKrw(result.caps.cap20PlusWon)} → 전액 퇴직소득 최대 한도 ${formatKrw(result.caps.optimalCapPayoutWon)}`,
+    `- 구간별 한도: 2012~2019(3배수, ${result.periods.m2Sec22}개월) ${formatKrw(result.caps.cap1219Won)} + 2020이후(2배수, ${result.periods.m3Sec22}개월) ${formatKrw(result.caps.cap20PlusWon)} → 정관 조건을 반영한 지급 한도 ${formatKrw(result.caps.optimalCapPayoutWon)}`,
     `- ① 한도 맞춤(${formatKrw(a.payoutWon)}): 총 세금 ${formatKrw(a.totalCombinedTaxWon)} (실효 ${formatPct(a.effCombinedRate, 2)})`,
     `- ② 적격 정관 구비(${formatKrw(b.payoutWon)}): 퇴직세 ${formatKrw(b.retTax.totalTaxWon)} + 근로세 증분 ${formatKrw(b.incEarnedTotalWon)} + 법인세 ${formatKrw(b.incCorpTotalWon)} = 총 ${formatKrw(b.totalCombinedTaxWon)} (실효 ${formatPct(b.effCombinedRate, 2)})`,
     `- ③ 정관 미비 페널티(${formatKrw(c.payoutWon)}, 법인 1배수 한도 ${formatKrw(result.caps.noBylawCorpCapWon)}): 퇴직세 ${formatKrw(c.retTax.totalTaxWon)} + 근로세 증분 ${formatKrw(c.incEarnedTotalWon)} + 추가 법인세 ${formatKrw(c.incCorpTotalWon)} = 총 ${formatKrw(c.totalCombinedTaxWon)} (실효 ${formatPct(c.effCombinedRate, 2)})`,
