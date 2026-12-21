@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개인사업자 vs 법인전환 5개년 세후 현금흐름 시뮬레이터 | 재무해결사</title>
+  <meta name="description" content="2026년 현행 법인세법 §55(10~25%, 소규모 임대법인 단일 20%), 소득세법 §55·§17③(배당가산 2026년 10%·2027년 11%), 건보 7.19%·국민연금 단계인상, 취득세 감면(2.7%)/중과(9.4%)를 반영해 5개년 세후 수중현금과 법인 유보순자산을 비교합니다.">
+  <meta name="theme-color" content="#1c3b2e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231c3b2e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23f4f1ea' font-family='serif'%3E%E8%B2%A1%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+  <header class="ff-bar">
+    <div class="ff-bar-inner">
+      <div class="ff-brand">
+        <a class="ff-wordmark" href="../">재무해결사</a>
+        <span class="ff-subbrand">유월공인회계사감사반(제550호) · 세무 시뮬레이터</span>
+      </div>
+      <nav class="ff-nav" aria-label="도구 이동 메뉴">
+        <a href="./" class="is-current" aria-current="page">법인전환 5년 시뮬레이터</a>
+        <a href="../unlisted-stock-check/">비상장주식·가지급금 진단기</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main-content">
+    <p style="padding:12px 16px;line-height:1.65;background:#f4f6f0;color:#213b34;border-left:3px solid #27634d;font-size:15px">2026년 12월 20일 기준 예시 계산입니다. 거래 시점과 적용 요건에 따라 결과가 달라질 수 있습니다. 실명이나 식별번호는 입력하지 마세요.</p>
+    <div class="print-header" aria-hidden="true">
+      <div>
+        <h2>개인사업자 vs 법인전환 5개년 세후 현금흐름 비교 검토서</h2>
+      </div>
+      <div class="print-meta">
+        <div>재무해결사 · 유월공인회계사감사반(제550호)</div>
+        <div>법령 기준일 2026-12-20 (사전 시뮬레이션 참고용)</div>
+      </div>
+    </div>
+
+    <header class="page-head">
+      <div class="head-kicker">
+        <span class="head-rule" aria-hidden="true"></span>
+        <span>2026-12-20 현행 세법 · 5개년 누적 세후 가처분현금 + 법인 유보잉여금 통합 시뮬레이션</span>
+      </div>
+      <h1>개인사업자 유지 vs 법인전환 5개년 세후 현금흐름 시뮬레이터</h1>
+      <p class="page-lede">
+        단순히 종합소득세율(6%~45%)과 법인세율(10%~25%)만 비교하면 대표 급여·배당 인출세금, 4대보험(건보 7.19% · 보수외 소득 2,000만원 초과 부과 · 국민연금 단계 인상), 전환 취득세·설립비를 놓치게 됩니다. 5년간 대표 개인 수중에 남는 순현금과 법인 내 유보순자산(향후 배당회수세 차감 전·후)을 1원 단위로 비교합니다.
+      </p>
+      <div class="head-meta">
+        <span>법령 기준일: 2026-12-20</span>
+        <span>법인세법 §55(10·20·22·25% / 소규모 임대 20%) · 소득세법 §17③·§47·§55·§62 반영</span>
+        <span>모든 입력값은 브라우저 내에서만 계산되며 외부로 전송·저장되지 않습니다</span>
+      </div>
+    </header>
+
+    <section class="preset-bar" aria-label="대표 시나리오 예시">
+      <div class="preset-title">대표 검증 시나리오 1클릭 불러오기 (클릭 시 입력값이 채워지고 즉시 계산됩니다)</div>
+      <div class="preset-grid" id="preset-grid"></div>
+    </section>
+
+    <section class="panel form-panel" aria-labelledby="form-heading">
+      <form id="corp-form" novalidate>
+        <div class="group-block">
+          <h2 class="group-title" id="form-heading">1. 사업 수익 구조 및 비교 기준</h2>
+          <p class="group-desc">대표자 본인 인건비와 대표자 4대보험을 차감하기 전 기준의 연간 사업 영업이익을 입력합니다.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="annualOperatingProfit">1년차 연간 영업이익 (대표 인건비 차감 전)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="annualOperatingProfit" name="annualOperatingProfit" value="250,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">0원 이상 정수로 입력 (예: 2억 5천만원 = 250,000,000)</span>
+            </div>
+
+            <div class="field">
+              <label for="annualGrowthRatePct">2~5년차 영업이익 연평균 증감률</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="decimal" id="annualGrowthRatePct" name="annualGrowthRatePct" value="5.0" autocomplete="off">
+                <span class="unit">%</span>
+              </div>
+              <span class="hint">-50.0% ~ +100.0% 범위 (소수 둘째자리 = 1bps 단위 반영)</span>
+            </div>
+
+            <div class="field">
+              <label for="bizType">업종 및 법인세율 구분 (법인세법 §55①)</label>
+              <select id="bizType" name="bizType">
+                <option value="general">일반 중소법인 (2억 이하 10% · 2~200억 20%)</option>
+                <option value="small_rental">소규모 부동산임대 등 법인 (§60의2①1호: 200억 이하 단일 20%)</option>
+              </select>
+              <span class="hint">지배주주 50% 초과 + 임대·이자·배당 50% 이상 + 상시근로자 5명 미만 시 단일 20%</span>
+            </div>
+
+            <div class="field">
+              <label for="taxScheduleMode">5개년 세법·연금 요율 적용 방식</label>
+              <select id="taxScheduleMode" name="taxScheduleMode">
+                <option value="2026_2030_phased">2026~2030 확정 스케줄 (배당가산 26년 10%→27년 11%, 연금 9.5%→11.5%)</option>
+                <option value="2027_2031_phased">2027~2031 전환 스케줄 (배당가산 11%, 연금 10.0%→12.0%)</option>
+                <option value="2026_fixed">2026년 현행 요율 5년 고정 (배당가산 10%, 연금 9.5% 고정)</option>
+              </select>
+              <span class="hint">소득세법 부칙 제21221호(2027.1.1 배당가산 11%) · 국민연금법 부칙 제20903호 반영</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h2 class="group-title">2. 개인사업자 유지 조건 및 가구 공제</h2>
+          <p class="group-desc">근로자 없는 1인 사업장은 지역가입자, 근로자 1인 이상 고용 사업장 사용자는 직장가입자로 선택합니다(4대보험 근사치 명시).</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="soleHealthType">개인사업자 대표 건강보험 가입 구분</label>
+              <select id="soleHealthType" name="soleHealthType">
+                <option value="regional">지역가입자 (근로자 0명 · 소득 7.19% + 재산보험료 근사)</option>
+                <option value="workplace">직장가입자 사용자 (근로자 1명 이상 · 소득 7.19% 전액 본인부담)</option>
+              </select>
+            </div>
+
+            <div class="field" id="wrap-regionalPropertyBase">
+              <label for="regionalPropertyBase">지역가입자 재산보험료 산정용 재산과표 (근사)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="regionalPropertyBase" name="regionalPropertyBase" value="200,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">지역가입자 선택 시에만 반영 (연 0.14% 점수제 단순 근사치)</span>
+            </div>
+
+            <div class="field">
+              <label for="familyDeductionCount">인적 기본공제 대상 인원 (본인 포함, §50)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="familyDeductionCount" name="familyDeductionCount" value="2" autocomplete="off">
+                <span class="unit">명</span>
+              </div>
+              <span class="hint">1명당 연 150만원 종합소득공제 (1~20명)</span>
+            </div>
+
+            <div class="field">
+              <label for="otherFinancialIncome">기존 연간 타 금융소득 (이자·타법인 배당)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="otherFinancialIncome" name="otherFinancialIncome" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">연 2,000만원 초과 금융소득종합과세(§14③6호·§62) 문턱 판정에 양측 동일 반영</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h2 class="group-title">3. 법인전환 후 대표 급여·배당 전략 및 전환 초기비용</h2>
+          <p class="group-desc">대표 급여는 법인 손금(비용)으로 차감되며 근로소득세·4대보험이 부과됩니다. 배당은 세후 당기순이익(상법 §462 배당가능이익 한도) 내에서 집행됩니다.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="ceoAnnualSalary">법인 대표이사 연간 총급여</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="ceoAnnualSalary" name="ceoAnnualSalary" value="84,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">근로소득공제(§47, 최대 2천만)·근로소득세액공제(§59) 자동 반영</span>
+            </div>
+
+            <div class="field">
+              <label for="dividendPayoutPct">법인 세후순이익 중 연간 현금배당 성향</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="decimal" id="dividendPayoutPct" name="dividendPayoutPct" value="30.0" autocomplete="off">
+                <span class="unit">%</span>
+              </div>
+              <span class="hint">0% = 전액 법인 내 유보 · 100% = 세후이익 전액 배당 (2천만 초과 시 종합과세·건보 부과)</span>
+            </div>
+
+            <div class="field">
+              <label for="transferPropertyValue">법인 이전 사업용 부동산 시가 (상가·토지 등 비주택)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="transferPropertyValue" name="transferPropertyValue" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">무부동산 일반 사업자 전환은 0원 입력 (주택은 조특법 §32 이월과세 제외)</span>
+            </div>
+
+            <div class="field">
+              <label for="acqTaxMode">이전 부동산 취득세율 구분 (지특법 §57의2④ · 지방세법 §13②)</label>
+              <select id="acqTaxMode" name="acqTaxMode">
+                <option value="none">이전 부동산 없음 (0%)</option>
+                <option value="sec32_relief50">조특법 §32 적격전환 50% 감면 (실효 2.7% — 임대업 제외)</option>
+                <option value="general_46">일반 상가·토지 표준세율 (실효 4.6% — 비과밀 임대업 등)</option>
+                <option value="overcrowded_94">수도권 과밀억제권역 신설법인 중과 (실효 9.4%)</option>
+              </select>
+              <span class="hint">부동산임대업은 지특법 §57의2④ 감면에서 명시적으로 제외됩니다</span>
+            </div>
+
+            <div class="field">
+              <label for="capitalAmount">법인 설립 납입자본금 (지방세법 §28①6호가)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="capitalAmount" name="capitalAmount" value="50,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">등록면허세+교육세 일반 0.48%(최저 135,000원), 과밀 중과 1.44%(최저 405,000원)</span>
+            </div>
+
+            <div class="field">
+              <label for="setupFee">법무·회계·감정평가 등 설립 일회성 제비용</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="setupFee" name="setupFee" value="2,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">전환 시점(0년차) 대표 현금유출로 차감</span>
+            </div>
+
+            <div class="field">
+              <label for="annualExtraCorpCost">법인 운영 연간 추가 세무기장·결산 관리비</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="annualExtraCorpCost" name="annualExtraCorpCost" value="1,800,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">개인 대비 법인에서 추가 발생하는 연간 관리비 차액 (법인 손금 산입)</span>
+            </div>
+
+            <div class="field">
+              <span class="hint">수도권 과밀억제권역 설립 등기 중과 여부</span>
+              <div class="check-row">
+                <input type="checkbox" id="overcrowdedRegHeavy" name="overcrowdedRegHeavy">
+                <label for="overcrowdedRegHeavy">과밀억제권역(서울·구리·성남 등) 일반업종 법인설립 등록면허세 3배 중과 적용</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="btn-calc">5개년 세후 현금흐름 계산하기</button>
+          <button type="button" class="btn-secondary" id="btn-reset">기본값 복원</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="stale-banner" id="stale-banner" role="status" aria-live="polite" hidden>
+      입력값이 변경되어 이전 계산 결과가 무효화되었습니다. [5개년 세후 현금흐름 계산하기] 버튼을 눌러 최신 수치를 확인하세요.
+    </div>
+
+    <section class="result-section" id="result-section" aria-live="polite" hidden>
+      <div class="verdict-top">
+        <span class="verdict-badge" id="verdict-badge"></span>
+        <span class="verdict-date" id="verdict-meta"></span>
+      </div>
+      <h2 class="verdict-headline" id="verdict-headline"></h2>
+      <p class="verdict-summary" id="verdict-summary"></p>
+
+      <div class="result-actions">
+        <button type="button" class="btn-secondary" id="btn-copy">검토 결과 요약 복사</button>
+        <button type="button" class="btn-secondary" id="btn-print">A4 인쇄 · PDF 저장</button>
+        <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="result-block">
+        <h3>1. 5개년 누적 현금흐름 · 세금 · 4대보험 총괄 비교표</h3>
+        <div class="table-wrap">
+          <table class="ledger-table" id="summary-table">
+            <thead>
+              <tr>
+                <th>비교 항목 (5개년 합계)</th>
+                <th class="num">개인사업자 유지 (A)</th>
+                <th class="num">법인전환 운영 (B)</th>
+                <th class="num">차이 (B − A)</th>
+              </tr>
+            </thead>
+            <tbody id="summary-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>2. 연차별(1~5년차) 세후 수중현금 · 법인 유보잉여금 · 손익분기 추이</h3>
+        <div class="table-wrap">
+          <table class="ledger-table" id="yearly-table">
+            <thead>
+              <tr>
+                <th>연차</th>
+                <th class="num">영업이익</th>
+                <th class="num">개인 세후현금</th>
+                <th class="num">법인세(지방포함)</th>
+                <th class="num">대표 수중현금</th>
+                <th class="num">법인 누적유보</th>
+                <th class="num">누적 순우위(회수세후)</th>
+              </tr>
+            </thead>
+            <tbody id="yearly-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>3. 대표 급여 · 배당성향 조합별 민감도 비교 (동일 영업이익 기준)</h3>
+        <div class="table-wrap">
+          <table class="ledger-table" id="sens-table">
+            <thead>
+              <tr>
+                <th>인출 전략 시나리오</th>
+                <th class="num">5년 대표 수중현금(전환비 차감)</th>
+                <th class="num">5년 말 법인 유보금</th>
+                <th class="num">회수세(15.4%) 반영 통합순자산</th>
+                <th class="num">개인 유지 대비 순이득</th>
+              </tr>
+            </thead>
+            <tbody id="sens-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>4. 실무 유의사항 및 세법 경보</h3>
+        <ul class="alert-list" id="alert-list"></ul>
+      </div>
+    </section>
+
+    <aside class="disclaimer-box" aria-label="법령 적용 범위 및 면책 고지">
+      <h3>법령 적용 범위 · 4대보험 근사 기준 · 면책 고지 (기준일: 2026-12-20)</h3>
+      <ul>
+        <li><b>적용 세법:</b> 법인세법 제55조제1항(2026.1.1 개시 사업연도부터 2억 이하 10%, 2~200억 20%, 200~3,000억 22%, 3,000억 초과 25%; 제60조의2제1항제1호 소규모 임대법인 200억 이하 20%), 지방세법 제103조의20·제92조(지방소득세 10%), 소득세법 제17조제3항·부칙 제21221호(배당가산율 2026년 10% / 2027년 이후 11%) 및 제62조 금융소득종합과세 비교과세를 반영했습니다.</li>
+        <li><b>4대보험 근사 명시:</b> 2026년 건강보험료율 7.19%(시행령 §44①), 장기요양 0.9448%(시행령 §4), 직장가입자 보수 외 소득 2,000만원 초과분 건보료(건보법 §71①), 국민연금 단계인상(2026년 9.5% → 매년 +0.5%p, 부칙 제20903호) 및 월 상한액 기준의 <b>표준 근사치</b>입니다. 지역가입자 자동차·세부 재산급수·피부양자 변동에 따라 실제 고지액은 달라집니다.</li>
+        <li><b>유보잉여금 회수 과세 및 사후관리:</b> 법인 내 유보잉여금은 향후 배당·청산·지분양도 시 추가 과세되므로 본 도구는 15.4% 배당 원천징수 차감 기준의 보수적 통합순자산을 기본 판정 지표로 사용합니다(고액 일시배당 시 종합과세로 추가 세액 발생 가능). 조특법 §32 이월과세 및 지특법 §57의2④ 취득세 감면은 전환 후 5년 이내 사업 폐지·부동산 처분(임대 포함)·주식 50% 이상 처분 시 추징됩니다.</li>
+        <li><b>면책 고지:</b> 본 계산 결과는 의사결정 사전 검토용 시뮬레이션이며 세무 신고나 법률 자문을 대체하지 않습니다. 실제 법인전환 실행 전 공인회계사·세무사와 개별 세액감면(조특법 §6·§7·§29의8), 양도세 이월과세, 업무용승용차·성실신고 요건을 반드시 검토하시기 바랍니다.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>© 2026 재무해결사 · 유월공인회계사감사반(제550호)</span>
+      <span>근거 법령: 법인세법 §55 · 소득세법 §17·§47·§55·§59·§62 · 지방세법 §11·§13·§28·§103의20 · 지특법 §57의2④</span>
+    </div>
+  </footer>
+
+  <script src="./calc-engine.js"></script>
+  <script src="./ui.js"></script>
+</body>
+</html>

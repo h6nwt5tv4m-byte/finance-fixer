@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>비상장주식 보충적 평가(§63) · 가지급금(4.6%) · 자기주식 리스크 진단기 | 재무해결사</title>
+  <meta name="description" content="상속세 및 증여세법 제63조·시행령 제54조(2026.2.27 개정 부동산·주식 80%↑ 단서, 3:2/2:3 가중, 순자산 80% 하한, 자기주식 차감, 최대주주 할증) 평가와 대표이사 가지급금 인정이자(4.6%)·지급이자 손금불산입, 자기주식 이익소각(의제배당) vs 처분양도 리스크를 진단합니다.">
+  <meta name="theme-color" content="#1c3b2e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231c3b2e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23f4f1ea' font-family='serif'%3E%E8%B2%A1%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+
+  <header class="ff-bar">
+    <div class="ff-bar-inner">
+      <div class="ff-brand">
+        <a class="ff-wordmark" href="../">재무해결사</a>
+        <span class="ff-subbrand">유월공인회계사감사반(제550호) · 세무 시뮬레이터</span>
+      </div>
+      <nav class="ff-nav" aria-label="도구 이동 메뉴">
+        <a href="../corp-convert-sim/">법인전환 5년 시뮬레이터</a>
+        <a href="./" class="is-current" aria-current="page">비상장주식·가지급금 진단기</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="main-content">
+    <p style="padding:12px 16px;line-height:1.65;background:#f4f6f0;color:#213b34;border-left:3px solid #27634d;font-size:15px">2026년 12월 20일 기준 예시 계산입니다. 거래 시점과 적용 요건에 따라 결과가 달라질 수 있습니다. 실명이나 식별번호는 입력하지 마세요.</p>
+    <div class="print-header" aria-hidden="true">
+      <div>
+        <h2>비상장주식 보충적 평가(§63) 및 가지급금·자기주식 세무 리스크 진단서</h2>
+      </div>
+      <div class="print-meta">
+        <div>재무해결사 · 유월공인회계사감사반(제550호)</div>
+        <div>법령 기준일 2026-12-20 (사전 진단 참고용)</div>
+      </div>
+    </div>
+
+    <header class="page-head">
+      <div class="head-kicker">
+        <span class="head-rule" aria-hidden="true"></span>
+        <span>2026-12-20 현행 상증령 §54(2026.2.27 개정) · 법인세법 §28·§52(당좌대출이자율 4.6%) · 대법원 2025두33647·2026두30419 반영</span>
+      </div>
+      <h1>비상장주식 보충적 평가 · 가지급금(4.6%) · 자기주식 리스크 통합 진단기</h1>
+      <p class="page-lede">
+        비상장법인 주식이전·가업승계·결산에서 동시에 맞물리는 세 가지 핵심 쟁점 — ① 상증세법 제63조·시행령 제54조 1주당 보충적 평가액(자기주식 분모 제외, 3년 손익 3:2:1 가중 10% 환원, 3:2 / 부동산 50%↑ 2:3 / 80%↑ 2026 개정 단서 / 80% 순자산 하한 / 최대주주 20% 할증), ② 대표이사 업무무관 가지급금 인정이자(4.6%) 및 지급이자 손금불산입, ③ 자기주식 소각(의제배당) 대 처분전제 양도(양도소득) 과세 리스크를 원 단위로 진단합니다.
+      </p>
+      <div class="head-meta">
+        <span>법령 기준일: 2026-12-20</span>
+        <span>상증세법 §63·시행령 §53~56 · 법인세법 시행규칙 §43②(4.6%) · 소득세법 §17·§104 · 상법 §341</span>
+        <span>모든 입력값은 브라우저 로컬에서만 처리되며 외부 전송·저장이 없습니다</span>
+      </div>
+    </header>
+
+    <section class="preset-bar" aria-label="대표 진단 시나리오">
+      <div class="preset-title">대표 검증 사례 1클릭 불러오기 (클릭 시 입력값이 채워지고 즉시 계산됩니다)</div>
+      <div class="preset-grid" id="preset-grid"></div>
+    </section>
+
+    <section class="panel form-panel" aria-labelledby="sec1-heading">
+      <form id="stock-form" novalidate>
+        <div class="group-block">
+          <h2 class="group-title" id="sec1-heading">1. 비상장주식 보충적 평가 기초자료 (상증세법 §63 · 시행령 §54~56)</h2>
+          <p class="group-desc">자기주식은 유효 발행주식수 분모에서 제외되며, 결손(적자)이나 자본잠식(순자산 음수)은 마이너스(-) 부호로 입력할 수 있습니다.</p>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="totalIssuedShares">발행주식총수 (등기 기준)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="totalIssuedShares" value="50,000" autocomplete="off">
+                <span class="unit">주</span>
+              </div>
+              <span class="hint">1주 이상 정수</span>
+            </div>
+
+            <div class="field">
+              <label for="treasuryShares">법인 보유 자기주식 수 (분모 차감)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="treasuryShares" value="5,000" autocomplete="off">
+                <span class="unit">주</span>
+              </div>
+              <span class="hint">유효 주식수 = 발행총수 − 자기주식</span>
+            </div>
+
+            <div class="field">
+              <label for="targetShares">평가 대상(보유·이전) 주식수</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="targetShares" value="5,000" autocomplete="off">
+                <span class="unit">주</span>
+              </div>
+              <span class="hint">유효 발행주식수 이내</span>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="netProfitY1">직전 1년 사업연도 순손익액 (가중치 3)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="netProfitY1" value="450,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">상증령 §56④ 세무상 순손익액(결손 시 음수)</span>
+            </div>
+
+            <div class="field">
+              <label for="netProfitY2">직전 2년 사업연도 순손익액 (가중치 2)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="netProfitY2" value="360,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="netProfitY3">직전 3년 사업연도 순손익액 (가중치 1)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="netProfitY3" value="270,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="netAssetValue">순자산가액 (상증령 §55 자산평가액 − 부채)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="netAssetValue" value="3,600,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">자본잠식(0원 이하) 입력 시 법령에 따라 0원 하한 적용</span>
+            </div>
+
+            <div class="field">
+              <label for="totalAssets">평가기준일 자산총액 (비율 판정 분모)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="totalAssets" value="6,000,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">순자산가액 및 부동산+타법인주식 합계 이상이어야 합니다</span>
+            </div>
+
+            <div class="field">
+              <label for="realEstateAssets">부동산 및 부동산권리 평가액 합계</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="realEstateAssets" value="1,800,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">자산 대비 50% 이상 시 2:3 가중 · 80% 이상 시 §54④ 단서 발동</span>
+            </div>
+
+            <div class="field">
+              <label for="otherStockAssets">타법인 발행 주식·출자지분 평가액 합계</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="otherStockAssets" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">자산 대비 80% 이상 시 상증령 §54④5호 및 2026 개정 단서 발동</span>
+            </div>
+
+            <div class="field">
+              <label for="companyCondition">법인 영업 상태 및 순자산 100% 사유 (§54④)</label>
+              <select id="companyCondition">
+                <option value="normal">일반 계속법인 (사업개시 3년 이상)</option>
+                <option value="under_3yr">사업개시 전 또는 3년 미만 법인 (§54④2호 → 순자산 100%)</option>
+                <option value="liquidation">청산 진행 · 휴폐업 · 존속기한 3년 이내 (§54④1·2·6호 → 순자산 100%)</option>
+                <option value="consecutive_losses_nav100">[구법 비교용·2018.2 삭제] 3년 연속결손 순자산 100% (2026 현행은 일반 계속법인 80% 하한 + 결손 할증배제)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="rule80Mode">부동산·주식 80% 이상 시 평가 기준 (§54④ 단서)</label>
+              <select id="rule80Mode">
+                <option value="2026_proviso">2026.2.27 개정 현행 [max(가중평균, 순자산 100%)]</option>
+                <option value="pure_nav100">개정 전 구법 비교용 [무조건 순자산 100%]</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="companyScale">기업 규모 구분 (상증세법 §63③ 최대주주 할증 판정)</label>
+              <select id="companyScale">
+                <option value="sme">중소기업 (최대주주 20% 할증 배제 · 상증령 §53⑥)</option>
+                <option value="mid_under_500b">중견기업 — 직전 3년 평균매출 5천억 미만 (할증 배제 · §53⑦)</option>
+                <option value="general_large">일반 · 대기업 (최대주주등 보유분 +20% 할증 적용)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <span class="hint">최대주주 지분 및 3년 연속 결손금 할증배제 체크</span>
+              <div class="check-row">
+                <input type="checkbox" id="isMajorShareholder" checked>
+                <label for="isMajorShareholder">최대주주 및 특수관계인 보유주식 해당 (일반기업 시 +20% 할증)</label>
+              </div>
+              <div class="check-row">
+                <input type="checkbox" id="has3YrTaxDeficit">
+                <label for="has3YrTaxDeficit">직전 3년 내 계속 법인세법 §14② 결손금 존재 (할증 배제 · §53⑧1호)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h2 class="group-title">2. 대표이사 업무무관 가지급금 리스크 진단 (법인세법 §28 · §52 · 당좌대출이자율 4.6%)</h2>
+          <p class="group-desc">동일인 가수금을 상계한 순가지급금 연평균 잔액(적수 ÷ 365)을 기준으로 인정이자 상여처분과 차입금 지급이자 손금불산입을 산출합니다.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="gajigeupAvgBalance">업무무관 가지급금 연평균 잔액</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="gajigeupAvgBalance" value="300,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="gajigeupReceivedInterest">당기 대표이사로부터 실제 약정·수령한 이자</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="gajigeupReceivedInterest" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">1년 내 미회수 시 상여처분 주의 (대법원 2026두30419)</span>
+            </div>
+
+            <div class="field">
+              <label for="deemedInterestRatePct">적용 인정이자율 (기본: 당좌대출이자율 4.6%)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="decimal" id="deemedInterestRatePct" value="4.6" autocomplete="off">
+                <span class="unit">%</span>
+              </div>
+              <span class="hint">법인세법 시행규칙 §43② 당좌대출이자율 연 4.6%(선택 시 3개 사업연도 의무 적용)</span>
+            </div>
+
+            <div class="field">
+              <label for="totalBorrowingAvgBalance">법인 총차입금 연평균 잔액</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="totalBorrowingAvgBalance" value="800,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">가지급금 비율(총차입금 한도 100%)만큼 지급이자 손금불산입</span>
+            </div>
+
+            <div class="field">
+              <label for="annualInterestExpense">법인 연간 차입금 지급이자 총액</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="annualInterestExpense" value="44,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="corpTaxBaseBeforeGajigeup">가지급금 세무조정 전 법인세 과세표준</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="corpTaxBaseBeforeGajigeup" value="350,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">2026 법인세 누진세율 구간 증분세액 정밀 계산용</span>
+            </div>
+
+            <div class="field">
+              <label for="ceoOtherIncomeTaxBase">대표이사 기존 종합소득 과세표준 (급여 등)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="ceoOtherIncomeTaxBase" value="95,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">인정이자 상여처분 및 자기주식 의제배당 합산 한계세율 계산에 공통 사용</span>
+            </div>
+
+            <div class="field">
+              <span class="hint">법인세율 특례 여부</span>
+              <div class="check-row">
+                <input type="checkbox" id="isSmallRentalCorp">
+                <label for="isSmallRentalCorp">소규모 부동산임대 등 법인 해당 (200억 이하 법인세 단일 20%)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h2 class="group-title">3. 자기주식 소각(의제배당) vs 처분전제 매매(양도소득) 리스크 진단</h2>
+          <p class="group-desc">매매단가를 비워두면 1번에서 계산된 1주당 보충적 평가액이 자동 연동됩니다. 상법 제341조 배당가능이익 한도 초과 여부도 함께 점검합니다.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="treasuryActionShares">자기주식 매입·소각 검토 주식수</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="treasuryActionShares" value="5,000" autocomplete="off">
+                <span class="unit">주</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="acqCostPerShare">주주의 당초 1주당 취득가액 (액면가·매입가)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="acqCostPerShare" value="10,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="customTradePricePerShare">1주당 약정 거래단가 (비워두면 보충적 평가액 자동 적용)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="customTradePricePerShare" value="" placeholder="자동: 1주당 보충적 평가액" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">시가 대비 5%·3억(부당행위) 및 30%·3억(증여세 §35) 괴리 자동 점검</span>
+            </div>
+
+            <div class="field">
+              <label for="distributableProfitLimit">직전 결산기 상법 §341 배당가능이익 한도</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="distributableProfitLimit" value="1,200,000,000" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">초과 매입 시 상법 위반 무효 → 매매대금 전액 업무무관 가지급금 전환 위험</span>
+            </div>
+
+            <div class="field">
+              <label for="dividendYear">의제배당 귀속연도 (배당가산율 선택 · 부칙 제21221호)</label>
+              <select id="dividendYear">
+                <option value="2027">2027년 이후 소각·배당 (배당가산율 11%)</option>
+                <option value="2026">2026년 내 소각·배당 (배당가산율 10% · 경과조치)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <span class="hint">주식 양도소득세율 판정 조건 (소득세법 §104①11호)</span>
+              <div class="check-row">
+                <input type="checkbox" id="isCgtMajorShareholder" checked>
+                <label for="isCgtMajorShareholder">양도세법상 대주주 해당 (과표 3억 이하 20% / 3억 초과 25%)</label>
+              </div>
+              <div class="check-row">
+                <input type="checkbox" id="heldUnder1Year">
+                <label for="heldUnder1Year">보유기간 1년 미만 (비중소 대주주 시 30% 단기세율)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="btn-calc">비상장주식 평가 · 리스크 통합 진단하기</button>
+          <button type="button" class="btn-secondary" id="btn-reset">기본값 복원</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="stale-banner" id="stale-banner" role="status" aria-live="polite" hidden>
+      입력값이 변경되어 이전 진단 결과가 무효화되었습니다. [비상장주식 평가 · 리스크 통합 진단하기] 버튼을 눌러 최신 결과를 확인하세요.
+    </div>
+
+    <section class="result-section" id="result-section" aria-live="polite" hidden>
+      <div class="verdict-top">
+        <span class="verdict-badge" id="verdict-badge"></span>
+        <span class="verdict-date" id="verdict-meta"></span>
+      </div>
+      <h2 class="verdict-headline" id="verdict-headline"></h2>
+      <p class="verdict-summary" id="verdict-summary"></p>
+
+      <div class="result-actions">
+        <button type="button" class="btn-secondary" id="btn-copy">진단 결과 요약 복사</button>
+        <button type="button" class="btn-secondary" id="btn-print">A4 인쇄 · PDF 저장</button>
+        <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="result-block">
+        <h3>1. 비상장주식 1주당 보충적 평가 산출 명세 (상증세법 §63 · 시행령 §54~56)</h3>
+        <div class="table-wrap">
+          <table class="ledger-table" id="val-table">
+            <thead>
+              <tr>
+                <th>평가 단계 및 항목</th>
+                <th class="num">산출 금액 / 비율</th>
+                <th>적용 산식 및 법령 근거</th>
+              </tr>
+            </thead>
+            <tbody id="val-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>2. 대표이사 업무무관 가지급금 연간 세무 손실 진단 (법인세법 §28 · §52)</h3>
+        <div class="table-wrap">
+          <table class="ledger-table" id="gaji-table">
+            <thead>
+              <tr>
+                <th>가지급금 세무조정 및 세부담 항목</th>
+                <th class="num">연간 금액</th>
+                <th>세무 처리 및 리스크 해설</th>
+              </tr>
+            </thead>
+            <tbody id="gaji-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>3. 자기주식 취득 — 소각 목적(의제배당) vs 처분 전제(양도소득) 세액 비교</h3>
+        <div class="table-wrap">
+          <table class="ledger-table" id="treasury-table">
+            <thead>
+              <tr>
+                <th>비교 항목</th>
+                <th class="num">① 소각·자본환급 목적 (의제배당)</th>
+                <th class="num">② 처분 전제 자산거래 (양도소득)</th>
+                <th class="num">차이 (① − ②)</th>
+              </tr>
+            </thead>
+            <tbody id="treasury-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="result-block">
+        <h3>4. 핵심 법령 · 판례 리스크 경보</h3>
+        <ul class="alert-list" id="alert-list"></ul>
+      </div>
+    </section>
+
+    <aside class="disclaimer-box" aria-label="법령 적용 범위 및 면책 고지">
+      <h3>법령 적용 범위 및 면책 고지 (기준일: 2026-12-20)</h3>
+      <ul>
+        <li><b>시가가 있는 경우 보충적 평가 배제:</b> 평가기준일 전후 6개월(증여는 전 6개월~후 3개월) 이내 불특정 다수인 간 자유롭게 거래된 매매사례가액 등 상증세법 제60조의 시가가 확인되면 보충적 평가액보다 시가가 우선 적용됩니다(대법원 2024두54348).</li>
+        <li><b>2026.2.27 개정 상증령 §54④ 단서 반영:</b> 부동산 또는 타법인 주식 비율이 자산총액의 80% 이상인 법인은 가중평균 평가액이 1주당 순자산가치보다 낮은 경우에만 순자산가치(100%)를 적용하고, 수익력이 높아 가중평균이 더 크면 가중평균을 그대로 적용합니다.</li>
+        <li><b>순자산·순손익 세무조정 주의:</b> 실제 신고용 평가에서는 장부가액이 아닌 상증세법 제60조~제66조 평가액(부동산 공시지가·감정가, 퇴직급여추계액 전액 부채 가산, 선급비용·무형자산 차감, 상증령 §55③ 영업권 평가액 합산 여부, 유상증자·감자 월할 보정 §56⑤)을 정밀 반영해야 합니다.</li>
+        <li><b>자기주식 및 가지급금 판례 주의:</b> 계약 형식이 주식매매라도 실질이 소각·가지급금 상환이면 의제배당으로 과세되며(대법원 2008두19628·2016두49525), 상법 §341(배당가능이익 한도·주총 결의·전 주주 균등조건 통지) 위반 시 매매가 무효가 되어 지급 대금 전액이 업무무관 가지급금으로 추징될 수 있습니다. 본 결과는 사전 진단용이며 신고 확정 전 공인회계사의 검토가 필수입니다.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>© 2026 재무해결사 · 유월공인회계사감사반(제550호)</span>
+      <span>근거 법령: 상증세법 §63·시행령 §53~56 · 법인세법 §28·§52·시행규칙 §43② · 소득세법 §17·§104 · 상법 §341</span>
+    </div>
+  </footer>
+
+  <script src="./calc-engine.js"></script>
+  <script src="./ui.js"></script>
+</body>
+</html>

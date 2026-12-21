@@ -1,0 +1,554 @@
+(function () {
+  "use strict";
+
+  const Engine = window.CorpConvertEngine;
+  if (!Engine) return;
+
+  const $ = (id) => document.getElementById(id);
+
+  let currentResult = null;
+  let activePresetId = Engine.PRESETS[0].id;
+  let isProgrammaticFill = false;
+
+  const INT_FIELD_IDS = [
+    "annualOperatingProfit",
+    "regionalPropertyBase",
+    "familyDeductionCount",
+    "otherFinancialIncome",
+    "ceoAnnualSalary",
+    "transferPropertyValue",
+    "capitalAmount",
+    "setupFee",
+    "annualExtraCorpCost",
+  ];
+
+  function fmtWon(n) {
+    if (typeof n !== "number" || !Number.isFinite(n)) return "-";
+    return `${n.toLocaleString("ko-KR")}원`;
+  }
+
+  function fmtSignedWon(n) {
+    if (typeof n !== "number" || !Number.isFinite(n)) return "-";
+    return n > 0 ? `+${n.toLocaleString("ko-KR")}원` : `${n.toLocaleString("ko-KR")}원`;
+  }
+
+  function fmtEokShort(n) {
+    if (typeof n !== "number" || !Number.isFinite(n)) return "-";
+    const sign = n < 0 ? "-" : "";
+    const abs = Math.abs(n);
+    if (abs >= 100_000_000) {
+      const eok = Math.floor(abs / 100_000_000);
+      const man = Math.floor((abs % 100_000_000) / 10_000);
+      return man > 0 ? `${sign}${eok.toLocaleString("ko-KR")}억 ${man.toLocaleString("ko-KR")}만원` : `${sign}${eok.toLocaleString("ko-KR")}억원`;
+    }
+    if (abs >= 10_000) {
+      return `${sign}${Math.floor(abs / 10_000).toLocaleString("ko-KR")}만원`;
+    }
+    return `${sign}${abs.toLocaleString("ko-KR")}원`;
+  }
+
+  /**
+   * 퍼센트 문자열(소수 최대 2자리) -> 정확한 정수 bps (부동소수점 오차 없이 문자열 파싱)
+   */
+  function parsePctToBps(rawStr, label, minBps, maxBps) {
+    const s = String(rawStr || "").replace(/,/g, "").trim();
+    if (!/^[+-]?\d+(?:\.\d{1,2})?$/.test(s)) {
+      return { ok: false, error: `${label}: 숫자(소수 둘째자리까지) 형식으로 입력해 주세요.` };
+    }
+    const neg = s.startsWith("-");
+    const unsigned = s.replace(/^[+-]/, "");
+    const parts = unsigned.split(".");
+    const whole = parseInt(parts[0], 10);
+    const fracStr = (parts[1] || "").padEnd(2, "0");
+    const frac = parseInt(fracStr, 10);
+    const bps = (neg ? -1 : 1) * (whole * 100 + frac);
+    if (bps < minBps || bps > maxBps) {
+      return {
+        ok: false,
+        error: `${label}: ${(minBps / 100).toFixed(1)}% ~ ${(maxBps / 100).toFixed(1)}% 범위로 입력해 주세요.`,
+      };
+    }
+    return { ok: true, value: bps };
+  }
+
+  function wipeResultDom() {
+    document.body.classList.remove("has-result");
+    $("verdict-badge").textContent = "";
+    $("verdict-meta").textContent = "";
+    $("verdict-headline").textContent = "";
+    $("verdict-summary").textContent = "";
+    $("kpi-grid").replaceChildren();
+    $("summary-tbody").replaceChildren();
+    $("yearly-tbody").replaceChildren();
+    $("sens-tbody").replaceChildren();
+    $("alert-list").replaceChildren();
+  }
+
+  function invalidateStaleResult() {
+    if (isProgrammaticFill) return;
+    if (currentResult !== null || !$("result-section").hidden || document.body.classList.contains("has-result")) {
+      currentResult = null;
+      wipeResultDom();
+      $("result-section").hidden = true;
+      $("stale-banner").hidden = false;
+      $("copy-feedback").textContent = "";
+    }
+  }
+
+  function syncConditionalFields() {
+    const soleType = $("soleHealthType").value;
+    const regInput = $("regionalPropertyBase");
+    regInput.disabled = soleType === "workplace";
+
+    const bizType = $("bizType").value;
+    const acqSelect = $("acqTaxMode");
+    const reliefOpt = acqSelect.querySelector('option[value="sec32_relief50"]');
+    if (reliefOpt) {
+      reliefOpt.disabled = bizType === "small_rental";
+    }
+    if (bizType === "small_rental" && acqSelect.value === "sec32_relief50") {
+      acqSelect.value = "general_46";
+    }
+  }
+
+  function applyInputsToForm(inp) {
+    isProgrammaticFill = true;
+    try {
+      $("annualOperatingProfit").value = Number(inp.annualOperatingProfit).toLocaleString("ko-KR");
+      $("annualGrowthRatePct").value = (Number(inp.annualGrowthRateBps || 0) / 100).toFixed(1);
+      $("bizType").value = inp.bizType || "general";
+      $("taxScheduleMode").value = inp.taxScheduleMode || "2026_2030_phased";
+      $("soleHealthType").value = inp.soleHealthType || "regional";
+      $("regionalPropertyBase").value = Number(inp.regionalPropertyBase || 0).toLocaleString("ko-KR");
+      $("familyDeductionCount").value = String(inp.familyDeductionCount || 1);
+      $("otherFinancialIncome").value = Number(inp.otherFinancialIncome || 0).toLocaleString("ko-KR");
+      $("ceoAnnualSalary").value = Number(inp.ceoAnnualSalary || 0).toLocaleString("ko-KR");
+      $("dividendPayoutPct").value = (Number(inp.dividendPayoutRatioBps || 0) / 100).toFixed(1);
+      $("transferPropertyValue").value = Number(inp.transferPropertyValue || 0).toLocaleString("ko-KR");
+      $("acqTaxMode").value = inp.acqTaxMode || "none";
+      $("capitalAmount").value = Number(inp.capitalAmount || 50_000_000).toLocaleString("ko-KR");
+      $("setupFee").value = Number(inp.setupFee || 2_000_000).toLocaleString("ko-KR");
+      $("annualExtraCorpCost").value = Number(inp.annualExtraCorpCost || 0).toLocaleString("ko-KR");
+      $("overcrowdedRegHeavy").checked = Boolean(inp.overcrowdedRegHeavy);
+      syncConditionalFields();
+    } finally {
+      isProgrammaticFill = false;
+    }
+  }
+
+  function collectFormPayload() {
+    const preErrors = [];
+    const gRes = parsePctToBps($("annualGrowthRatePct").value, "영업이익 연평균 증감률", -5000, 10000);
+    if (!gRes.ok) preErrors.push(gRes.error);
+    const dRes = parsePctToBps($("dividendPayoutPct").value, "연간 현금배당 성향", 0, 10000);
+    if (!dRes.ok) preErrors.push(dRes.error);
+
+    const propRaw = $("transferPropertyValue").value.replace(/,/g, "").trim();
+    let acqMode = $("acqTaxMode").value;
+    if (propRaw === "0" && acqMode !== "none") {
+      acqMode = "none";
+    }
+
+    const payload = {
+      annualOperatingProfit: $("annualOperatingProfit").value,
+      annualGrowthRateBps: gRes.ok ? gRes.value : 0,
+      bizType: $("bizType").value,
+      soleHealthType: $("soleHealthType").value,
+      regionalPropertyBase: $("soleHealthType").value === "workplace" ? "0" : $("regionalPropertyBase").value,
+      familyDeductionCount: $("familyDeductionCount").value,
+      otherFinancialIncome: $("otherFinancialIncome").value,
+      ceoAnnualSalary: $("ceoAnnualSalary").value,
+      dividendPayoutRatioBps: dRes.ok ? dRes.value : 0,
+      transferPropertyValue: $("transferPropertyValue").value,
+      acqTaxMode: acqMode,
+      overcrowdedRegHeavy: $("overcrowdedRegHeavy").checked,
+      capitalAmount: $("capitalAmount").value,
+      setupFee: $("setupFee").value,
+      annualExtraCorpCost: $("annualExtraCorpCost").value,
+      taxScheduleMode: $("taxScheduleMode").value,
+    };
+
+    return { preErrors, payload };
+  }
+
+  function showErrors(errors) {
+    const box = $("form-error");
+    box.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = "입력값을 확인해 주세요:";
+    box.appendChild(title);
+
+    const ul = document.createElement("ul");
+    for (const err of errors) {
+      const li = document.createElement("li");
+      li.textContent = String(err);
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+    box.hidden = false;
+    currentResult = null;
+    wipeResultDom();
+    $("stale-banner").hidden = true;
+    $("result-section").hidden = true;
+  }
+
+  function hideErrors() {
+    const box = $("form-error");
+    box.replaceChildren();
+    box.hidden = true;
+  }
+
+  function makeCell(text, className, dataLabel) {
+    const td = document.createElement("td");
+    if (className) td.className = className;
+    if (dataLabel) td.setAttribute("data-label", dataLabel);
+    td.textContent = text;
+    return td;
+  }
+
+  function renderResult(res) {
+    currentResult = res;
+    document.body.classList.add("has-result");
+    $("stale-banner").hidden = true;
+    $("copy-feedback").textContent = "";
+
+    const sum = res.summary;
+    const badge = $("verdict-badge");
+    if (sum.verdict === "corp_better") {
+      badge.textContent = sum.paybackYear ? `법인전환 유리 (${sum.paybackYear}년차 전환비 회수)` : "법인전환 유리";
+      badge.className = "verdict-badge tone-ok";
+      $("verdict-headline").textContent = `5개년 통합 순자산 기준 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리합니다.`;
+    } else if (sum.verdict === "sole_better") {
+      badge.textContent = "개인사업자 유지 유리 (5년 내 전환비·이중과세 미회수)";
+      badge.className = "verdict-badge tone-warn";
+      $("verdict-headline").textContent = `5개년 통합 순자산 기준 개인사업자 유지가 ${fmtWon(Math.abs(sum.advantageAfterExit))} 유리합니다.`;
+    } else {
+      badge.textContent = "5개년 통합 순자산 동일 (손익분기)";
+      badge.className = "verdict-badge tone-neutral";
+      $("verdict-headline").textContent = "5개년 누적 세후 순자산이 개인사업자 유지와 동일합니다.";
+    }
+
+    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · 유보금 15.4% 배당회수세 차감 기준`;
+    $("verdict-summary").textContent =
+      `개인사업자 5년 세후 순현금 ${fmtWon(sum.sole5YrNetCash)} vs 법인전환 5년 대표 수중순현금(전환비 차감 후) ${fmtWon(sum.corp5YrPersonalCashAfterSetup)} + ` +
+      `법인 유보잉여금 ${fmtWon(sum.corp5YrRetainedEquity)}(15.4% 회수세 차감 후 ${fmtWon(sum.corp5YrRetainedAfterExit)}) = 통합 ${fmtWon(sum.corp5YrTotalWealthAfterExit)}.`;
+
+    // KPI Cards
+    const kpiGrid = $("kpi-grid");
+    kpiGrid.replaceChildren();
+    const kpis = [
+      {
+        label: "개인사업자 5개년 세후 순현금",
+        value: fmtWon(sum.sole5YrNetCash),
+        sub: `종소세·지방세 ${fmtEokShort(sum.sole5YrTaxes)} + 건보·연금 ${fmtEokShort(sum.sole5YrSocial)}`,
+        highlight: sum.verdict === "sole_better",
+      },
+      {
+        label: "법인전환 5개년 통합 순자산 (회수세후)",
+        value: fmtWon(sum.corp5YrTotalWealthAfterExit),
+        sub: `대표 수중현금 ${fmtEokShort(sum.corp5YrPersonalCashAfterSetup)} + 회수후 유보금 ${fmtEokShort(sum.corp5YrRetainedAfterExit)} (명목 ${fmtEokShort(sum.corp5YrTotalWealthNominal)})`,
+        highlight: sum.verdict === "corp_better",
+      },
+      {
+        label: "전환 초기비용 / 회수 연차",
+        value: fmtWon(res.setup.total),
+        sub: `취득세 ${fmtEokShort(res.setup.acqTax)} + 등기세 ${fmtEokShort(res.setup.regTax)} + 제비용 ${fmtEokShort(res.setup.setupFee)} · ${
+          sum.paybackYear ? `${sum.paybackYear}년차 회수` : "5년 내 미회수"
+        }`,
+        highlight: false,
+      },
+    ];
+    for (const k of kpis) {
+      const card = document.createElement("div");
+      card.className = k.highlight ? "kpi-card is-highlight" : "kpi-card";
+      const l = document.createElement("div");
+      l.className = "kpi-label";
+      l.textContent = k.label;
+      const v = document.createElement("div");
+      v.className = "kpi-value";
+      v.textContent = k.value;
+      const s = document.createElement("div");
+      s.className = "kpi-sub";
+      s.textContent = k.sub;
+      card.append(l, v, s);
+      kpiGrid.appendChild(card);
+    }
+
+    // 1) Summary Table
+    const sumTbody = $("summary-tbody");
+    sumTbody.replaceChildren();
+    const sumRows = [
+      ["국세·지방세 총액 (법인세+소득세)", sum.sole5YrTaxes, sum.corp5YrCorpTaxes + sum.corp5YrPersonalTaxes, false],
+      ["4대보험 총부담 (법인+대표 본인+보수외 건보)", sum.sole5YrSocial, sum.corp5YrAllSocial, false],
+      ["전환 초기 일회성 비용 (취득세·등록면허세·설립비)", 0, res.setup.total, false],
+      ["대표 개인 수중 세후 순현금 (전환비 차감 후)", sum.sole5YrNetCash, sum.corp5YrPersonalCashAfterSetup, false],
+      ["5년 말 법인 내 세후 유보순자산 (명목)", 0, sum.corp5YrRetainedEquity, false],
+      ["유보순자산 배당회수세(15.4%) 반영 실질 잔액", 0, sum.corp5YrRetainedAfterExit, false],
+      ["5개년 통합 실질 순자산 (수중현금 + 회수후 유보금)", sum.sole5YrNetCash, sum.corp5YrTotalWealthAfterExit, true],
+    ];
+    for (const [title, aVal, bVal, isTotal] of sumRows) {
+      const tr = document.createElement("tr");
+      if (isTotal) tr.className = "row-total";
+      tr.append(
+        makeCell(title, "", ""),
+        makeCell(fmtWon(aVal), "num", "개인사업자 유지 (A)"),
+        makeCell(fmtWon(bVal), "num", "법인전환 운영 (B)"),
+        makeCell(fmtSignedWon(bVal - aVal), "num", "차이 (B − A)")
+      );
+      sumTbody.appendChild(tr);
+    }
+
+    // 2) Yearly Table
+    const yrTbody = $("yearly-tbody");
+    yrTbody.replaceChildren();
+    for (const y of res.years) {
+      const tr = document.createElement("tr");
+      tr.append(
+        makeCell(y.yearLabel, "", ""),
+        makeCell(fmtWon(y.operatingProfit), "num", "영업이익"),
+        makeCell(fmtWon(y.sole.netCash), "num", "개인 세후현금"),
+        makeCell(fmtWon(y.corp.corpTaxTotal), "num", "법인세(지방포함)"),
+        makeCell(fmtWon(y.corp.personalNetCash), "num", "대표 수중현금"),
+        makeCell(fmtWon(y.corp.cumRetainedEquity), "num", "법인 누적유보"),
+        makeCell(fmtSignedWon(y.diff.wealthAdvantageAfterExit), "num", "누적 순우위(회수세후)")
+      );
+      yrTbody.appendChild(tr);
+    }
+
+    // 3) Sensitivity Table
+    const sensTbody = $("sens-tbody");
+    sensTbody.replaceChildren();
+    for (const sRow of res.sensitivity) {
+      const tr = document.createElement("tr");
+      if (sRow.label === "현재 입력 전략") tr.className = "row-total";
+      tr.append(
+        makeCell(sRow.label, "", ""),
+        makeCell(fmtWon(sRow.personalCash5Yr), "num", "5년 대표 수중현금"),
+        makeCell(fmtWon(sRow.retainedEquity5Yr), "num", "5년 말 법인 유보금"),
+        makeCell(fmtWon(sRow.totalWealthAfterExit5Yr), "num", "회수세후 통합순자산"),
+        makeCell(fmtSignedWon(sRow.advantageAfterExit5Yr), "num", "개인 대비 순이득")
+      );
+      sensTbody.appendChild(tr);
+    }
+
+    // 4) Dynamic Statutory Alerts
+    const alertList = $("alert-list");
+    alertList.replaceChildren();
+    const alerts = [];
+
+    if (res.inputs.bizType === "small_rental") {
+      alerts.push({
+        warn: true,
+        title: "소규모 부동산임대법인 단일 20% 세율 적용 (법인세법 §55①2호·§60의2①1호): ",
+        body: "2억원 이하 10% 저율 구간이 배제되어 과세표준 200억원 이하 전체에 법인세 20%(지방소득세 포함 22%)가 적용되며, 업무용승용차·기업업무추진비 한도 축소 및 매년 성실신고확인서 제출 의무가 수반됩니다.",
+      });
+    } else {
+      alerts.push({
+        warn: false,
+        title: "2026 개정 일반 법인세율 적용 (법인세법 §55①1호): ",
+        body: "2026.1.1 이후 개시 사업연도부터 과세표준 2억원 이하 10%(지방세 포함 11%), 2억~200억원 20%(지방세 포함 22%) 누진세율이 적용됩니다.",
+      });
+    }
+
+    const anyCompFin = res.years.some((y) => y.corp.ceoIsComprehensiveFin);
+    if (anyCompFin) {
+      alerts.push({
+        warn: true,
+        title: "금융소득종합과세(2,000만원 초과) 및 보수 외 소득 건강보험료 발동: ",
+        body: "배당금과 기존 금융소득 합계가 연 2,000만원을 초과하여 종합소득 합산 비교과세(소득세법 §62), 배당가산(2026년 10% / 2027년+ 11%, §17③·부칙 제21221호) 및 초과분 건강·장기요양보험료(건보법 §71①)가 반영되었습니다.",
+      });
+    }
+
+    if (res.inputs.acqTaxMode === "sec32_relief50" && res.inputs.transferPropertyValue > 0) {
+      alerts.push({
+        warn: false,
+        title: "조특법 §32 · 지특법 §57의2④ 사후관리 5년 주의: ",
+        body: "취득세 50% 감면(실효 2.7%) 적용 후 5년 이내에 정당한 사유 없이 폐업하거나 해당 부동산을 처분(타인 임대 포함) 또는 전환 취득 주식의 50% 이상을 처분(증여 포함)하면 감면 취득세와 이월 양도세가 추징됩니다.",
+      });
+    } else if (res.inputs.acqTaxMode === "overcrowded_94" && res.inputs.transferPropertyValue > 0) {
+      alerts.push({
+        warn: true,
+        title: "수도권 과밀억제권역 법인 부동산 취득 중과(9.4%, 지방세법 §13②): ",
+        body: `초기 취득세 등만 ${fmtWon(res.setup.acqTax)}이 즉시 현금 유출되어 법인전환 회수기간이 크게 늘어납니다.`,
+      });
+    }
+
+    const anyLoss = res.years.some((y) => y.corp.corpPreTaxIncome < 0);
+    if (anyLoss) {
+      alerts.push({
+        warn: false,
+        title: "법인 결손 및 중소기업 이월결손금 100% 공제 반영 (법인세법 §13①1호): ",
+        body: "대표 급여·4대보험·관리비 차감 후 발생한 법인 결손금은 이후 흑자 사업연도 과세표준에서 이월 공제되었으며, 배당가능이익(상법 §462) 부족 연도에는 배당이 제한되었습니다.",
+      });
+    }
+
+    for (const a of alerts) {
+      const li = document.createElement("li");
+      li.className = a.warn ? "alert-item alert-warn" : "alert-item";
+      const b = document.createElement("b");
+      b.textContent = a.title;
+      const span = document.createElement("span");
+      span.textContent = a.body;
+      li.append(b, span);
+      alertList.appendChild(li);
+    }
+
+    $("result-section").hidden = false;
+  }
+
+  function buildSummaryText(res) {
+    const s = res.summary;
+    return [
+      `[재무해결사] 개인사업자 vs 법인전환 5개년 세후 현금흐름 검토 요약 (기준일 ${res.asOfDate})`,
+      `- 1년차 영업이익: ${fmtWon(res.inputs.annualOperatingProfit)} (연 증감률 ${(res.inputs.annualGrowthRateBps / 100).toFixed(1)}%)`,
+      `- 법인 설정: ${res.inputs.bizType === "small_rental" ? "소규모 부동산임대법인(단일 20%)" : "일반 중소법인(10%/20%)"} / 대표 급여 ${fmtWon(res.inputs.ceoAnnualSalary)} / 배당성향 ${(res.inputs.dividendPayoutRatioBps / 100).toFixed(1)}%`,
+      `- 전환 초기비용: ${fmtWon(res.setup.total)} (취득세 ${fmtWon(res.setup.acqTax)} + 등록면허세 ${fmtWon(res.setup.regTax)} + 제비용 ${fmtWon(res.setup.setupFee)})`,
+      `- [A] 개인사업자 5년 세후 순현금: ${fmtWon(s.sole5YrNetCash)}`,
+      `- [B] 법인전환 5년 대표 수중순현금(전환비 차감): ${fmtWon(s.corp5YrPersonalCashAfterSetup)}`,
+      `- [B] 5년 말 법인 유보순자산: ${fmtWon(s.corp5YrRetainedEquity)} (15.4% 배당회수세 차감 후 ${fmtWon(s.corp5YrRetainedAfterExit)})`,
+      `- [판정] 회수세후 통합 순자산 차이(B-A): ${fmtSignedWon(s.advantageAfterExit)} (${s.paybackYear ? `${s.paybackYear}년차 전환비 회수` : "5년 내 미회수"})`,
+      `※ 본 결과는 사전 검토용 시뮬레이션이며 세무 신고 확정용이 아닙니다.`,
+    ].join("\n");
+  }
+
+  function runCalculation() {
+    const { preErrors, payload } = collectFormPayload();
+    const sim = Engine.simulateCorpConversion(payload);
+    if (preErrors.length > 0 || !sim.ok) {
+      const merged = preErrors.concat(sim.ok ? [] : sim.errors || ["입력값 검증에 실패했습니다."]);
+      showErrors(merged);
+      return;
+    }
+    hideErrors();
+    renderResult(sim);
+  }
+
+  function renderPresets() {
+    const grid = $("preset-grid");
+    grid.replaceChildren();
+    Engine.PRESETS.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preset-btn";
+      btn.dataset.presetId = p.id;
+      btn.setAttribute("aria-pressed", String(p.id === activePresetId));
+      const b = document.createElement("b");
+      b.textContent = p.label;
+      const span = document.createElement("span");
+      span.textContent = p.summary;
+      btn.append(b, span);
+      btn.addEventListener("click", () => {
+        activePresetId = p.id;
+        for (const child of grid.children) {
+          child.setAttribute("aria-pressed", String(child.dataset.presetId === activePresetId));
+        }
+        applyInputsToForm(p.inputs);
+        runCalculation();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function applySafeQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+    if ([...params.keys()].length === 0) return false;
+
+    const presetParam = params.get("preset");
+    if (presetParam !== null) {
+      const idx = /^\d+$/.test(presetParam) ? parseInt(presetParam, 10) : -1;
+      const found =
+        (idx >= 0 && idx < Engine.PRESETS.length ? Engine.PRESETS[idx] : null) ||
+        Engine.PRESETS.find((p) => p.id === presetParam);
+      if (found) {
+        activePresetId = found.id;
+        applyInputsToForm(found.inputs);
+      } else {
+        showErrors(["URL preset 파라미터가 유효하지 않아 무시되었습니다."]);
+        return true;
+      }
+    }
+
+    // 개별 필드 오버라이드 (XSS/비정상 문자열이 오면 안전하게 텍스트 에러로 차단)
+    const directFields = ["annualOperatingProfit", "ceoAnnualSalary", "transferPropertyValue", "otherFinancialIncome"];
+    for (const key of directFields) {
+      if (params.has(key)) {
+        const rawVal = params.get(key) || "";
+        $(key).value = rawVal;
+      }
+    }
+    return false;
+  }
+
+  function init() {
+    renderPresets();
+    applyInputsToForm(Engine.PRESETS[0].inputs);
+    const hadInvalidPreset = applySafeQueryParams();
+
+    // 포맷팅 및 입력 변경 시 즉시 stale 결과 무효화
+    for (const id of INT_FIELD_IDS) {
+      const el = $(id);
+      el.addEventListener("blur", () => {
+        const raw = el.value.replace(/,/g, "").trim();
+        if (/^\d+$/.test(raw) && raw.length <= 16) {
+          const n = Number(raw);
+          if (Number.isSafeInteger(n)) {
+            isProgrammaticFill = true;
+            el.value = n.toLocaleString("ko-KR");
+            isProgrammaticFill = false;
+          }
+        }
+      });
+    }
+
+    const form = $("corp-form");
+    form.addEventListener("input", () => {
+      syncConditionalFields();
+      invalidateStaleResult();
+    });
+    form.addEventListener("change", () => {
+      syncConditionalFields();
+      invalidateStaleResult();
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runCalculation();
+    });
+
+    $("btn-reset").addEventListener("click", () => {
+      activePresetId = Engine.PRESETS[0].id;
+      for (const child of $("preset-grid").children) {
+        child.setAttribute("aria-pressed", String(child.dataset.presetId === activePresetId));
+      }
+      applyInputsToForm(Engine.PRESETS[0].inputs);
+      runCalculation();
+    });
+
+    $("btn-copy").addEventListener("click", async () => {
+      if (!currentResult) return;
+      const text = buildSummaryText(currentResult);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          $("copy-feedback").textContent = "클립보드에 요약이 복사되었습니다.";
+        }
+      } catch (_err) {
+        $("copy-feedback").textContent = "복사 권한이 제한된 환경입니다.";
+      }
+    });
+
+    $("btn-print").addEventListener("click", () => {
+      if (!currentResult) return;
+      window.print();
+    });
+
+    if (!hadInvalidPreset) {
+      runCalculation();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
