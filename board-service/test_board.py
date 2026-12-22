@@ -327,7 +327,14 @@ class BoardTest(unittest.TestCase):
         for client in (self.guest, self.account("reader@example.test"), self.account("admin@example.com")):
             directory = self.get(client, "/resources")
             self.assertEqual(directory.status_code, 200)
-            self.assertEqual(directory.text.count('class="resource-category"'), 4)
+            self.assertEqual(directory.text.count('class="resource-category"'), 6)
+            for category in ("tax", "audit", "business", "opportunities", "checks", "columns"):
+                self.assertIn(f'class="resource-list" id="{category}"', directory.text)
+            for path in ("audit-check", "tax-check"):
+                self.assertEqual(directory.text.count(f'href="https://finance-fixer.net/{path}/"'), 1)
+            articles = re.findall(r'href="https://finance-fixer.net/columns/([^/"]+)/"', directory.text)
+            self.assertEqual(len(articles), len(set(articles)))
+            self.assertGreaterEqual(len(articles), 19)
             self.assertIn("no-store", directory.headers["Cache-Control"])
             self.assertNotIn('action="/logout"', directory.text)
             self.assertNotIn(settings, directory.text)

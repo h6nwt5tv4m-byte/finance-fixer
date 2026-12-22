@@ -87,5 +87,122 @@
         "description": "공공기관 채용과 위원 공개모집 공고를 확인합니다."
       }
     ]
+  },
+  {
+    "id": "checks",
+    "title": "자가진단·세무 계산",
+    "tools": [
+      {
+        "href": "/audit-check/",
+        "name": "회계감사·정산검증 의무 자가진단",
+        "description": "법인, 보조사업, 공동주택 등 여섯 분야에서 감사나 검증이 필요한지 확인합니다."
+      },
+      {
+        "href": "/tax-check/",
+        "name": "세무 시뮬레이터",
+        "description": "부담부증여와 법인전환에 따른 세금, 비상장주식 평가액을 계산합니다."
+      }
+    ]
+  },
+  {
+    "id": "columns",
+    "title": "실무 칼럼",
+    "tools": [
+      {
+        "href": "/columns/jiphap-building-audit/",
+        "name": "오피스텔·상가의 회계감사 기준",
+        "description": "지식산업센터 등 집합건물의 감사 대상과 선임 기한을 정리했습니다."
+      },
+      {
+        "href": "/columns/collective-buildings/",
+        "name": "두 번의 ‘자료 없음’ 끝에 나온 57건",
+        "description": "수도권 67곳에 오피스텔과 지식산업센터의 관리 기록을 물었습니다."
+      },
+      {
+        "href": "/columns/apt-audit-selection-guide/",
+        "name": "아파트 감사인 선정 절차",
+        "description": "입주자대표회의가 수의계약과 전자입찰을 준비할 때 확인할 사항입니다."
+      },
+      {
+        "href": "/columns/apartment-reserve/",
+        "name": "드라마 〈아파트〉의 178억",
+        "description": "회계사는 장기수선충당금 자료를 어디부터 볼까요?"
+      },
+      {
+        "href": "/columns/first-external-audit-thresholds/",
+        "name": "우리 회사도 외부감사 대상일까?",
+        "description": "비상장법인의 첫 외부감사를 결정하는 네 가지 기준을 살펴봅니다."
+      },
+      {
+        "href": "/columns/first-external-audit-preparation-timeline/",
+        "name": "첫 외부감사 준비 일정",
+        "description": "감사인 선임부터 기초잔액 확인과 재고 실사까지 순서대로 짚어봅니다."
+      },
+      {
+        "href": "/columns/nonprofit-welfare-audit-disclosure-guide/",
+        "name": "공익법인·사회복지법인의 결산",
+        "description": "외부감사와 세무확인, 결산서류 공시 기준을 비교합니다."
+      },
+      {
+        "href": "/columns/local-public-entity-audit/",
+        "name": "지방 출자·출연기관 회계감사",
+        "description": "기관별 감사 의무와 감사인 선임, 수의계약 기준을 정리했습니다."
+      },
+      {
+        "href": "/columns/private-university-audit-guide/",
+        "name": "사립대학 학교법인의 외부감사",
+        "description": "감사인 선임과 주기적 지정제, 첫 감사 준비 절차를 살펴봅니다."
+      },
+      {
+        "href": "/columns/vc-fund-audit-checklist/",
+        "name": "벤처투자조합 결산과 회계감사",
+        "description": "조합별 감사인 자격과 결산서 제출 시 확인할 사항을 정리했습니다."
+      },
+      {
+        "href": "/columns/burdened-gift-vs-direct-gift/",
+        "name": "전세 낀 아파트, 부담부증여가 유리할까?",
+        "description": "같은 아파트를 두 방식으로 증여할 때 양도세·증여세·취득세를 비교합니다."
+      },
+      {
+        "href": "/columns/multi-home-acquisition-tax-2026/",
+        "name": "주택·오피스텔 취득세",
+        "description": "다주택자와 법인의 중과 기준, 생애 최초 취득 감면을 살펴봅니다."
+      },
+      {
+        "href": "/columns/corporate-conversion-breakeven/",
+        "name": "개인사업자의 법인전환 손익분기점",
+        "description": "세금과 건강보험료를 함께 고려해 전환 비용을 따져봅니다."
+      },
+      {
+        "href": "/columns/corp-ceo-bonus-retirement-tax-limit/",
+        "name": "대표이사 상여금·퇴직금·배당 비교",
+        "description": "지급 방식에 따라 세금과 비용 인정 범위가 어떻게 달라지는지 살펴봅니다."
+      },
+      {
+        "href": "/columns/unlisted-stock-valuation-treasury/",
+        "name": "비상장주식 평가와 이익소각",
+        "description": "주식 평가와 가지급금 정리 과정에서 놓치기 쉬운 세무 쟁점입니다."
+      },
+      {
+        "href": "/columns/national-subsidy-verification-thresholds/",
+        "name": "국고·지방보조금 정산검증 기준",
+        "description": "회계감사 대상과 정산에서 자주 인정받지 못하는 지출을 살펴봅니다."
+      },
+      {
+        "href": "/columns/local-subsidy-settlement-audit-guide/",
+        "name": "지방보조금 정산보고 기한",
+        "description": "검증과 회계감사를 구분하고 보고가 늦어질 때의 영향을 짚어봅니다."
+      },
+      {
+        "href": "/columns/mingan-wuitak-settlement-audit/",
+        "name": "민간위탁 사업비 결산서 검사",
+        "description": "지자체 조례에 따라 달라지는 검사 절차와 선임 기준을 비교합니다."
+      },
+      {
+        "href": "/columns/grant-settlement/",
+        "name": "보조금 정산이 잘못되면 책임은 누가 질까?",
+        "description": "감사원 사례 두 건을 통해 정산 때 남길 기록을 살펴봅니다."
+      }
+    ]
   }
 ]

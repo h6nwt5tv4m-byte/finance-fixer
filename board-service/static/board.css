@@ -195,13 +195,23 @@ main .narrow h1 { font-family: "Gowun Batang", Batang, serif; font-weight: 400; 
   header.office-bar { gap: .65rem; }
   .office-bar nav { flex-wrap: wrap; gap: .45rem .9rem; }
 }
+body:has(.resource-directory) { --resource-link: #13634e; }
+body:has(.resource-directory) .office-bar a:is(:hover, [aria-current="page"]),
+body:has(.resource-directory) .site-footer nav a:hover {
+  color: var(--resource-link);
+  border-bottom-color: transparent;
+  text-decoration: none;
+}
+.office-bar a[aria-current="page"] { font-weight: 600; }
 .resource-directory { max-width: 48rem; margin-inline: auto; }
 .resource-directory h1, .resource-directory h2 { font-family: var(--font-display); font-weight: 400; }
 .resource-category { border-bottom: 1px solid var(--line); }
 .resource-category:first-of-type { border-top: 1px solid var(--line); margin-top: 2rem; }
 .resource-category summary { padding: .8rem 0; color: var(--green); }
-.resource-category summary h2 { display: inline; margin: 0; }
-.resource-category summary:hover h2 { text-decoration: underline; text-underline-offset: .2em; }
+.resource-category summary h2 { display: inline; margin: 0; color: inherit; }
+.resource-category summary:hover, .resource-category[open] summary { color: var(--resource-link); }
+.resource-list a { color: var(--resource-link); font-weight: 500; }
+.resource-list a:hover { color: var(--green); border-bottom-color: transparent; }
 .resource-list { list-style: none; margin: 0; padding: 0 0 1rem; scroll-margin-top: 3.5rem; }
 .resource-list li { padding-block: .8rem; border-top: 1px solid var(--line); }
 .resource-list p { margin: .3rem 0 0; color: var(--ink-soft); }

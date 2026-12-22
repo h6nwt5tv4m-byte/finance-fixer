@@ -5,6 +5,6 @@
     <a href="https://finance-fixer.net/services/">하는 일</a>
     <a href="https://finance-fixer.net/people/">사람들</a>
     <a href="https://finance-fixer.net/contact/">문의</a>
-    <a href="{{ url_for('resources') }}">자료실</a>
+    <a href="{{ url_for('resources') }}"{% if request.endpoint == 'resources' %} aria-current="page"{% endif %}>자료실</a>
   </nav>
 </header>
