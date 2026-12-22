@@ -11,7 +11,7 @@ import {
   formatKoreanShort,
   formatKrw,
   formatSignedKrw,
-} from "./calc-engine.js";
+} from "./calc-engine.js?v=20261222a";
 
 const MONEY_KEYS = ["marketPrice", "assessedValue", "acqPrice", "expenses", "debt", "priorDeductionUsed"];
 
@@ -478,7 +478,11 @@ function renderResult(res) {
     }
   });
 
-  actions.append(btnCopy, btnPrint, copyFeedback);
+  const btnContact = el("a", "btn-brass", "재무해결사 세무 상담 연결");
+  btnContact.id = "btn-contact";
+  btnContact.href = "/contact/apply/?topic=%EC%84%B8%EB%AC%B4+%EC%83%81%EB%8B%B4&utm_source=house-tax-sim";
+
+  actions.append(btnCopy, btnPrint, btnContact, copyFeedback);
   resSec.append(top, headline, summary, snap, actions);
 
   // 2. 3대 전략 비교 요약 카드
@@ -836,9 +840,25 @@ function renderResult(res) {
   lawBlock.appendChild(infoGrid);
   resSec.appendChild(lawBlock);
 
+  const ctaBlock = el("div", "result-block no-print");
+  const ctaStrip = el("div", "cta-strip");
+  const ctaText = el("div");
+  ctaText.append(
+    el("strong", null, "등기·증여계약 체결 전, 등기부·매매사례가액·채무상환 재원으로 최종 세액을 확정하세요"),
+    el("p", null, "10년 내 사전증여 합산, 조정대상지역 경과규정, 가족 간 부담부증여 채무 상환 입증 여부에 따라 실제 세액이 크게 달라질 수 있습니다.")
+  );
+  const ctaLink = el("a", "btn-brass", "공인회계사 세무 상담 신청");
+  ctaLink.id = "cta-contact";
+  ctaLink.href = "/contact/apply/?topic=%EC%84%B8%EB%AC%B4+%EC%83%81%EB%8B%B4&utm_source=house-tax-sim";
+  ctaStrip.append(ctaText, ctaLink);
+  ctaBlock.appendChild(ctaStrip);
+  resSec.appendChild(ctaBlock);
+
   resSec.hidden = false;
   document.body.classList.add("has-result");
 }
+
+const UNIT_CONVERSION_ERROR_MSG = "단위를 바꾸지 않았습니다. 원 단위 금액이 유지되도록 입력 형식과 만 원 미만 금액을 확인하세요.";
 
 function setUnitMode(newScale, invalidate = true) {
   if (newScale !== 1 && newScale !== 10_000) return;
@@ -848,11 +868,14 @@ function setUnitMode(newScale, invalidate = true) {
     for (const key of MONEY_KEYS) {
       const parsed = parseStrictUint($(`inp-${key}`).value);
       if (parsed.error || (!parsed.empty && newScale === 10_000 && parsed.big % 10_000n !== 0n)) {
-        showFormErrors(["단위를 바꾸지 않았습니다. 원 단위 금액이 유지되도록 입력 형식과 만 원 미만 금액을 확인하세요."]);
+        showFormErrors([UNIT_CONVERSION_ERROR_MSG]);
         return;
       }
     }
-    showFormErrors([]);
+    const errBox = $("form-error");
+    if (errBox && !errBox.hidden && errBox.textContent.includes(UNIT_CONVERSION_ERROR_MSG)) {
+      showFormErrors([]);
+    }
   }
 
   for (const key of MONEY_KEYS) {

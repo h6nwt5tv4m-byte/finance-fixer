@@ -113,7 +113,7 @@ try {
     if (mainSite && new URL(a.href, location.href).hostname === host && p !== '/' && path.startsWith(p)) a.classList.add('active');
   });
   // 도구 하위 페이지와 도구 서브도메인(aptfee·gamsain·sangkwon·econ·jobs·jiwon)에서는 '도구'를 표시
-  if (!onHome && (!mainSite || /^\/(oegam|rates|related-party|public-audit|accounting-firms|g2b|db)\//.test(path))) btn.classList.add('active');
+  if (!onHome && (!mainSite || /^\/(oegam|rates|related-party|public-audit|accounting-firms|g2b|db|audit-check|tax-check|house-tax-sim|corp-convert-sim|unlisted-stock-check|subsidy-risk-check|retire-pay-sim)\//.test(path))) btn.classList.add('active');
   header.classList.add('stuck');
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(header);
   fit(); if (onHome) spy();

@@ -13,7 +13,7 @@
  */
 
 export const AS_OF_DATE = "2026-12-20";
-export const SCHEMA_VERSION = "20261220e";
+export const SCHEMA_VERSION = "20261222a";
 export const BASIS_LABEL = `법령 기준일 ${AS_OF_DATE} · 국고·지방보조금 현행 법령 및 실무 정산검증 기준`;
 
 export const MAX_WON = 10_000_000_000_000; // 10조 원
@@ -73,7 +73,7 @@ function parseIntField(val, label, { min = 0, max = MAX_WON, required = true, de
     return { ok: false, error: `「${label}」에는 유한한 정수 금액(또는 수량)만 입력할 수 있습니다.` };
   }
   if (typeof val === "string" && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(val.trim())) {
-    return {ok:false, error: "금액과 개수는 10진수 정수로 입력하세요."};
+    return { ok: false, error: `「${label}」에는 소수점이나 지수 표기 없는 10진수 정수를 입력해 주세요.` };
   }
   const num = typeof val === "number" ? val : Number(String(val).replace(/[,\s_]/g, ""));
   if (!Number.isFinite(num) || !Number.isInteger(num)) {
@@ -1232,8 +1232,26 @@ export function evaluateSubsidyRisk(rawInput = {}) {
     },
   ];
 
-  // 업무 범위 확인 표
-  const feeRows = [{cells: [feeEstimate.tierLabel, feeMode === "agency_multi_site" ? siteCount.toLocaleString("ko-KR")+"곳" : "단일 기관", "개별 협의", "개별 협의"], rowClass:"row-sub"}];
+  // 업무 범위 확인 표 (내부 단가 비노출, 법정 의무 판정 결과와 정합화)
+  const verifyScopeText = isLocalGov
+    ? "지방자치단체 직접 수행 제외"
+    : (natVerifyRequired || locVerifyRequired ? "법정 검증 대상 (과업 범위별 개별 협의)" : "법정 기준 미만 (임의검증 개별 협의)");
+  const auditScopeText = isLocalGov
+    ? "지방자치단체 직접 수행 제외"
+    : (natAuditActive || locAuditActive
+      ? "특정사업자 감사 대상 (과업 범위별 개별 협의)"
+      : (natAuditSubOtherLaw || locAuditSubOtherLaw ? "타법 외부감사 갈음 (필수 주석 2종 협의)" : "해당 없음"));
+  const feeRows = [
+    {
+      cells: [
+        feeMode === "agency_multi_site" ? "전담·주관기관 다수 사업장 일괄 정산검증" : "단일 보조사업자 정산검증·회계감사",
+        feeMode === "agency_multi_site" ? `${siteCount.toLocaleString("ko-KR")}곳` : "단일 기관",
+        verifyScopeText,
+        auditScopeText,
+      ],
+      rowClass: "row-sub",
+    },
+  ];
 
   // 15개 항목 진단 상세 표
   const pointRows = points.map((pt) => {
@@ -1390,10 +1408,10 @@ export function evaluateSubsidyRisk(rawInput = {}) {
           id: "fee-table",
           title: "2. 정산보고서 검증 · 특정사업자 회계감사 업무 범위 확인",
           headers: [
-            { label: "용역 구분" },
-            { label: "대상" },
-            { label: "검증 협의", num: true },
-            { label: "감사 협의", num: true },
+            { label: "검토 구분" },
+            { label: "대상 범위" },
+            { label: "정산검증 협의" },
+            { label: "회계감사 협의" },
           ],
           rows: feeRows,
         },

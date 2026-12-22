@@ -1,6 +1,6 @@
-import * as E from "./engine.js?v=20261220e";
+import * as E from "./engine.js?v=20261222a";
 
-const UI_SCHEMA_VERSION = "20261220e";
+const UI_SCHEMA_VERSION = "20261222a";
 const VERSION_MESSAGE = "새 판본이 배포되어 화면과 계산 엔진의 판본이 일치하지 않습니다. 페이지를 새로고침한 뒤 다시 실행해 주세요.";
 
 const FIELD_UI = {

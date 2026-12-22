@@ -183,11 +183,13 @@
     return { ok: false, error: `${field}: 지원하지 않는 입력 형식입니다.` };
   }
 
+  class MoneyRangeError extends RangeError {}
+
   function toSafeNum(b) {
     if (b <= MAX_SAFE_BIG && b >= -MAX_SAFE_BIG) {
       return Number(b);
     }
-    throw new RangeError("원 단위 계산 범위 초과");
+    throw new MoneyRangeError("원 단위 계산 범위 초과");
   }
 
   /**
@@ -963,7 +965,7 @@
     try {
       return simulateCheckedConversion(rawInput, options);
     } catch (err) {
-      if (!(err instanceof RangeError)) throw err;
+      if (!(err instanceof MoneyRangeError)) throw err;
       return {ok:false,code:"MONEY_RANGE",errors:["5개년 계산 범위를 넘었습니다. 금액과 성장률을 확인하세요."]};
     }
   }

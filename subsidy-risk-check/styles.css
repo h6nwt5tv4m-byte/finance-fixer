@@ -1282,4 +1282,42 @@ button:disabled {
     background: #faf8f3;
     font-size: 7.3pt;
   }
+
+  .cta-strip,
+  .related-tools {
+    display: none !important;
+  }
 }
+
+.related-tools {
+  margin-top: 1.5rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--paper-deep);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: 0.86rem;
+}
+
+.related-tools strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.related-tools ul {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.related-tools a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* WebKit <select> intrinsic option overflow & 375px 200%-zoom grid track guard */
+select { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.alert-list { grid-template-columns: minmax(0, 1fr); }
+.alert-item, .result-block, .table-wrap, #result-section, .panel, .form-panel, .group-block, .form-grid { min-width: 0; max-width: 100%; }
+.alert-item { overflow-wrap: anywhere; }

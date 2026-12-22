@@ -1083,9 +1083,72 @@ select:focus {
 
   .form-actions > button,
   .result-actions > button,
-  .result-actions > a {
+  .result-actions > a,
+  .cta-strip .btn-brass {
     width: 100%;
   }
+}
+
+.cta-strip {
+  margin-top: 0.9rem;
+  padding: 1rem 1.15rem;
+  background: var(--green);
+  color: var(--paper);
+  border: 1px solid var(--green);
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+.cta-strip > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.cta-strip strong {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--paper);
+}
+
+.cta-strip p {
+  margin-top: 0.2rem;
+  font-size: 0.83rem;
+  color: #d6ddd8;
+  max-width: 38rem;
+}
+
+.related-tools {
+  margin-top: 1.5rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--paper-deep);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 0.86rem;
+}
+
+.related-tools strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.related-tools ul {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.related-tools a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* 인쇄 · PDF 저장 (@media print — box-shadow 절대 금지, 미확정·무효화 상태 완전 숨김) */
@@ -1119,6 +1182,8 @@ select:focus {
   .result-actions,
   .sensitivity-box,
   .no-print,
+  .cta-strip,
+  .related-tools,
   .site-footer {
     display: none !important;
   }

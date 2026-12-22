@@ -8,25 +8,83 @@
   <title>다주택 양도·증여·부담부증여 3세목 시뮬레이터 | 재무해결사</title>
   <meta name="description" content="2026년 현행 세법 기준(다주택 양도세 중과 부활·일시적 2주택 2년/3년 처분기한·조정지역 증여취득세 12%)으로 일반양도, 단순증여, 부담부증여의 양도세·증여세·취득세 3세목을 동시에 비교합니다.">
   <meta name="theme-color" content="#1c3b2e">
-  <link rel="stylesheet" href="./styles.css?v=20261220">
+  <link rel="canonical" href="https://finance-fixer.net/house-tax-sim/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="다주택 양도·증여·부담부증여 3세목 시뮬레이터 | 재무해결사">
+  <meta property="og:description" content="2026년 현행 세법 기준(다주택 양도세 중과 부활·일시적 2주택 2년/3년 처분기한·조정지역 증여취득세 12%)으로 일반양도, 단순증여, 부담부증여의 양도세·증여세·취득세 3세목을 동시에 비교합니다.">
+  <meta property="og:url" content="https://finance-fixer.net/house-tax-sim/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="./styles.css?v=20261222a">
+  <script defer src="/consultation-visit.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "다주택 매매·단순증여·부담부증여 3세목 통합 시뮬레이터",
+        "url": "https://finance-fixer.net/house-tax-sim/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "ko-KR",
+        "isAccessibleForFree": true,
+        "dateModified": "2026-12-22",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "KRW"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "재무해결사 · 유월공인회계사감사반(제550호)",
+          "url": "https://finance-fixer.net/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "2026년 다주택자 부담부증여 시 양도소득세와 취득세는 어떻게 계산되나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "2026년 5월 9일 다주택 양도세 중과 한시 배제가 종료되어 조정대상지역 다주택자가 부담부증여를 하면 채무 인수분에 기본세율 +20%p(2주택)·+30%p(3주택 이상) 중과와 장기보유특별공제 0%가 적용됩니다. 수증자가 채무 상환 재원을 입증하면 채무분은 유상취득세율(1~3% 또는 다주택 8·12%), 순증여분은 무상취득세율(3.5% 또는 조정지역 공시가 3억 원 이상 12%)로 분할 과세됩니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "배우자 간 주택 양도나 부담부증여에도 일시적 2주택 비과세·취득세 특례가 적용되나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "적용되지 않습니다. 배우자는 소득세법 시행령 제154조제6항 및 지방세법 시행령 제28조의3제1항에 따라 생계를 달리하더라도 항상 동일 1세대로 보므로, 배우자 간 이전에서는 일시적 2주택 양도세 비과세 및 일시적 2주택 취득세 중과 제외 특례가 배제됩니다."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 <link rel="stylesheet" href="/brand/site-footer.css">
 </head>
-<body>
+<body class="ff-public">
   <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
   <div class="grain" aria-hidden="true"></div>
 
   <header class="ff-bar">
     <div class="ff-bar-inner">
       <div class="ff-brand">
-        <a class="ff-wordmark" href="https://finance-fixer.net/">재무해결사</a>
+        <a class="ff-wordmark" href="/">재무해결사</a>
         <span class="ff-subbrand">유월공인회계사감사반(제550호) · 부동산 3세목 의사결정 도구</span>
       </div>
       <nav class="ff-nav" aria-label="주요 메뉴">
-        <a href="https://finance-fixer.net/#services">하는 일</a>
-        <a href="https://finance-fixer.net/#method">일하는 방식</a>
-        <a href="https://finance-fixer.net/#tools" class="active">도구</a>
-        <a href="https://finance-fixer.net/faq/">세금 FAQ</a>
-        <a href="https://finance-fixer.net/#contact">문의</a>
+        <a href="/about/">회사소개</a>
+        <a href="/services/">하는 일</a>
+        <a href="/people/">사람들</a>
+        <a href="/contact/">문의</a>
+        <a href="https://board.finance-fixer.net/resources">자료실</a>
       </nav>
     </div>
   </header>
@@ -345,6 +403,18 @@
         외부감사 대상 법인의 임원·주주 등 특수관계 거래와 관련된 자문은 「주식회사 등의 외부감사에 관한 법률」 제6조제6항 및 「공인회계사법」 제21조제2항에 따라 감사인 독립성 제한 여부를 먼저 확인합니다.
       </p>
     </aside>
+
+    <nav class="related-tools no-print" aria-label="관련 계산기 및 실무 칼럼">
+      <strong>관련 시뮬레이터 · 실무 칼럼</strong>
+      <ul>
+        <li><a href="/tax-check/?tab=burdened-gift">무료 세무 시뮬레이터 3종 통합 (/tax-check/)</a></li>
+        <li><a href="/corp-convert-sim/">개인사업자 vs 법인전환 5개년 현금흐름 시뮬레이터</a></li>
+        <li><a href="/unlisted-stock-check/">비상장주식 보충적 평가(§63)·가지급금·자기주식 진단기</a></li>
+        <li><a href="/retire-pay-sim/">법인 대표·임원 퇴직금 한도(3배수·2배수) 시뮬레이터</a></li>
+        <li><a href="/columns/burdened-gift-vs-direct-gift/">실무 칼럼: 부담부증여 vs 단순증여 3세목 비교와 함정</a></li>
+        <li><a href="/columns/multi-home-acquisition-tax-2026/">실무 칼럼: 2026~2027 다주택·법인·오피스텔 취득세 중과·제외 기준</a></li>
+      </ul>
+    </nav>
   </main>
 
   <footer class="site-footer">
@@ -361,6 +431,6 @@
   </nav>
 </footer>
 
-  <script type="module" src="./ui.js?v=20261220"></script>
+  <script type="module" src="./ui.js?v=20261222a"></script>
 </body>
 </html>

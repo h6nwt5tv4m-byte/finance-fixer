@@ -16,7 +16,7 @@
   <url><loc>https://finance-fixer.net/accounting-firms/</loc></url>
   <url><loc>https://finance-fixer.net/columns/collective-buildings/</loc></url>
   <url><loc>https://finance-fixer.net/columns/grant-settlement/</loc></url>
-  <url><loc>https://finance-fixer.net/services/</loc><lastmod>2026-12-20</lastmod></url>
+  <url><loc>https://finance-fixer.net/services/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://finance-fixer.net/about/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://finance-fixer.net/people/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://finance-fixer.net/contact/</loc><lastmod>2026-12-12</lastmod></url>
@@ -27,6 +27,11 @@
   <url><loc>https://finance-fixer.net/columns/multi-home-acquisition-tax-2026/</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/audit-check/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://finance-fixer.net/tax-check/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://finance-fixer.net/house-tax-sim/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://finance-fixer.net/corp-convert-sim/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://finance-fixer.net/unlisted-stock-check/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://finance-fixer.net/subsidy-risk-check/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://finance-fixer.net/retire-pay-sim/</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/private-university-audit-guide/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/vc-fund-audit-checklist/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>

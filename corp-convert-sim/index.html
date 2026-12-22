@@ -8,22 +8,82 @@
   <title>개인사업자 vs 법인전환 5개년 세후 현금흐름 시뮬레이터 | 재무해결사</title>
   <meta name="description" content="2026년 현행 법인세법 §55(10~25%, 소규모 임대법인 단일 20%), 소득세법 §55·§17③(배당가산 2026년 10%·2027년 11%), 건보 7.19%·국민연금 단계인상, 취득세 감면(2.7%)/중과(9.4%)를 반영해 5개년 세후 수중현금과 법인 유보순자산을 비교합니다.">
   <meta name="theme-color" content="#1c3b2e">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231c3b2e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23f4f1ea' font-family='serif'%3E%E8%B2%A1%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="canonical" href="https://finance-fixer.net/corp-convert-sim/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="개인사업자 vs 법인전환 5개년 세후 현금흐름 시뮬레이터 | 재무해결사">
+  <meta property="og:description" content="2026년 개정 법인세율(10~25%, 소규모 임대법인 20%), 배당 Gross-up(10%→11%), 건보료·국민연금 단계인상, 전환 취득세 감면·중과를 반영해 5개년 세후 현금흐름과 유보순자산을 1원 단위로 비교합니다.">
+  <meta property="og:url" content="https://finance-fixer.net/corp-convert-sim/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="./styles.css?v=20261222a">
+  <script defer src="/consultation-visit.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "개인사업자 vs 법인전환 5개년 세후 현금흐름 시뮬레이터",
+        "url": "https://finance-fixer.net/corp-convert-sim/",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "ko-KR",
+        "isAccessibleForFree": true,
+        "dateModified": "2026-12-22",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "KRW"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "재무해결사 · 유월공인회계사감사반(제550호)",
+          "url": "https://finance-fixer.net/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "2026년 개인사업자 법인전환 시 법인세율과 배당세는 어떻게 적용되나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "2026년 1월 1일 이후 개시 사업연도부터 일반 법인은 과세표준 2억 원 이하 10%(지방소득세 포함 11%), 2억~200억 원 20%(22%)가 적용되며, 소규모 부동산임대 등 법인(법인세법 제60조의2)은 200억 원 이하 단일 20%(22%)가 적용됩니다. 배당소득 Gross-up 가산율은 2026년 지급분 10%, 2027년 이후 지급분 11%(소득세법 제17조제3항)로 계산됩니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "법인전환 시 건강보험료와 취득세 감면 요건에서 주의할 점은 무엇인가요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "법인 전환 후에는 대표이사 보수월액 건강보험료(7.19%, 노사 절반씩 부담) 외에 연간 보수 외 소득(이자·배당 등)이 2,000만 원을 초과하면 초과분에 7.19%(+장기요양) 소득월액 보험료가 별도 부과됩니다. 또한 사업용 부동산 현물출자·사업양수도 취득세 50% 감면(실효 2.7%, 지방세특례제한법 제57조의2제4항)은 부동산임대업이 제외되며 전환 후 5년 내 매각·임대·폐업 또는 지분 50% 이상 처분 시 추징됩니다."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 <link rel="stylesheet" href="/brand/site-footer.css">
 </head>
-<body>
+<body class="ff-public">
   <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
 
   <header class="ff-bar">
     <div class="ff-bar-inner">
       <div class="ff-brand">
-        <a class="ff-wordmark" href="../">재무해결사</a>
+        <a class="ff-wordmark" href="/">재무해결사</a>
         <span class="ff-subbrand">유월공인회계사감사반(제550호) · 세무 시뮬레이터</span>
       </div>
-      <nav class="ff-nav" aria-label="도구 이동 메뉴">
-        <a href="./" class="is-current" aria-current="page">법인전환 5년 시뮬레이터</a>
-        <a href="../unlisted-stock-check/">비상장주식·가지급금 진단기</a>
+      <nav class="ff-nav" aria-label="주요 메뉴">
+        <a href="/about/">회사소개</a>
+        <a href="/services/">하는 일</a>
+        <a href="/people/">사람들</a>
+        <a href="/contact/">문의</a>
+        <a href="https://board.finance-fixer.net/resources">자료실</a>
       </nav>
     </div>
   </header>
@@ -250,6 +310,7 @@
       <div class="result-actions">
         <button type="button" class="btn-secondary" id="btn-copy">검토 결과 요약 복사</button>
         <button type="button" class="btn-secondary" id="btn-print">A4 인쇄 · PDF 저장</button>
+        <a class="btn-brass" id="btn-contact" href="/contact/apply/?topic=%EC%84%B8%EB%AC%B4+%EC%83%81%EB%8B%B4&amp;utm_source=corp-convert-sim">재무해결사 법인전환 상담 연결</a>
         <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
       </div>
 
@@ -314,6 +375,16 @@
         <h3>4. 실무 유의사항 및 세법 경보</h3>
         <ul class="alert-list" id="alert-list"></ul>
       </div>
+
+      <div class="result-block no-print">
+        <div class="cta-strip">
+          <div>
+            <strong>법인 설립·현물출자 실행 전, 양도세 이월과세·취득세 감면·성실신고 요건을 먼저 점검하세요</strong>
+            <p>업종별 세액감면(조특법 §6·§7·§29의8), 업무용승용차 한도, 과밀억제권역 중과 여부에 따라 실제 손익분기 시점이 달라집니다.</p>
+          </div>
+          <a class="btn-brass" id="cta-contact" href="/contact/apply/?topic=%EC%84%B8%EB%AC%B4+%EC%83%81%EB%8B%B4&amp;utm_source=corp-convert-sim">공인회계사 법인전환 상담 신청</a>
+        </div>
+      </div>
     </section>
 
     <aside class="disclaimer-box" aria-label="법령 적용 범위 및 면책 고지">
@@ -325,6 +396,18 @@
         <li><b>면책 고지:</b> 본 계산 결과는 의사결정 사전 검토용 시뮬레이션이며 세무 신고나 법률 자문을 대체하지 않습니다. 실제 법인전환 실행 전 공인회계사·세무사와 개별 세액감면(조특법 §6·§7·§29의8), 양도세 이월과세, 업무용승용차·성실신고 요건을 반드시 검토하시기 바랍니다.</li>
       </ul>
     </aside>
+
+    <nav class="related-tools no-print" aria-label="관련 계산기 및 실무 칼럼">
+      <strong>관련 시뮬레이터 · 실무 칼럼</strong>
+      <ul>
+        <li><a href="/tax-check/?tab=corp-conversion">무료 세무 시뮬레이터 3종 통합 (/tax-check/)</a></li>
+        <li><a href="/unlisted-stock-check/">비상장주식 보충적 평가(§63)·가지급금(4.6%)·자기주식 진단기</a></li>
+        <li><a href="/retire-pay-sim/">법인 대표·임원 퇴직금 한도(3배수·2배수) 및 세금 시뮬레이터</a></li>
+        <li><a href="/house-tax-sim/">다주택 매매·단순증여·부담부증여 3세목 비교기</a></li>
+        <li><a href="/columns/corporate-conversion-breakeven/">실무 칼럼: 개인사업자 법인전환 손익분기(2026 법인세·건보료·취득세 감면)</a></li>
+        <li><a href="/columns/corp-ceo-bonus-retirement-tax-limit/">실무 칼럼: 법인 대표이사 상여금·임원 퇴직금 한도·배당 종합 비교</a></li>
+      </ul>
+    </nav>
   </main>
 
   <footer class="site-footer">
@@ -341,7 +424,7 @@
   </nav>
 </footer>
 
-  <script src="./calc-engine.js"></script>
-  <script src="./ui.js"></script>
+  <script src="./calc-engine.js?v=20261222a"></script>
+  <script src="./ui.js?v=20261222a"></script>
 </body>
 </html>

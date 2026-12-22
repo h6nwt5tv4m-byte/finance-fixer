@@ -13,7 +13,7 @@
  */
 
 export const AS_OF_DATE = "2026-12-20";
-export const SCHEMA_VERSION = "20261220e";
+export const SCHEMA_VERSION = "20261222a";
 export const BASIS_LABEL = `법령 기준일 ${AS_OF_DATE} · 소득세법 §22③·§48·§55② 및 법인세법 시행령 §44④ 현행 기준`;
 
 export const MAX_WON = 10_000_000_000_000; // 10조 원
@@ -678,7 +678,7 @@ export const PRESETS = Object.freeze([
   {
     id: "casebook_2016_2026_3x",
     label: "계산 예시 (2016~2026 11년 · 정관 3배수 6.6억)",
-    summary: "한도 3.96억(세금 6,483.8만) vs 3배수 6.6억(1.77억) vs 정관미비(3.10억) 0원 일치",
+    summary: "한도 3.96억(세금 6,483.8만) vs 3배수 6.6억(1.77억) vs 정관미비(3.10억) 3안 비교",
     values: {
       periodInputMode: "dates",
       hireDate: "2016-01-01",
@@ -779,7 +779,7 @@ function parseIntField(val, label, { min = 0, max = MAX_WON } = {}) {
     return { ok: false, error: `「${label}」에는 유효한 정수만 입력할 수 있습니다.` };
   }
   if (typeof val === "string" && !/^-?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(val.trim())) {
-    return {ok:false, error: "금액과 개수는 10진수 정수로 입력하세요."};
+    return { ok: false, error: `「${label}」에는 소수점이나 지수 표기 없는 10진수 정수를 입력해 주세요.` };
   }
   const num = typeof val === "number" ? val : Number(String(val).replace(/[,\s_]/g, ""));
   if (!Number.isFinite(num) || !Number.isInteger(num)) {
@@ -1442,6 +1442,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
       cap1219Won: Number(cap1219Big),
       cap20PlusWon: Number(cap20PlusBig),
       post2011StatutoryCapWon: Number(post2011StatutoryCapBig),
+      personalSec22LimitWon: Number(personalLimitBig),
       optimalCapPayoutWon: Number(optimalCapPayoutBig),
       noBylawCorpCapWon: Number(noBylawCorpCapBig),
       validBylawCapWon: Number(validBylawCapBig),

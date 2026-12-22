@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-schema-version="20261220e">
+<html lang="ko" data-schema-version="20261222a">
 <head>
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -13,10 +13,12 @@
   <meta property="og:site_name" content="재무해결사">
   <meta property="og:locale" content="ko_KR">
   <meta property="og:title" content="국고·지방보조금 정산 불인정 리스크 &amp; 검증·회계감사 의무 자가진단기">
-  <meta property="og:description" content="정산보고서 검증(1억·3억) 및 특정사업자 회계감사(10억) 의무, 감사인 독립성 경보, 15개 불인정·오탐방어 역산 및 검토 범위을 즉시 시뮬레이션합니다.">
+  <meta property="og:description" content="정산보고서 검증(1억·3억) 및 특정사업자 회계감사(10억) 의무, 감사인 독립성 경보, 15개 불인정·오탐방어 역산 및 검토 범위를 즉시 시뮬레이션합니다.">
   <meta property="og:url" content="https://finance-fixer.net/subsidy-risk-check/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231c3b2e'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23f4f1ea' font-family='serif'%3EF%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=20261220e">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="./styles.css?v=20261222a">
+  <script defer src="/consultation-visit.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -73,20 +75,20 @@
   <header class="ff-bar">
     <div class="ff-bar-inner">
       <div class="ff-brand">
-        <a class="ff-wordmark" href="https://finance-fixer.net/">재무해결사</a>
+        <a class="ff-wordmark" href="/">재무해결사</a>
         <span class="ff-subbrand">유월공인회계사감사반(제550호)</span>
       </div>
       <nav class="ff-nav" aria-label="주요 메뉴">
-        <a href="https://finance-fixer.net/about/">회사소개</a>
-        <a href="https://finance-fixer.net/services/">하는 일</a>
-        <a href="https://finance-fixer.net/audit-check/">의무진단</a>
-        <a href="https://finance-fixer.net/tax-check/">세무시뮬레이터</a>
-        <a href="https://finance-fixer.net/contact/">문의</a>
+        <a href="/about/">회사소개</a>
+        <a href="/services/">하는 일</a>
+        <a href="/people/">사람들</a>
+        <a href="/contact/">문의</a>
+        <a href="https://board.finance-fixer.net/resources">자료실</a>
       </nav>
     </div>
   </header>
 
-  <main class="wrap" id="main-content" data-schema-version="20261220e">
+  <main class="wrap" id="main-content" data-schema-version="20261222a">
     <p style="padding:12px 16px;line-height:1.65;background:#f4f6f0;color:#213b34;border-left:3px solid #27634d;font-size:15px">2026년 12월 20일 기준 예시 계산입니다. 거래 시점과 적용 요건에 따라 결과가 달라질 수 있습니다. 실명이나 식별번호는 입력하지 마세요.</p>
     <div class="print-header" aria-hidden="true">
       <div>
@@ -138,7 +140,7 @@
 
     <section class="result-section" id="result-section" aria-live="polite" hidden></section>
 
-    <template id="result-template" data-schema-version="20261220e">
+    <template id="result-template" data-schema-version="20261222a">
       <div class="verdict-top">
         <span class="verdict-badge" id="res-badge"></span>
         <span class="verdict-date" id="res-meta"></span>
@@ -149,7 +151,7 @@
       <div class="result-actions">
         <button type="button" class="btn-secondary" id="btn-copy">진단 결과 요약 복사</button>
         <button type="button" class="btn-secondary" id="btn-print">A4 보고서 인쇄 · PDF 저장</button>
-        <a class="btn-brass" id="btn-contact" href="https://finance-fixer.net/contact/apply/?topic=%EB%B3%B4%EC%A1%B0%EA%B8%88+%EC%A0%95%EC%82%B0%EA%B2%80%EC%A6%9D&amp;utm_source=subsidy-risk-check">유월감사반 정산검증 견적·상담 문의</a>
+        <a class="btn-brass" id="btn-contact" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0&amp;utm_source=subsidy-risk-check">유월감사반 정산검증·감사 상담 문의</a>
         <span class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></span>
       </div>
 
@@ -185,7 +187,7 @@
             <strong>실적보고 마감 임박 전, 교부결정서와 집행명세로 사전 진단을 확정하세요</strong>
             <p>유월공인회계사감사반(제550호)은 e나라도움·보탬e 국고 및 지방보조금 정산보고서 적정성 검증과 특정사업자 회계감사를 직접 수행합니다.</p>
           </div>
-          <a class="btn-brass" id="cta-contact" href="https://finance-fixer.net/contact/apply/?topic=%EB%B3%B4%EC%A1%B0%EA%B8%88+%EC%A0%95%EC%82%B0%EA%B2%80%EC%A6%9D&amp;utm_source=subsidy-risk-check">정산검증·회계감사 의뢰 신청</a>
+          <a class="btn-brass" id="cta-contact" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0&amp;utm_source=subsidy-risk-check">정산검증·회계감사 의뢰 신청</a>
         </div>
       </div>
     </template>
@@ -200,6 +202,16 @@
         법정 정산검증 및 특정사업자 회계감사는 「주식회사 등의 외부감사에 관한 법률」 제2조제7호에 따른 유월공인회계사감사반(제550호)이 수행하며, 같은 법 제6조제6항 및 「공인회계사법」 제21조제2항에 따라 감사·검증 대상 기관에 대한 정산보고서 대리 작성, 회계기장, 재무제표 작성 및 재무정보체제 구축 업무는 제공하지 않습니다.
       </p>
     </aside>
+
+    <nav class="related-tools no-print" aria-label="관련 진단기 및 실무 칼럼">
+      <strong>관련 진단기 · 실무 칼럼</strong>
+      <ul>
+        <li><a href="/audit-check/?track=subsidy">회계감사·정산검증 의무 통합 자가진단기 (6개 분야 통합)</a></li>
+        <li><a href="/columns/national-subsidy-verification-thresholds/">실무 칼럼: 국고·지방보조금 1억 정산검증·10억 회계감사 기준과 불인정 빈발 항목</a></li>
+        <li><a href="/columns/local-subsidy-settlement-audit-guide/">실무 칼럼: 지방보조금 정산검증(3억)·특정사업자 감사(10억)·2개월 기한 실무</a></li>
+        <li><a href="/columns/mingan-wuitak-settlement-audit/">실무 칼럼: 민간위탁 사업비 결산서 검사 의무와 조례 기준</a></li>
+      </ul>
+    </nav>
   </main>
 
   <footer class="site-footer">
@@ -216,6 +228,6 @@
   </nav>
 </footer>
 
-  <script type="module" src="./ui.js?v=20261220e"></script>
+  <script type="module" src="./ui.js?v=20261222a"></script>
 </body>
 </html>

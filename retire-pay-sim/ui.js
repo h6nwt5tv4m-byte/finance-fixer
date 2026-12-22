@@ -1,6 +1,6 @@
-import * as E from "./engine.js?v=20261220e";
+import * as E from "./engine.js?v=20261222a";
 
-const UI_SCHEMA_VERSION = "20261220e";
+const UI_SCHEMA_VERSION = "20261222a";
 const VERSION_MESSAGE = "새 판본이 배포되어 화면과 계산 엔진의 판본이 일치하지 않습니다. 페이지를 새로고침한 뒤 다시 실행해 주세요.";
 
 const FIELD_UI = {
@@ -34,7 +34,7 @@ const FIELD_UI = {
   corpTaxableBeforeWon: { unit: "원", placeholder: "예: 300,000,000", hint: "퇴직금 손금불산입 가산 전 법인 과세표준 (2억 원 경계 등 누진세율 구간 교차 정밀 반영)" },
   isSmallRentalCorp: { full: true, hint: "소규모 부동산임대법인은 2억 원 이하 10% 구간 없이 200억 원 이하 단일 20%(지방세 포함 22%)가 적용됩니다." },
   isRealisticRetirement: { full: true, hint: "법정 사유 없는 재직 중 임원 중간정산은 가지급금(인정이자·지급이자 불산입) 중대 리스크 경보를 발동합니다." },
-  roundingMode: { full: true, hint: "표준 원단위 반올림(사례집 정본)과 국고금관리법 §47 원천징수 서식 절사(결정세액 10원 미만 절사)를 모두 지원합니다." },
+  roundingMode: { full: true, hint: "재무해결사 표준 원단위 반올림과 국고금관리법 §47 원천징수 서식 절사(결정세액 10원 미만 절사)를 모두 지원합니다." },
 };
 
 const FORM_SECTIONS = [
