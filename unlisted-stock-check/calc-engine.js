@@ -1,19 +1,35 @@
 /**
  * 비상장주식 보충적 평가(상증세법 §63·시행령 §54~56) + 대표이사 가지급금(4.6%)·자기주식 세무 리스크 진단 엔진
- * 기준 법령: 2026-12-20 현행 대한민국 세법·상법·대법원 판례
+ * 기준 법령: 2026-12-26 현행 대한민국 세법·상법·대법원 판례
  *  - 상속세 및 증여세법 제63조제1항제1호나목·제3항(최대주주 20% 할증 및 중소·중견·3년연속결손법인 할증 배제)
  *  - 상속세 및 증여세법 시행령 제53조제6항~제8항, 제54조제1항~제6항(2026.2.27 공포·시행 대통령령 제36131호 부칙 §1·§11 반영:
  *    일반 3:2, 부동산과다 >=50% 2:3, 순자산가치 80% 하한, 부동산/주식 >=80% §54④ 단서 max(가중평균, 순자산가치),
- *    사업개시 3년 미만·청산·휴폐업 순자산가치 100%, 자기주식 분모 제외)
+ *    사업개시 3년 미만·청산·휴폐업 순자산가치 100%)
+ *  - 자기주식(시행령 문언은 '발행주식총수'이고 자기주식 규정은 없음 — 해석·판례로 구분):
+ *    소각·감자 목적 자기주식은 발행주식총수에서 제외(국세청 사전-2019-법령해석재산-0633),
+ *    처분 목적 일시 보유 자기주식은 발행주식총수에 넣고 자기주식을 자산으로 가산
+ *    (대법원 2025.10.30. 선고 2025두33647: X = {자기주식 외 순자산가액 + 자기주식수 × X} ÷ 발행주식총수 × 80%.
+ *     판결은 §54① 단서(80% 하한) 구간의 산식이고, 가중평균·순자산 100% 구간은 같은 원리로 푼 값)
+ *  - 최대주주 할증 제외: 시행령 제53조제8항제5호(사업개시 3년 이내 + 기업회계기준 영업이익 모두 0 이하),
+ *    제6호(신고기한 내 청산이 확정된 경우만 — 휴·폐업, 존속기한 3년 이내는 제외 사유 아님)
+ *  - 부동산등 비율(50%·80%)의 자산총액·부동산등 가액: 소득세법 시행령 제158조제4항(장부가액, 토지·건물은 기준시가가 크면 기준시가,
+ *    기획재정부 조세법령운용과-1086)
+ *  - 주식등 비율(80%, 시행령 제54조제4항제5호)의 자산총액·주식등 가액: 상증세법 제60조~제66조 평가액(기획재정부 재산세제과-943, 2020.10.27).
+ *    평가액 기준 자산총액(totalAssetsAppraised)을 따로 받고, 비우면 자산총액(totalAssets) 값을 그대로 쓴다.
  *  - 상속세 및 증여세법 시행령 제55조(순자산가액 0원 하한), 제56조(최근 3년 순손익액 3:2:1 가중평균, 음수 시 0원)
  *  - 상속세 및 증여세법 시행규칙 제17조(순손익가치환원율 연 10%)
  *  - 법인세법 제28조제1항제4호나목·시행령 제53조제2항(업무무관 가지급금 지급이자 손금불산입, 총차입금 한도)
  *  - 법인세법 제52조·시행령 제89조제3항·시행규칙 제43조제2항(당좌대출이자율 연 4.6% 인정이자 익금산입·대표 상여처분)
+ *  - 법인세법 시행령 제88조제1항제6호·제3항(시가 이자와 받은 이자의 차액이 3억원 이상이거나 시가 이자의 5% 이상일 때만 적용)
  *  - 대법원 2026.8.12. 선고 2026두30419(1년 내 이자 미회수·특수관계 소멸 미회수 가지급금 익금산입·상여처분)
  *  - 소득세법 제17조제2항제1호(주식소각·감자 의제배당), 제17조제3항·부칙(제21221호) 제14조(배당가산율 2026년 10% / 2027년 11%),
  *    제56조(배당세액공제), 제62조(금융소득종합과세 비교과세), 제103조제1항제2호(주식 양도기본공제 250만원), 제104조제1항제11호(주식 양도세율)
- *  - 증권거래세법 제8조제1항(비상장주식 증권거래세 0.35% = 1만분의 35), 상법 제341조(배당가능이익 한도 내 자기주식 취득), 대법원 2025두33647
- *  - 국고금 관리법 제47조제1항(1원 미만 단수 절사 — 모든 계산은 비음수 BigInt 정수 나눗셈으로 0원 오차 보장)
+ *  - 소득세법 제17조제2항제1호의2·제94조제1항제3호 후단(법률 제22151호, 2026.12.22 공포, 2027.1.1 시행):
+ *    2027.1.1 이후 법인이 주주에게서 직접 취득하는 자기주식은 취득 목적과 관계없이 주주의 차익이 의제배당.
+ *    처분 목적 양도소득 경로는 2026.12.31까지 법인이 취득한 경우에만 계산한다(dividendYear >= 2027 이면 계산하지 않음).
+ *  - 증권거래세법 제8조제1항(비상장주식 증권거래세 0.35% = 1만분의 35), 상법 제341조(배당가능이익 한도 내 자기주식 취득),
+ *    상법 제341조의4(2026.3.6 시행: 취득일부터 1년 내 소각, 보유·처분은 자기주식보유처분계획 주주총회 승인)
+ *  - 국고금 관리법 제47조제2항(국세 과세표준 1원 미만 끝수 절사 — 모든 계산은 비음수 BigInt 정수 나눗셈)
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -24,8 +40,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const AS_OF_DATE = "2026-12-20";
-  const ENGINE_VERSION = "2026.12.20-wave3";
+  const AS_OF_DATE = "2026-12-26";
+  const ENGINE_VERSION = "2026.12.26-lawfix";
   const MAX_VAL_KRW = 1_000_000_000_000_000n; // 1,000조 원
   const MAX_SHARES = 100_000_000_000n;        // 1,000억 주
   const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
@@ -48,7 +64,7 @@
     {
       id: "sme-mfg-gajigeup",
       label: "일반 중소 제조법인 + 가지급금 3억 + 자기주식 5,000주",
-      summary: "3:2 가중평가 · 자기주식 분모 제외 · 인정이자 4.6% · 이익소각 vs 처분양도 비교",
+      summary: "3:2 가중평가 · 소각 목적 자기주식 분모 제외 · 인정이자 4.6% · 2027 취득분 의제배당",
       inputs: {
         totalIssuedShares: 50_000,
         treasuryShares: 5_000,
@@ -237,6 +253,10 @@
     return Number(b);
   }
 
+  function toSafeNumOrNull(b) {
+    return b === null ? null : Number(b);
+  }
+
   /**
    * 소득세법 제55조제1항 종합소득세 + 지방세법 제92조제1항 개인지방소득세(10%)
    */
@@ -315,6 +335,11 @@
     if (treasuryShares >= totalIssuedShares) {
       errors.push("유효 발행주식수(발행주식총수 − 자기주식 수)는 최소 1주 이상이어야 합니다.");
     }
+    // 자기주식 보유 목적: cancel = 소각·감자 목적(발행주식총수에서 제외), disposal = 처분 목적 일시 보유(자산 가산)
+    const treasuryHoldingPurpose = raw.treasuryHoldingPurpose === undefined ? "cancel" : raw.treasuryHoldingPurpose;
+    if (!["cancel", "disposal"].includes(treasuryHoldingPurpose)) {
+      errors.push("자기주식 보유 목적(treasuryHoldingPurpose)은 'cancel' 또는 'disposal' 이어야 합니다.");
+    }
     const effectiveShares = totalIssuedShares > treasuryShares ? totalIssuedShares - treasuryShares : 1n;
 
     const targetShares = getBig("targetShares", "평가대상 주식수", 1n, MAX_SHARES, 1n);
@@ -330,15 +355,33 @@
     const realEstateAssets = getBig("realEstateAssets", "부동산등 자산가액", 0n, MAX_VAL_KRW, 0n);
     const otherStockAssets = getBig("otherStockAssets", "타법인 주식등 가액", 0n, MAX_VAL_KRW, 0n);
 
-    if (realEstateAssets + otherStockAssets > totalAssets) {
-      errors.push("부동산등 자산가액과 타법인 주식등 가액의 합계가 자산총액을 초과할 수 없습니다.");
+    // 주식등 비율(상증령 §54④5호)은 자산총액·주식등 가액 모두 상증세법 §60~§66 평가액 기준(기획재정부 재산세제과-943)이라
+    // 평가액 기준 자산총액을 따로 받는다. 비우면 위 자산총액(장부가액 기준 칸) 값을 그대로 쓴다.
+    let totalAssetsAppraised = null;
+    const rawAppraised = typeof raw.totalAssetsAppraised === "string" ? raw.totalAssetsAppraised.trim() : raw.totalAssetsAppraised;
+    if (rawAppraised !== null && rawAppraised !== undefined && rawAppraised !== "") {
+      const ap = parseStrictBigInt(rawAppraised, { field: "주식 비율용 자산총액(평가액 기준)", min: 0n, max: MAX_VAL_KRW });
+      if (!ap.ok) errors.push(ap.error);
+      else totalAssetsAppraised = ap.value;
     }
-    if (netAssetValue > totalAssets) {
-      errors.push("순자산가액(자산 − 부채)은 자산총액을 초과할 수 없습니다.");
+    const stockRatioTotalAssets = totalAssetsAppraised !== null ? totalAssetsAppraised : totalAssets;
+
+    // 부동산등 가액에는 부동산과다 타법인 주식의 환산분(소득세법 §94①4호다목2))이 들어가 주식등 가액과 겹칠 수 있고,
+    // 자산총액은 장부가액 기준(소득세법 시행령 §158④)이라 평가액 기준 순자산가액보다 작을 수 있어 각각만 비교한다.
+    // 부동산등 가액은 장부가액 기준 자산총액과, 주식등 가액은 주식 비율에 쓰는 자산총액(평가액 기준)과 비교한다.
+    if (realEstateAssets > totalAssets) {
+      errors.push("부동산등 자산가액은 자산총액을 초과할 수 없습니다.");
+    }
+    if (otherStockAssets > stockRatioTotalAssets) {
+      errors.push(
+        totalAssetsAppraised !== null
+          ? "타법인 주식등 가액은 주식 비율용 자산총액(평가액 기준)을 초과할 수 없습니다."
+          : "타법인 주식등 가액은 자산총액을 초과할 수 없습니다. 평가액 기준 자산총액이 장부가액 기준과 다르면 '주식 비율용 자산총액(평가액 기준)'에 입력해 주세요."
+      );
     }
 
     const companyCondition = raw.companyCondition === undefined ? "normal" : raw.companyCondition;
-    if (!["normal", "under_3yr", "liquidation", "consecutive_losses_nav100"].includes(companyCondition)) {
+    if (!["normal", "under_3yr", "liquidation", "liquidation_confirmed", "consecutive_losses_nav100"].includes(companyCondition)) {
       errors.push("법인 상태 구분(companyCondition)이 올바르지 않습니다.");
     }
 
@@ -409,6 +452,7 @@
       data: {
         totalIssuedShares,
         treasuryShares,
+        treasuryHoldingPurpose,
         effectiveShares,
         targetShares,
         netProfitY1,
@@ -416,6 +460,8 @@
         netProfitY3,
         netAssetValue,
         totalAssets,
+        totalAssetsAppraised,
+        stockRatioTotalAssets,
         realEstateAssets,
         otherStockAssets,
         companyCondition,
@@ -446,7 +492,12 @@
    * Part 1: 상증세법 제63조·시행령 제54조~제56조 비상장주식 보충적 평가 (BigInt 정밀 연산)
    */
   function evaluateValuationBig(v) {
-    const N = v.effectiveShares;
+    // 자기주식 보유 목적에 따른 주식수(분모):
+    //  - 소각·감자 목적(cancel): 발행주식총수 − 자기주식 (국세청 사전-2019-법령해석재산-0633)
+    //  - 처분 목적 일시 보유(disposal): 발행주식총수 그대로 + 자기주식을 자산으로 가산 (대법원 2025두33647)
+    const T = v.treasuryShares;
+    const treasuryAsAsset = v.treasuryHoldingPurpose === "disposal" && T > 0n;
+    const N = treasuryAsAsset ? v.totalIssuedShares : v.effectiveShares;
 
     // 1) 1주당 최근 3년간 순손익액 가중평균액 (1:2:3, 음수 시 0원) 및 순손익가치(10% 환원)
     const weightedProfitSum = v.netProfitY1 * 3n + v.netProfitY2 * 2n + v.netProfitY3;
@@ -455,60 +506,93 @@
 
     // 2) 1주당 순자산가치 (음수 순자산 시 0원 하한 — 상증령 §55①) 및 80% 순자산 하한
     const flooredNetAsset = v.netAssetValue <= 0n ? 0n : v.netAssetValue;
-    const navPerShare = flooredNetAsset / N;
-    const navFloor80PerShare = (navPerShare * 80n) / 100n;
+    let navPerShare = flooredNetAsset / N;
+    let navFloor80PerShare = (navPerShare * 80n) / 100n;
 
     // 3) 부동산등 비율 / 주식등 비율 정확한 정수 교차곱 경계 판정 (<50% vs >=50% vs >=80%)
+    //    부동산등 비율: 장부가액 기준 자산총액(소득세법 시행령 §158④)
+    //    주식등 비율: 상증세법 §60~§66 평가액 기준 자산총액(기획재정부 재산세제과-943) — 입력이 없으면 자산총액 칸 값
+    const stockTotalAssets = v.stockRatioTotalAssets;
     const isRealEstate50 = v.totalAssets > 0n && v.realEstateAssets * 100n >= v.totalAssets * 50n;
     const isRealEstate80 = v.totalAssets > 0n && v.realEstateAssets * 100n >= v.totalAssets * 80n;
-    const isStock80 = v.totalAssets > 0n && v.otherStockAssets * 100n >= v.totalAssets * 80n;
+    const isStock80 = stockTotalAssets > 0n && v.otherStockAssets * 100n >= stockTotalAssets * 80n;
     const isAsset80Special = isRealEstate80 || isStock80;
 
-    // 표시용 bps (소수 둘째자리 = 1 bps 단위 정수 절사: ratio * 10000 / totalAssets)
+    // 표시용 bps (소수 둘째자리 = 1 bps 단위 정수 절사: ratio * 10000 / 자산총액)
     const realEstateRatioBps = v.totalAssets > 0n ? (v.realEstateAssets * 10000n) / v.totalAssets : 0n;
-    const otherStockRatioBps = v.totalAssets > 0n ? (v.otherStockAssets * 10000n) / v.totalAssets : 0n;
+    const otherStockRatioBps = stockTotalAssets > 0n ? (v.otherStockAssets * 10000n) / stockTotalAssets : 0n;
 
     // 4) 가중평균액 (일반 3:2, 부동산과다 >=50% 2:3)
     const earningsWeight = isRealEstate50 ? 2n : 3n;
     const navWeight = isRealEstate50 ? 3n : 2n;
-    const weightedAvgPerShare = (earningsValuePerShare * earningsWeight + navPerShare * navWeight) / 5n;
+    let weightedAvgPerShare = (earningsValuePerShare * earningsWeight + navPerShare * navWeight) / 5n;
 
     // 5) 할증 전 1주당 평가액 판정
-    const proviso2026PerShare = weightedAvgPerShare > navPerShare ? weightedAvgPerShare : navPerShare;
-    const standardFlooredPerShare = weightedAvgPerShare >= navFloor80PerShare ? weightedAvgPerShare : navFloor80PerShare;
+    let waBeatsNav = weightedAvgPerShare > navPerShare; // §54④ 단서: 가중평균이 순자산가치보다 큰가
+    let floorWins = weightedAvgPerShare < navFloor80PerShare; // §54① 단서: 가중평균이 순자산가치 80%보다 낮은가
+    let nav100PerShare = navPerShare; // 순자산가치 100%로 평가할 때의 1주당 가액
+    let proviso2026PerShare = waBeatsNav ? weightedAvgPerShare : navPerShare;
+    let standardFlooredPerShare = floorWins ? navFloor80PerShare : weightedAvgPerShare;
+
+    if (treasuryAsAsset) {
+      // 처분 목적 자기주식: 자기주식 1주의 가액 = 평가액 X (대법원 2025두33647 "자기주식의 가액과 그 외 발행주식의 가액은 서로 같아야")
+      //   1주당 순자산가치 = (자기주식 외 순자산가액 A + T × X) ÷ 발행주식총수 N
+      //   80% 하한 구간:   X = 0.8 × (A + T·X) ÷ N                        →  X = 8A ÷ (10N − 8T)      [판결 산식]
+      //   가중평균 구간:   X = {we × 순손익가치 + wn × (A + T·X) ÷ N} ÷ 5  →  X = (we·E + wn·A) ÷ (5N − wn·T), E = 가중순손익 × 10 ÷ 6
+      //   순자산 100% 구간: X = (A + T·X) ÷ N                             →  X = A ÷ (N − T)
+      // 세 식 모두 기울기가 1보다 작아 max(가중평균, 하한)의 해는 각 해의 큰 값과 같다. 비교는 분수 교차곱으로 한다.
+      const A = flooredNetAsset;
+      const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
+      const waNum = earningsWeight * W * 10n + 6n * navWeight * A;
+      const waDen = 6n * (5n * N - navWeight * T);
+      const flNum = 8n * A;
+      const flDen = 10n * N - 8n * T;
+      const nvNum = A;
+      const nvDen = N - T;
+      const xWa = waNum / waDen;
+      const xFloor = flNum / flDen;
+      const xNav = nvNum / nvDen;
+      waBeatsNav = waNum * nvDen > nvNum * waDen;
+      floorWins = waNum * flDen < flNum * waDen;
+      nav100PerShare = xNav;
+      proviso2026PerShare = waBeatsNav ? xWa : xNav;
+      standardFlooredPerShare = floorWins ? xFloor : xWa;
+    }
 
     let prePremiumPerShare = standardFlooredPerShare;
     let methodCode = "STANDARD_3_2";
     let methodLabel = "일반법인 가중평균(순손익 3 : 순자산 2)";
     let floor80Triggered = false;
 
+    let valuedAtNav100 = true;
     if (v.companyCondition === "under_3yr") {
-      prePremiumPerShare = navPerShare;
+      prePremiumPerShare = nav100PerShare;
       methodCode = "NAV_100_UNDER_3YR";
       methodLabel = "사업개시 3년 미만 순자산가치 100% (상증령 §54④2호)";
-    } else if (v.companyCondition === "liquidation") {
-      prePremiumPerShare = navPerShare;
+    } else if (v.companyCondition === "liquidation" || v.companyCondition === "liquidation_confirmed") {
+      prePremiumPerShare = nav100PerShare;
       methodCode = "NAV_100_LIQUIDATION";
       methodLabel = "청산·휴폐업 등 순자산가치 100% (상증령 §54④1·2·6호)";
     } else if (v.companyCondition === "consecutive_losses_nav100") {
-      prePremiumPerShare = navPerShare;
+      prePremiumPerShare = nav100PerShare;
       methodCode = "NAV_100_CONSECUTIVE_LOSS";
       methodLabel = "[구법 비교용·2018.2 삭제] 3년 연속결손 순자산 100% (2026 현행은 일반 계속법인 80% 하한 + 결손 할증배제)";
     } else if (isAsset80Special) {
       if (v.rule80Mode === "pure_nav100") {
-        prePremiumPerShare = navPerShare;
+        prePremiumPerShare = nav100PerShare;
         methodCode = "NAV_100_ASSET_80_LEGACY";
         methodLabel = "부동산·주식 80% 이상 순자산 100% (2026.2.27 개정 전 구법 비교)";
       } else {
         prePremiumPerShare = proviso2026PerShare;
-        methodCode = weightedAvgPerShare > navPerShare ? "ASSET_80_PROVISO_WEIGHTED" : "ASSET_80_PROVISO_NAV100";
-        methodLabel =
-          weightedAvgPerShare > navPerShare
-            ? "부동산·주식 80% 이상 — 2026 개정 단서 가중평균 적용 [max(가중평균, 순자산 100%)]"
-            : "부동산·주식 80% 이상 — 순자산가치 100% [가중평균 ≤ 순자산, 상증령 §54④ 단서]";
+        valuedAtNav100 = !waBeatsNav;
+        methodCode = waBeatsNav ? "ASSET_80_PROVISO_WEIGHTED" : "ASSET_80_PROVISO_NAV100";
+        methodLabel = waBeatsNav
+          ? "부동산·주식 80% 이상 — 2026 개정 단서 가중평균 적용 [max(가중평균, 순자산 100%)]"
+          : "부동산·주식 80% 이상 — 순자산가치 100% [가중평균 ≤ 순자산, 상증령 §54④ 단서]";
       }
     } else {
-      floor80Triggered = weightedAvgPerShare < navFloor80PerShare;
+      valuedAtNav100 = false;
+      floor80Triggered = floorWins;
       prePremiumPerShare = standardFlooredPerShare;
       if (isRealEstate50) {
         methodCode = floor80Triggered ? "REAL_ESTATE_50_FLOOR_80" : "REAL_ESTATE_50_2_3";
@@ -523,7 +607,26 @@
       }
     }
 
+    // 5-1) 처분 목적 자기주식: 확정된 평가액 X로 자기주식 가액을 자산에 더한 표시값을 다시 만든다
+    let treasuryAssetValue = 0n;
+    if (treasuryAsAsset) {
+      treasuryAssetValue = T * prePremiumPerShare;
+      const navTotal = flooredNetAsset + treasuryAssetValue;
+      const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
+      navPerShare = navTotal / N;
+      navFloor80PerShare = (navTotal * 8n) / (10n * N);
+      weightedAvgPerShare = (earningsWeight * W * 10n + 6n * navWeight * navTotal) / (30n * N);
+      // 채택된 산식의 표시값은 원 미만 절사 차이가 나지 않도록 평가액과 맞춘다
+      if (valuedAtNav100) navPerShare = prePremiumPerShare;
+      else if (floor80Triggered) navFloor80PerShare = prePremiumPerShare;
+      else weightedAvgPerShare = prePremiumPerShare;
+      methodLabel += " · 처분 목적 자기주식 자산 가산(대법원 2025두33647)";
+    }
+
     // 6) 최대주주등 20% 할증평가 (상증세법 §63③ · 시행령 §53⑥~⑧)
+    //    제8항제6호는 신고기한 내 '청산이 확정된 경우'만 할증 제외 — 청산이 확정되지 않은 휴폐업·존속기한 3년 이내 등(liquidation)은 할증 적용,
+    //    청산이 확정된 법인(청산절차가 진행 중이어도 확정됐으면 포함)은 liquidation_confirmed 로 받는다
+    //    제8항제5호는 기업회계기준 영업이익 기준 — 이 엔진은 입력된 순손익액 3개 연도로 대신 판정(화면에 가정 고지)
     let controlPremiumApplies = false;
     let premiumExclusionReason = null;
     if (!v.isMajorShareholder) {
@@ -534,15 +637,15 @@
       premiumExclusionReason = "직전 3년 평균매출 5,000억 미만 중견기업 할증 배제 (상증령 §53⑦)";
     } else if (v.has3YrTaxDeficit || v.companyCondition === "consecutive_losses_nav100") {
       premiumExclusionReason = "3년 연속 결손금 법인 할증 배제 (상증세법 §63③·시행령 §53⑧1호)";
-    } else if (v.companyCondition === "liquidation") {
-      premiumExclusionReason = "청산 확정 등 할증 배제 (상증령 §53⑧6호)";
+    } else if (v.companyCondition === "liquidation_confirmed") {
+      premiumExclusionReason = "신고기한 내 청산 확정 할증 배제 (상증령 §53⑧6호)";
     } else if (
       v.companyCondition === "under_3yr" &&
       v.netProfitY1 <= 0n &&
       v.netProfitY2 <= 0n &&
       v.netProfitY3 <= 0n
     ) {
-      premiumExclusionReason = "사업개시 3년 미만 전 사업연도 결손 할증 배제 (상증령 §53⑧5호)";
+      premiumExclusionReason = "사업개시 3년 이내·영업이익 0 이하 할증 배제 (상증령 §53⑧5호 — 입력한 순손익액으로 추정, 영업이익 확인 필요)";
     } else {
       controlPremiumApplies = true;
     }
@@ -551,8 +654,8 @@
     const premiumAmountPerShare = finalPerShare - prePremiumPerShare;
     const legacyPre2026FinalPerShare = isAsset80Special
       ? controlPremiumApplies
-        ? (navPerShare * 120n) / 100n
-        : navPerShare
+        ? (nav100PerShare * 120n) / 100n
+        : nav100PerShare
       : finalPerShare;
 
     const totalTargetValue = finalPerShare * v.targetShares;
@@ -563,6 +666,8 @@
     return {
       ok: true,
       effectiveShares: N,
+      treasuryAsAsset,
+      treasuryAssetValue,
       weightedProfitPerShare,
       earningsValuePerShare,
       flooredNetAsset,
@@ -573,6 +678,8 @@
       isStock80,
       realEstateRatioBps,
       otherStockRatioBps,
+      stockRatioTotalAssets: stockTotalAssets,
+      stockRatioBasis: v.totalAssetsAppraised !== null ? "appraised" : "same_as_total_assets",
       earningsWeight,
       navWeight,
       weightedAvgPerShare,
@@ -597,8 +704,12 @@
    */
   function evaluateGajigeupBig(v) {
     const grossDeemedInterest = (v.gajigeupAvgBalance * v.deemedInterestRateBps) / 10000n;
-    const deemedInterestBonus =
+    // 법인세법 시행령 §88①6호·③: 시가 이자(인정이자)와 받은 이자의 차액이 3억원 이상이거나 시가 이자의 5% 이상일 때만 익금산입
+    const interestGap =
       grossDeemedInterest > v.gajigeupReceivedInterest ? grossDeemedInterest - v.gajigeupReceivedInterest : 0n;
+    const deemedInterestApplies =
+      interestGap > 0n && (interestGap >= 300_000_000n || interestGap * 100n >= grossDeemedInterest * 5n);
+    const deemedInterestBonus = deemedInterestApplies ? interestGap : 0n;
 
     let disallowedInterest = 0n;
     let disallowRatioBps = 0n;
@@ -628,6 +739,8 @@
 
     return {
       grossDeemedInterest,
+      interestGap,
+      deemedInterestBelowThreshold: interestGap > 0n && !deemedInterestApplies,
       deemedInterestBonus,
       disallowedInterest,
       disallowRatioBps,
@@ -640,6 +753,8 @@
 
   /**
    * Part 3: 자기주식 소각 목적(의제배당) vs 처분 전제(양도소득) 세무 리스크 진단
+   * 2027.1.1 이후 법인이 주주에게서 직접 취득하는 자기주식(dividendYear >= 2027)은 취득 목적과 관계없이
+   * 의제배당(소득세법 §17②1호의2)이고 양도소득에서 빠지므로(§94①3호 후단) 양도소득 경로·차액·가산세 추정을 계산하지 않는다.
    */
   function evaluateTreasuryRiskBig(v, finalPerShare) {
     const unitPrice = v.customTradePricePerShare !== null ? v.customTradePricePerShare : finalPerShare;
@@ -647,7 +762,11 @@
     const totalAcqCost = v.treasuryActionShares * v.acqCostPerShare;
     const gain = grossProceeds > totalAcqCost ? grossProceeds - totalAcqCost : 0n;
 
-    // 1) 소각·자본환급 목적 — 의제배당 (소득세법 §17②1호·③, §56, §62)
+    // 1) 의제배당 (2026.12.31까지 법인 취득분: 소각·자본환급 목적 §17②1호 / 2027.1.1 이후 법인 취득분: 목적 무관 §17②1호의2 · ③, §56, §62)
+    //    배당가산(§17③)은 법인세가 과세된 이익잉여금을 재원으로 취득하는 경우를 전제한다(§17③1호의2 제외 요건 미해당).
+    //    배당가산율은 지급 시기로 갈린다(법률 제21221호 부칙 §14: 2026.12.31 이전에 지급받은 배당은 10%, 그 뒤는 11%).
+    //    dividendYear 2026 = 법인 취득과 대금 지급이 모두 2026.12.31 이전인 경우(10%). 2026년 취득·2027년 지급(종전 규정 + 11%)은
+    //    따로 계산하지 않고 화면 유의사항 '계산 가정'에 밝힌다.
     const THRESHOLD = 20_000_000n;
     const grossUpRatePct = v.dividendYear >= 2027n ? 11n : 10n;
     let deemedDivNatTax = 0n;
@@ -676,7 +795,9 @@
     const deemedDivLocalTax = deemedDivNatTax / 10n;
     const deemedDivTotalTax = deemedDivNatTax + deemedDivLocalTax;
 
-    // 2) 처분 전제 일시 보유 자산거래 — 양도소득세 + 증권거래세 (대법원 2025두33647, 소득세법 §97①3호·§104①11호)
+    // 2) 처분 전제 일시 보유 자산거래 — 양도소득세 + 증권거래세 (소득세법 §97①3호·§104①11호)
+    //    2026.12.31까지 법인이 취득한 경우에만 해당한다. 2027.1.1 이후 취득분은 아래 값을 결과에 싣지 않는다.
+    const transferPathApplicable = v.dividendYear < 2027n;
     // 소득세법 §97①3호·시행령 §163⑤1호가목: 납부한 증권거래세(0.35%)를 양도비(필요경비)로 먼저 공제 후 기본공제 250만원 차감
     const securitiesTxTax = (grossProceeds * 35n) / 10000n; // 비상장 0.35%
     const transferGainAfterStt = gain > securitiesTxTax ? gain - securitiesTxTax : 0n;
@@ -700,9 +821,12 @@
     const transferTotalTax = cgtNatTax + cgtLocalTax + securitiesTxTax;
 
     // 3) 세무조사 시 양도 → 의제배당 재과세 리스크 및 상법 §341 한도 위반·시가 괴리 진단
-    const taxDiffDeemedMinusTransfer = deemedDivTotalTax - transferTotalTax;
-    const underreportPenalty10Pct =
-      deemedDivNatTax > cgtNatTax ? ((deemedDivNatTax - cgtNatTax) * 10n) / 100n : 0n;
+    const taxDiffDeemedMinusTransfer = transferPathApplicable ? deemedDivTotalTax - transferTotalTax : null;
+    const underreportPenalty10Pct = !transferPathApplicable
+      ? null
+      : deemedDivNatTax > cgtNatTax
+      ? ((deemedDivNatTax - cgtNatTax) * 10n) / 100n
+      : 0n;
 
     const exceedsDistributableLimit = grossProceeds > v.distributableProfitLimit;
     const excessOverDistributable = exceedsDistributableLimit ? grossProceeds - v.distributableProfitLimit : 0n;
@@ -738,15 +862,28 @@
         totalTax: deemedDivTotalTax,
         netAfterTaxProceeds: grossProceeds - deemedDivTotalTax,
       },
-      transferCgt: {
-        transferGainAfterStt,
-        cgtTaxBase: cgtBase,
-        nationalTax: cgtNatTax,
-        localTax: cgtLocalTax,
-        securitiesTxTax,
-        totalTax: transferTotalTax,
-        netAfterTaxProceeds: grossProceeds - transferTotalTax,
-      },
+      transferPathApplicable,
+      transferCgt: transferPathApplicable
+        ? {
+            applicable: true,
+            transferGainAfterStt,
+            cgtTaxBase: cgtBase,
+            nationalTax: cgtNatTax,
+            localTax: cgtLocalTax,
+            securitiesTxTax,
+            totalTax: transferTotalTax,
+            netAfterTaxProceeds: grossProceeds - transferTotalTax,
+          }
+        : {
+            applicable: false,
+            transferGainAfterStt: null,
+            cgtTaxBase: null,
+            nationalTax: null,
+            localTax: null,
+            securitiesTxTax: null,
+            totalTax: null,
+            netAfterTaxProceeds: null,
+          },
       diagnostics: {
         taxDiffDeemedMinusTransfer,
         underreportPenalty10Pct,
@@ -778,6 +915,7 @@
       inputs: {
         totalIssuedShares: toSafeNum(v.totalIssuedShares),
         treasuryShares: toSafeNum(v.treasuryShares),
+        treasuryHoldingPurpose: v.treasuryHoldingPurpose,
         effectiveShares: toSafeNum(v.effectiveShares),
         targetShares: toSafeNum(v.targetShares),
         netProfitY1: toSafeNum(v.netProfitY1),
@@ -785,6 +923,7 @@
         netProfitY3: toSafeNum(v.netProfitY3),
         netAssetValue: toSafeNum(v.netAssetValue),
         totalAssets: toSafeNum(v.totalAssets),
+        totalAssetsAppraised: toSafeNumOrNull(v.totalAssetsAppraised),
         realEstateAssets: toSafeNum(v.realEstateAssets),
         otherStockAssets: toSafeNum(v.otherStockAssets),
         companyCondition: v.companyCondition,
@@ -810,6 +949,8 @@
       },
       valuation: {
         effectiveShares: toSafeNum(valRes.effectiveShares),
+        treasuryAsAsset: valRes.treasuryAsAsset,
+        treasuryAssetValue: toSafeNum(valRes.treasuryAssetValue),
         weightedProfitPerShare: toSafeNum(valRes.weightedProfitPerShare),
         earningsValuePerShare: toSafeNum(valRes.earningsValuePerShare),
         flooredNetAsset: toSafeNum(valRes.flooredNetAsset),
@@ -820,6 +961,8 @@
         isStock80: valRes.isStock80,
         realEstateRatioBps: toSafeNum(valRes.realEstateRatioBps),
         otherStockRatioBps: toSafeNum(valRes.otherStockRatioBps),
+        stockRatioTotalAssets: toSafeNum(valRes.stockRatioTotalAssets),
+        stockRatioBasis: valRes.stockRatioBasis,
         earningsWeight: toSafeNum(valRes.earningsWeight),
         navWeight: toSafeNum(valRes.navWeight),
         weightedAvgPerShare: toSafeNum(valRes.weightedAvgPerShare),
@@ -839,6 +982,8 @@
       },
       gajigeup: {
         grossDeemedInterest: toSafeNum(gajiRes.grossDeemedInterest),
+        interestGap: toSafeNum(gajiRes.interestGap),
+        deemedInterestBelowThreshold: gajiRes.deemedInterestBelowThreshold,
         deemedInterestBonus: toSafeNum(gajiRes.deemedInterestBonus),
         disallowedInterest: toSafeNum(gajiRes.disallowedInterest),
         disallowRatioBps: toSafeNum(gajiRes.disallowRatioBps),
@@ -861,18 +1006,20 @@
           totalTax: toSafeNum(treaRes.deemedDividend.totalTax),
           netAfterTaxProceeds: toSafeNum(treaRes.deemedDividend.netAfterTaxProceeds),
         },
+        transferPathApplicable: treaRes.transferPathApplicable,
         transferCgt: {
-          transferGainAfterStt: toSafeNum(treaRes.transferCgt.transferGainAfterStt),
-          cgtTaxBase: toSafeNum(treaRes.transferCgt.cgtTaxBase),
-          nationalTax: toSafeNum(treaRes.transferCgt.nationalTax),
-          localTax: toSafeNum(treaRes.transferCgt.localTax),
-          securitiesTxTax: toSafeNum(treaRes.transferCgt.securitiesTxTax),
-          totalTax: toSafeNum(treaRes.transferCgt.totalTax),
-          netAfterTaxProceeds: toSafeNum(treaRes.transferCgt.netAfterTaxProceeds),
+          applicable: treaRes.transferCgt.applicable,
+          transferGainAfterStt: toSafeNumOrNull(treaRes.transferCgt.transferGainAfterStt),
+          cgtTaxBase: toSafeNumOrNull(treaRes.transferCgt.cgtTaxBase),
+          nationalTax: toSafeNumOrNull(treaRes.transferCgt.nationalTax),
+          localTax: toSafeNumOrNull(treaRes.transferCgt.localTax),
+          securitiesTxTax: toSafeNumOrNull(treaRes.transferCgt.securitiesTxTax),
+          totalTax: toSafeNumOrNull(treaRes.transferCgt.totalTax),
+          netAfterTaxProceeds: toSafeNumOrNull(treaRes.transferCgt.netAfterTaxProceeds),
         },
         diagnostics: {
-          taxDiffDeemedMinusTransfer: toSafeNum(treaRes.diagnostics.taxDiffDeemedMinusTransfer),
-          underreportPenalty10Pct: toSafeNum(treaRes.diagnostics.underreportPenalty10Pct),
+          taxDiffDeemedMinusTransfer: toSafeNumOrNull(treaRes.diagnostics.taxDiffDeemedMinusTransfer),
+          underreportPenalty10Pct: toSafeNumOrNull(treaRes.diagnostics.underreportPenalty10Pct),
           exceedsDistributableLimit: treaRes.diagnostics.exceedsDistributableLimit,
           excessOverDistributable: toSafeNum(treaRes.diagnostics.excessOverDistributable),
           priceGapAbs: toSafeNum(treaRes.diagnostics.priceGapAbs),

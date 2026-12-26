@@ -21,6 +21,7 @@
     "totalAssets",
     "realEstateAssets",
     "otherStockAssets",
+    "totalAssetsAppraised",
     "gajigeupAvgBalance",
     "gajigeupReceivedInterest",
     "totalBorrowingAvgBalance",
@@ -95,6 +96,7 @@
     try {
       $("totalIssuedShares").value = Number(inp.totalIssuedShares).toLocaleString("ko-KR");
       $("treasuryShares").value = Number(inp.treasuryShares || 0).toLocaleString("ko-KR");
+      $("treasuryHoldingPurpose").value = inp.treasuryHoldingPurpose || "cancel";
       $("targetShares").value = Number(inp.targetShares || 1).toLocaleString("ko-KR");
       $("netProfitY1").value = Number(inp.netProfitY1 || 0).toLocaleString("ko-KR");
       $("netProfitY2").value = Number(inp.netProfitY2 || 0).toLocaleString("ko-KR");
@@ -103,6 +105,10 @@
       $("totalAssets").value = Number(inp.totalAssets || 0).toLocaleString("ko-KR");
       $("realEstateAssets").value = Number(inp.realEstateAssets || 0).toLocaleString("ko-KR");
       $("otherStockAssets").value = Number(inp.otherStockAssets || 0).toLocaleString("ko-KR");
+      $("totalAssetsAppraised").value =
+        inp.totalAssetsAppraised === null || inp.totalAssetsAppraised === undefined || inp.totalAssetsAppraised === ""
+          ? ""
+          : Number(inp.totalAssetsAppraised).toLocaleString("ko-KR");
       $("companyCondition").value = inp.companyCondition || "normal";
       $("rule80Mode").value = inp.rule80Mode || "2026_proviso";
       $("companyScale").value = inp.companyScale || "sme";
@@ -139,10 +145,12 @@
     if (!rateRes.ok) preErrors.push(rateRes.error);
 
     const customRaw = $("customTradePricePerShare").value.trim();
+    const appraisedRaw = $("totalAssetsAppraised").value.trim();
 
     const payload = {
       totalIssuedShares: $("totalIssuedShares").value,
       treasuryShares: $("treasuryShares").value,
+      treasuryHoldingPurpose: $("treasuryHoldingPurpose").value,
       targetShares: $("targetShares").value,
       netProfitY1: $("netProfitY1").value,
       netProfitY2: $("netProfitY2").value,
@@ -151,6 +159,7 @@
       totalAssets: $("totalAssets").value,
       realEstateAssets: $("realEstateAssets").value,
       otherStockAssets: $("otherStockAssets").value,
+      totalAssetsAppraised: appraisedRaw === "" ? null : appraisedRaw,
       companyCondition: $("companyCondition").value,
       rule80Mode: $("rule80Mode").value,
       companyScale: $("companyScale").value,
@@ -229,12 +238,17 @@
     badge.textContent = val.methodLabel;
     badge.className = hasHighRisk ? "verdict-badge tone-warn" : "verdict-badge tone-ok";
 
-    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · 유효 발행주식수 ${fmtShares(val.effectiveShares)}`;
+    const transferOk = trea.transferPathApplicable;
+    const sharesBasisLabel = val.treasuryAsAsset ? "발행주식총수(처분 목적 자기주식 포함)" : "유효 발행주식수";
+    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · ${sharesBasisLabel} ${fmtShares(val.effectiveShares)}`;
     $("verdict-headline").textContent =
       `1주당 보충적 평가액 ${fmtWon(val.finalPerShare)} · 평가대상(${fmtShares(res.inputs.targetShares)}) 총액 ${fmtWon(val.totalTargetValue)}`;
     $("verdict-summary").textContent =
       `순손익가치 ${fmtWon(val.earningsValuePerShare)} : 순자산가치 ${fmtWon(val.navPerShare)} (${val.earningsWeight}:${val.navWeight} 가중평균 ${fmtWon(val.weightedAvgPerShare)}, 80% 하한 ${fmtWon(val.navFloor80PerShare)}) · ` +
-      `가지급금 연간 세금 유출 ${fmtWon(gaji.totalAnnualTaxLeak)} · 자기주식 소각 의제배당세 ${fmtWon(trea.deemedDividend.totalTax)} vs 처분양도세 ${fmtWon(trea.transferCgt.totalTax)}.`;
+      `가지급금 연간 세금 유출 ${fmtWon(gaji.totalAnnualTaxLeak)} · ` +
+      (transferOk
+        ? `자기주식 소각 의제배당세 ${fmtWon(trea.deemedDividend.totalTax)} vs 처분양도세 ${fmtWon(trea.transferCgt.totalTax)}.`
+        : `자기주식 취득 의제배당세 ${fmtWon(trea.deemedDividend.totalTax)} (2027.1.1 이후 회사 취득분은 취득 목적과 관계없이 의제배당).`);
 
     // KPI Grid
     const kpiGrid = $("kpi-grid");
@@ -254,12 +268,19 @@
         sub: `인정이자 상여 ${fmtWon(gaji.deemedInterestBonus)} + 지급이자 부인 ${fmtWon(gaji.disallowedInterest)}`,
         cls: gaji.totalAnnualTaxLeak > 0 ? "kpi-card is-warn" : "kpi-card",
       },
-      {
-        label: "자기주식 소각 vs 양도 세액 차이",
-        value: fmtSignedWon(trea.diagnostics.taxDiffDeemedMinusTransfer),
-        sub: `의제배당 ${fmtWon(trea.deemedDividend.totalTax)} vs 양도+거래세 ${fmtWon(trea.transferCgt.totalTax)}`,
-        cls: trea.diagnostics.exceedsDistributableLimit ? "kpi-card is-warn" : "kpi-card",
-      },
+      transferOk
+        ? {
+            label: "자기주식 소각 vs 양도 세액 차이",
+            value: fmtSignedWon(trea.diagnostics.taxDiffDeemedMinusTransfer),
+            sub: `의제배당 ${fmtWon(trea.deemedDividend.totalTax)} vs 양도+거래세 ${fmtWon(trea.transferCgt.totalTax)}`,
+            cls: trea.diagnostics.exceedsDistributableLimit ? "kpi-card is-warn" : "kpi-card",
+          }
+        : {
+            label: "자기주식 취득 의제배당 세액 (2027.1.1 이후 회사 취득분)",
+            value: fmtWon(trea.deemedDividend.totalTax),
+            sub: "취득 목적과 관계없이 의제배당 · 처분 양도 비교는 2026.12.31까지 회사 취득분만 해당",
+            cls: trea.diagnostics.exceedsDistributableLimit ? "kpi-card is-warn" : "kpi-card",
+          },
     ];
     for (const k of kpis) {
       const card = document.createElement("div");
@@ -282,17 +303,31 @@
     valTbody.replaceChildren();
     const rePctText = `${(val.realEstateRatioBps / 100).toFixed(2)}%`;
     const stkPctText = `${(val.otherStockRatioBps / 100).toFixed(2)}%`;
+    // 주식 비율의 분모(상증세법 평가액 기준 자산총액) — 타법인 주식이 있을 때만 어느 값을 썼는지 적는다
+    const stkBasisText =
+      res.inputs.otherStockAssets > 0
+        ? val.stockRatioBasis === "appraised"
+          ? ` · 주식 비율 분모 = 평가액 기준 자산총액 ${fmtWon(val.stockRatioTotalAssets)}`
+          : ` · 주식 비율 분모 = 자산총액 칸 값 ${fmtWon(val.stockRatioTotalAssets)} (평가액 기준 자산총액 미입력)`
+        : "";
     const valRows = [
-      [
-        "유효 발행주식총수 (자기주식 차감)",
-        fmtShares(val.effectiveShares),
-        `발행총수 ${fmtShares(res.inputs.totalIssuedShares)} − 자기주식 ${fmtShares(res.inputs.treasuryShares)} (분모 제외)`,
-        false,
-      ],
+      val.treasuryAsAsset
+        ? [
+            "발행주식총수 (처분 목적 자기주식 포함)",
+            fmtShares(val.effectiveShares),
+            `자기주식 ${fmtShares(res.inputs.treasuryShares)}는 분모에 넣고 1주당 평가액으로 자산에 가산 ${fmtWon(val.treasuryAssetValue)} (대법원 2025두33647)`,
+            false,
+          ]
+        : [
+            "유효 발행주식총수 (소각 목적 자기주식 차감)",
+            fmtShares(val.effectiveShares),
+            `발행총수 ${fmtShares(res.inputs.totalIssuedShares)} − 소각·감자 목적 자기주식 ${fmtShares(res.inputs.treasuryShares)} (분모 제외)`,
+            false,
+          ],
       [
         "1주당 최근 3년 가중평균 순손익액 (표시 절사값)",
         fmtWon(val.weightedProfitPerShare),
-        `{(직전1년×3)+(직전2년×2)+(직전3년×1)} ÷ (6 × 유효주식수) 원 미만 절사 표시, 음수 시 0원 (상증령 §56①)`,
+        `{(직전1년×3)+(직전2년×2)+(직전3년×1)} ÷ (6 × ${val.treasuryAsAsset ? "발행주식총수" : "유효주식수"}) 원 미만 절사 표시, 음수 시 0원 (상증령 §56①)`,
         false,
       ],
       [
@@ -304,17 +339,19 @@
       [
         "1주당 순자산가치 (0원 하한)",
         fmtWon(val.navPerShare),
-        `순자산가액(${fmtWon(val.flooredNetAsset)}) ÷ 유효주식수 (상증령 §54② · §55①)`,
+        val.treasuryAsAsset
+          ? `{자기주식 외 순자산가액(${fmtWon(val.flooredNetAsset)}) + 자기주식 가액(${fmtWon(val.treasuryAssetValue)})} ÷ 발행주식총수 (상증령 §54② · 대법원 2025두33647)`
+          : `순자산가액(${fmtWon(val.flooredNetAsset)}) ÷ 유효주식수 (상증령 §54② · §55①)`,
         false,
       ],
       [
         "부동산등 / 타법인주식 자산비율",
         `부동산 ${rePctText} / 주식 ${stkPctText}`,
-        val.isRealEstate80 || val.isStock80
+        (val.isRealEstate80 || val.isStock80
           ? "80% 이상 해당 → 상증령 §54④(2026.2.27 개정 단서) 적용"
           : val.isRealEstate50
           ? "부동산 50% 이상(80% 미만) → 부동산과다보유법인(2:3 가중)"
-          : "50% 미만 → 일반법인(3:2 가중)",
+          : "50% 미만 → 일반법인(3:2 가중)") + stkBasisText,
         false,
       ],
       [
@@ -364,7 +401,9 @@
       [
         "인정이자 익금산입 · 대표이사 상여처분액",
         fmtWon(gaji.deemedInterestBonus),
-        `인정이자 총액 − 실제 약정·수령이자 ${fmtWon(res.inputs.gajigeupReceivedInterest)} (법인세법 §52 · 시행령 §89③)`,
+        gaji.deemedInterestBelowThreshold
+          ? `인정이자와 받은 이자 ${fmtWon(res.inputs.gajigeupReceivedInterest)}의 차액 ${fmtWon(gaji.interestGap)}이 3억원 미만이고 인정이자의 5% 미만이라 익금산입하지 않음 (법인세법 시행령 §88③)`
+          : `인정이자 총액 − 실제 약정·수령이자 ${fmtWon(res.inputs.gajigeupReceivedInterest)} (차액이 3억원 이상이거나 인정이자의 5% 이상일 때 익금산입 · 법인세법 §52 · 시행령 §88③·§89③)`,
         false,
       ],
       [
@@ -464,11 +503,12 @@
     for (const [label, v1, v2, diff, isTot] of treaRows) {
       const tr = document.createElement("tr");
       if (isTot) tr.className = "row-total";
+      // 2027.1.1 이후 회사 취득분은 양도소득 경로가 없으므로 ②열과 차이를 금액으로 보여 주지 않는다
       tr.append(
         makeCell(label, "", ""),
-        makeCell(fmtWon(v1), "num", "① 소각 목적 (의제배당)"),
-        makeCell(fmtWon(v2), "num", "② 처분 전제 (양도소득)"),
-        makeCell(fmtSignedWon(diff), "num", "차이 (① − ②)")
+        makeCell(fmtWon(v1), "num", transferOk ? "① 소각 목적 (의제배당)" : "① 의제배당 (취득 목적 무관)"),
+        makeCell(transferOk ? fmtWon(v2) : "해당 없음", "num", "② 처분 전제 (양도소득 · 2026.12.31까지 회사 취득분)"),
+        makeCell(transferOk ? fmtSignedWon(diff) : "-", "num", "차이 (① − ②)")
       );
       treaTbody.appendChild(tr);
     }
@@ -494,10 +534,26 @@
       });
     }
 
-    if (trea.diagnostics.taxDiffDeemedMinusTransfer > 0) {
+    if (res.inputs.treasuryActionShares > 0 || res.inputs.treasuryShares > 0) {
       alerts.push({
         warn: true,
-        title: "처분 목적 양도 신고 후 소각·장기 방치 시 의제배당 추징 리스크 (대법원 2025두33647 · 2016두49525): ",
+        title: "상법 제341조의4 자기주식 소각의무 (2026.3.6 시행): ",
+        body: "회사가 취득한 자기주식은 취득일부터 1년 안에 소각해야 합니다. 처분 목적으로 보유하려면 법이 정한 사유(주주 균등 처분, 임직원 보상, 우리사주제도, 법령에 따른 활용, 정관에 정한 경영상 목적)에 해당하면서 자기주식보유처분계획을 매년 주주총회에서 승인받아야 합니다. 시행 전부터 보유한 자기주식도 시행일부터 6개월이 지난 날부터 1년 안에 소각 대상입니다.",
+      });
+    }
+
+    if (!transferOk && res.inputs.treasuryActionShares > 0) {
+      alerts.push({
+        warn: true,
+        title: "2027.1.1 이후 회사 취득 자기주식 — 취득 목적과 관계없이 의제배당: ",
+        body: "2027.1.1 이후 회사가 주주에게서 직접 사들이는 자기주식은 취득 목적과 관계없이 주주의 차익이 의제배당으로 과세됩니다(소득세법 제17조제2항제1호의2, 2026.12.22 개정). 처분 목적 양도소득 비교는 2026.12.31까지 회사가 취득한 경우에만 해당합니다.",
+      });
+    }
+
+    if (transferOk && trea.diagnostics.taxDiffDeemedMinusTransfer > 0) {
+      alerts.push({
+        warn: true,
+        title: "처분 목적 양도 신고 후 소각·장기 방치 시 의제배당 추징 리스크 (대법원 2008두19628 · 2016두49525): ",
         body: `실제 제3자·임직원 재처분 계획 없이 자본 환급·가지급금 상계 목적으로 취득하면 의제배당으로 재과세되어 세액 차액 ${fmtWon(trea.diagnostics.taxDiffDeemedMinusTransfer)} 및 과소신고가산세(약 ${fmtWon(trea.diagnostics.underreportPenalty10Pct)})·납부지연가산세가 추징될 수 있습니다.`,
       });
     }
@@ -507,7 +563,7 @@
         warn: true,
         title: "보충적 평가액 대비 매매단가 괴리 — 부당행위계산부인 / 증여세 경보: ",
         body: `약정 거래총액이 보충적 평가총액과 ${fmtWon(trea.diagnostics.priceGapAbs)} 차이 납니다. 시가 대비 5% 또는 3억원 이상 괴리 시 부당행위계산부인(법인세법 §52·소득세법 §101), ${
-          trea.diagnostics.giftTax35Triggered ? "30% 또는 3억원 이상 괴리로 저가·고가양도 증여세(상증세법 §35)까지 동시 발동" : "30% 또는 3억원 초과 시 증여세(§35) 발동"
+          trea.diagnostics.giftTax35Triggered ? "30% 또는 3억원 이상 괴리로 저가·고가양도 증여세(상증세법 §35)까지 동시 발동" : "30% 또는 3억원 이상이면 증여세(§35) 발동"
         } 대상입니다.`,
       });
     }
@@ -552,9 +608,11 @@
     return [
       `[재무해결사] 비상장주식 보충적 평가(§63) · 가지급금 · 자기주식 진단 요약 (기준일 ${res.asOfDate})`,
       `1. 비상장주식 평가: 1주당 ${fmtWon(v.finalPerShare)} (${v.methodLabel}) / 대상 ${fmtShares(res.inputs.targetShares)} 총액 ${fmtWon(v.totalTargetValue)}`,
-      `   - 유효주식수 ${fmtShares(v.effectiveShares)} / 순손익가치 ${fmtWon(v.earningsValuePerShare)} / 순자산가치 ${fmtWon(v.navPerShare)} (80% 하한 ${fmtWon(v.navFloor80PerShare)})`,
+      `   - ${v.treasuryAsAsset ? "발행주식총수(처분 목적 자기주식 포함)" : "유효주식수"} ${fmtShares(v.effectiveShares)} / 순손익가치 ${fmtWon(v.earningsValuePerShare)} / 순자산가치 ${fmtWon(v.navPerShare)} (80% 하한 ${fmtWon(v.navFloor80PerShare)})`,
       `2. 가지급금 리스크: 인정이자 상여처분 ${fmtWon(g.deemedInterestBonus)} + 지급이자 손금불산입 ${fmtWon(g.disallowedInterest)} → 연간 추가 세금 ${fmtWon(g.totalAnnualTaxLeak)}`,
-      `3. 자기주식(${fmtShares(res.inputs.treasuryActionShares)}) 비교: 소각 의제배당세 ${fmtWon(t.deemedDividend.totalTax)} vs 처분 양도·거래세 ${fmtWon(t.transferCgt.totalTax)} (차액 ${fmtSignedWon(t.diagnostics.taxDiffDeemedMinusTransfer)})`,
+      t.transferPathApplicable
+        ? `3. 자기주식(${fmtShares(res.inputs.treasuryActionShares)}) 비교: 소각 의제배당세 ${fmtWon(t.deemedDividend.totalTax)} vs 처분 양도·거래세 ${fmtWon(t.transferCgt.totalTax)} (차액 ${fmtSignedWon(t.diagnostics.taxDiffDeemedMinusTransfer)})`
+        : `3. 자기주식(${fmtShares(res.inputs.treasuryActionShares)}): 의제배당세 ${fmtWon(t.deemedDividend.totalTax)} (2027.1.1 이후 회사 취득분은 취득 목적과 관계없이 의제배당 · 처분 양도 비교는 2026.12.31까지 회사 취득분만 해당)`,
       `※ 본 결과는 사전 진단 참고용이며 세무 신고 확정 전 공인회계사의 개별 검토가 필요합니다.`,
     ].join("\n");
   }
