@@ -386,7 +386,8 @@ test("house-tax-sim#C16 양도자 쪽 처분기한은 입력으로 단정하지 
   assert.match(w[0].body, /양도자 쪽은 이 주택이 종전주택이므로/);
   assert.doesNotMatch(w[0].body, /취득자 쪽은 입력대로라면/);
   assert.match(w[0].body, /2026\.8\.3 이전 취득·계약금 지급분/);
-  assert.match(w[0].body, /2026\.8\.26 이전 계약·계약금 지급분/);
+  assert.match(w[0].body, /취득세는 종전주택을 가진 상태에서 2026\.8\.26까지 신규 주택을 계약하고 계약금을 낸 사실이 증명되는 경우가 3년/);
+  assert.doesNotMatch(w[0].body, /입주권·분양권/); // 취득자 쪽 특례가 없으면 취득세 권리 예외는 적지 않는다
 });
 
 test("house-tax-sim#C16(V3) 3년이 유지되는 경우를 '공고일 이전 취득 또는 계약 + 계약금 지급'으로 적는다", () => {
@@ -592,4 +593,34 @@ test("재검토 M1 1주택자가 거주 2년만 모자라 과세되는 경우에
   assert.equal(warn(run({ ...one, residenceYears: 2 }), "거주요건").length, 0);
   assert.equal(warn(run({ ...one, regulatedAtAcq: false }), "거주요건").length, 0);
   assert.equal(warn(run({ ...one, holdingYears: 1 }), "거주요건").length, 0);
+});
+
+// ───────── 2026-12-26 재검토(3차 실행) 지적 F3·M2·F5·M3·M4 ─────────
+test("재검토2 F3 60일 안 세대분리는 따로 세대를 이룰 수 있는 사람만 별도 세대라고 적는다(지방세법 시행령 §28조의3②4호)", () => {
+  const i = { ...base, marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000, regulatedZone: true,
+    relationship: "lineal_ascendant_adult", acquirerPriorHomes: 1, acquirerTempTwoHome: true };
+  const w = warn(run({ ...i, recipientSameHouseholdAcq: true }), "특례배제").find((x) => /취득세 특례 미적용/.test(x.title));
+  const want = /따로 세대를 이룰 수 있는 사람\(30세 미만 미혼이면 소득 요건을 갖춘 성년\)이 취득한 날부터 60일 안에/;
+  assert.match(w.body, want);
+  assert.match(html, want);
+});
+test("재검토2 M2 조정대상지역 유상취득 중과에는 지정고시일 이전 계약 예외(지방세법 §13조의2④)를 알린다", () => {
+  const i = { ...base, marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000, regulatedZone: true, acquirerPriorHomes: 1, relationship: "lineal_ascendant_adult" };
+  const heavy = warn(run(i), "유상취득중과");
+  assert.equal(heavy.length, 1);
+  assert.match(heavy[0].body, /지정고시일 이전에 매매계약을 맺고 계약금을 낸 사실 등이 증빙으로 확인되면 취득세에서는 지정되기 전에 취득한 것으로 봅니다\(지방세법 §13조의2④\)/);
+  assert.match(heavy[0].body, /따로 반영하지 않으니/);
+  // 비조정 3주택 중과에는 지정고시일이 없다
+  const non = warn(run({ ...i, regulatedZone: false, acquirerPriorHomes: 2 }), "유상취득중과");
+  assert.equal(non.length, 1);
+  assert.doesNotMatch(non[0].body, /지정고시일/);
+});
+test("재검토2 F5·M3·M4 취득세 처분기한: 입주권·분양권의 기산점·신규 주택 처분과 경과규정의 종전주택 보유 요건을 적는다", () => {
+  const i = { ...base, marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000, regulatedZone: true,
+    relationship: "lineal_ascendant_adult", acquirerPriorHomes: 1, acquirerTempTwoHome: true, recipientSameHouseholdAcq: false };
+  const body = warn(run(i), "처분기한")[0].body;
+  assert.match(body, /종전 자산이 입주권·분양권이면 그 권리에 따른 주택을 취득한 날부터 기간을 세고/);
+  assert.match(body, /종전 자산이 입주권·분양권이거나 신규 주택을 입주권·분양권으로 취득했으면 신규 주택을 처분해도 됩니다/);
+  assert.match(body, /종전주택을 가진 상태에서 2026\.8\.26까지 신규 주택을 계약/);
+  assert.match(html, /종전주택을 가진 상태에서 2026\.8\.26까지 계약하고 계약금을 낸 사실이 증명되면 3년/);
 });
