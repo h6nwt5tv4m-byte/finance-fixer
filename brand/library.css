@@ -167,6 +167,8 @@
   .ff-public .column-feature { background: transparent; box-shadow: none; }
   .column-feature > article > section { padding-inline: 0; }
   .column-feature > article > section:first-child { padding-top: 0; }
+  /* Keep column-table cells readable; narrow screens scroll the table instead of squeezing it. */
+  .col-table :is(th, td) { min-width: 6.5rem; }
 }
 @media screen and (max-width: 540px) {
   .ff-public > .ff-bar { gap: .65rem; }
