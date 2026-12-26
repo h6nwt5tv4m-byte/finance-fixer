@@ -314,6 +314,9 @@ test("교차리뷰 M1: 배우자·미성년 자녀에게는 취득세 일시적 
   assert.equal(val(adult, "acq.sale").total, 39_600_000);
   assert.match(alertText(adult), /받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다/);
   assert.match(alertText(adult), /30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다/);
+  // 지방세법 제21조제1항제3호(추징)는 2025.12.31 삭제 — 지금은 제20조제2항·시행령 제34조제9호의 60일 내 차액 신고
+  assert.match(alertText(adult), /그 기간이 지난 날부터 60일 안에 8% 중과세율과의 차액을 신고·납부/);
+  assert.doesNotMatch(alertText(adult), /차액 및 가산세가 추징/);
   // 지방세법 시행령 부칙(제36736호) 제2조제2항: 2026.8.26 이전 계약·계약금 지급분은 종전 규정(3년)
   assert.match(alertText(adult), /모두 조정대상지역이면 2년, 2026\.8\.26까지 계약하고 계약금을 낸 사실이 증명되면 3년/);
   assert.match(hintOf("acqPaidHeavyExempt"), /배우자나 함께 사는 자녀처럼 주는 사람과 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않습니다/);
@@ -322,7 +325,30 @@ test("교차리뷰 M1: 배우자·미성년 자녀에게는 취득세 일시적 
 test("교차리뷰 F5: 중과 제외 도움말의 일시적 2주택에 보유 2년·거주 2년 요건을 적는다(소득세법 시행령 §167조의10①15호)", () => {
   const hint = hintOf("heavyTaxExempt");
   assert.match(hint, /보유 2년, 취득 당시 조정대상지역이면 보유 중 거주 2년까지 모두 채운 경우만/);
-  assert.match(hint, /같은 세대원에게 넘기면 해당하지 않음, 시행령 §167조의10①15호/);
+  assert.match(hint, /같은 세대원에게 넘기면 해당하지 않음, 시행령 §154① 단서 5호·§167조의10①15호/);
+});
+
+// 소득세법 시행령 §154① 단서 5호: 공고일 이전 계약·계약금 지급 + 계약금 지급일 현재 무주택 세대이면 거주기간의 제한을 받지 않는다
+test("재검토 F2: 거주 2년 요건의 예외(공고 전 계약·무주택 세대)를 도움말과 결과에 적고, 그대로 고르면 비과세·중과 제외가 된다", () => {
+  assert.match(hintOf("heavyTaxExempt"), /공고일 이전에 계약하고 계약금을 낸 사실이 증빙으로 확인되고 계약금을 낸 날 무주택 세대였다면 거주 2년은 필요 없음/);
+  assert.match(hintOf("regulatedAtAcquisition"), /계약금을 낸 날 무주택 세대였다면 거주요건이 없으므로 '아니오'를 고르세요\(소득세법 시행령 §154① 단서 5호\)/);
+  // 1주택·보유 5·거주 0·취득 당시 조정: 비과세가 빠진 이유와 예외를 알린다
+  const one = { donorHomes: 1, holdingYears: 5, residenceYears: 0, regulatedAtAcquisition: true };
+  const short = ev("burdened-gift", 0, one);
+  const tag = (r) => r.view.alerts.filter((a) => a.tag === "거주요건");
+  assert.equal(tag(short).length, 1);
+  assert.match(tag(short)[0].body, /계약금을 낸 날 무주택 세대였다면 거주요건이 없습니다\(같은 항 단서 5호\)/);
+  assert.equal(val(short, "xfer.burdened").oneHomeExempt, false);
+  const free = ev("burdened-gift", 0, { ...one, regulatedAtAcquisition: false });
+  assert.equal(tag(free).length, 0);
+  assert.equal(val(free, "xfer.burdened").oneHomeExempt, true);
+  // 보유 2년도 모자라거나 거주 2년을 채웠으면 뜨지 않는다
+  assert.equal(tag(ev("burdened-gift", 0, { ...one, holdingYears: 1 })).length, 0);
+  assert.equal(tag(ev("burdened-gift", 0, { ...one, residenceYears: 2 })).length, 0);
+  // 2주택(두 번째 예시)·보유 5·거주 0에서 중과 제외를 고르면 중과가 빠진다(양도세 354,321,000 → 200,475,000원)
+  const two = { holdingYears: 5, residenceYears: 0 };
+  assert.equal(val(ev("burdened-gift", 1, { ...two, heavyTaxExempt: false }), "xfer.sale").totalTax, 354_321_000);
+  assert.equal(val(ev("burdened-gift", 1, { ...two, heavyTaxExempt: true }), "xfer.sale").totalTax, 200_475_000);
 });
 
 test("2027년 장기거주 1주택 기본공제 2,500만 원은 가족 사이의 이전에는 적용되지 않는다고 유의사항에 적는다", () => {

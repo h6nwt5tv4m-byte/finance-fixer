@@ -546,7 +546,7 @@ export const FIELD_SPECS = {
     int("residenceYears", "증여자 거주기간 (만 연수)", { when: isHouse }),
     // 소득세법 §89①3호·§104⑦, 지방세법 §13조의2② 모두 개인이 아닌 1세대 기준
     int("donorHomes", "증여자 1세대 보유 주택 수 (배우자·동일세대 합산 · 이 주택 포함)", { when: isHouse, max: 99 }),
-    yesno("regulatedAtAcquisition", "취득 당시 조정대상지역이었나요", {
+    yesno("regulatedAtAcquisition", "취득 당시 조정대상지역이었나요 (비과세 거주 2년 요건 대상)", {
       when: (v) => isHouse(v) && v.donorHomes === 1,
     }),
     yesno("regulatedArea", "지금 조정대상지역인가요", { when: isHouse }),
@@ -1391,6 +1391,10 @@ function evaluateBurdenedGift(v, missing) {
       } else if (x.heavyApplied) {
         al.push({ level: "danger", tag: "경보", title: "조정대상지역 다주택 양도세 중과 적용", body: `기본세율에 ${formatPct(x.heavyAddRate, 0)}p 가산 및 장기보유특별공제 0%가 적용됩니다(소득세법 §104⑦ · 시행령 ${v.donorHomes >= 3 ? "§167조의3" : "§167조의10"}). ${HEAVY_TAX_2027_NOTE}` });
       } else {
+        // 보유 2년은 채웠고 거주 2년만 모자라 비과세가 빠진 경우: 이유와 거주요건 예외(소득세법 시행령 §154① 단서 5호)를 알린다
+        if (isHouse(v) && !x.oneHomeExempt && v.donorHomes === 1 && v.holdingYears >= 2 && v.regulatedAtAcquisition === true && v.residenceYears < 2) {
+          al.push({ level: "warn", tag: "거주요건", title: "거주 2년 미충족으로 1세대 1주택 비과세를 적용하지 않음 (소득세법 시행령 §154①)", body: "취득 당시 조정대상지역 주택은 보유기간 중 2년 이상 거주해야 비과세됩니다. 다만 조정대상지역 공고일 이전에 매매계약을 맺고 계약금을 낸 사실이 증빙으로 확인되고 계약금을 낸 날 무주택 세대였다면 거주요건이 없습니다(같은 항 단서 5호). 해당하면 취득 당시 조정대상지역 질문을 '아니오'로 바꿔 다시 계산해 주세요." });
+        }
         al.push({ level: "ok", tag: "적용", title: x.oneHomeExempt ? "1세대 1주택 비과세 · 12억 초과 안분 적용" : "일반 누진세율(6~45%) 적용", body: x.oneHomeExempt ? `전체 시가 대비 12억 초과 비율(${formatPct(x.highPriceTaxRatio, 1)})만 과세되며, 장기보유특별공제 ${formatPct(x.ltRate, 0)}가 반영되었습니다. 1세대 요건과 거주요건은 따로 확인해야 합니다.` : `장기보유특별공제 ${formatPct(x.ltRate, 0)} 및 일반 누진세율(6~45%)이 적용되었습니다.` });
       }
     }
@@ -1415,7 +1419,7 @@ function evaluateBurdenedGift(v, missing) {
       al.push({ level: "danger", tag: "경보", title: `수증자 유상취득세 다주택 중과 (본세 ${formatPct(pr.paidBaseRate, 0)}, 실효 ${formatPct(pr.paidEffectiveRate, 1)})`, body: `수증자 1세대 취득 후 ${pr.doneeAfterHomes}주택 기준으로 ${targetText}에 유상 중과세율이 적용됩니다.` });
     }
     if (pr.tempTwoHome && (burdenedUsesPaid || saleUsesPaid)) {
-      al.push({ level: "warn", tag: "처분기한", title: `일시적 2주택 유상취득세 일반세율 적용 (실효 ${formatPct(pr.paidEffectiveRate, 2)}, 지방세법 시행령 §28조의5)`, body: "종전 주택을 취득일부터 3년(종전·신규 모두 조정대상지역이면 2년, 2026.8.26까지 계약하고 계약금을 낸 사실이 증명되면 3년) 이내에 처분하지 않으면 8% 중과세율과의 차액 및 가산세가 추징됩니다. 받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다. 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않으니 '해당 없음'(8%)으로 다시 계산해 주세요. 30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다(같은 영 §28조의3)." });
+      al.push({ level: "warn", tag: "처분기한", title: `일시적 2주택 유상취득세 일반세율 적용 (실효 ${formatPct(pr.paidEffectiveRate, 2)}, 지방세법 시행령 §28조의5)`, body: "종전 주택을 취득일부터 3년(종전·신규 모두 조정대상지역이면 2년, 2026.8.26까지 계약하고 계약금을 낸 사실이 증명되면 3년) 이내에 처분해야 합니다. 처분하지 못하면 그 기간이 지난 날부터 60일 안에 8% 중과세율과의 차액을 신고·납부해야 하며, 하지 않으면 가산세가 붙습니다(지방세법 §20②, 같은 법 시행령 §34 9호). 받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다. 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않으니 '해당 없음'(8%)으로 다시 계산해 주세요. 30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다(같은 영 §28조의3)." });
     }
     if (house && v.regulatedArea === true && v.assessedValue <= 100_000_000 && v.acqPaidHeavyExempt === "해당없음") {
       al.push({ level: "info", tag: "확인", title: "시가표준액 1억 원 이하 주택의 유상 중과 제외 여부 확인 (지방세법 시행령 §28조의2 1호)", body: "정비구역·사업시행구역 외의 수도권 시가표준액 1억 원(비수도권 2억 원) 이하 주택은 유상취득 중과에서 제외될 수 있습니다. 해당하면 중과 제외 특례를 '그 밖의 중과 제외'로 선택해 상담받으세요." });
