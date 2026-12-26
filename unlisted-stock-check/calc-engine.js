@@ -586,21 +586,29 @@
         };
       }
       // (나) 처분 목적 자기주식은 자산으로 더하지만(대법원 2025두33647) 주식등 비율의 분모·분자에도 넣는지는 확인된 해석이 없다.
-      //      입력은 모두 자기주식을 뺀 금액이다. 어느 쪽으로 보아도 결론이 같을 때만 계산한다.
-      if (treasuryAsAsset && v.otherStockAssets > 0n) {
-        const specialPerShare = v.rule80Mode === "pure_nav100" ? nav100PerShare : proviso2026PerShare;
-        const treasuryValue = T * (specialPerShare > standardFlooredPerShare ? specialPerShare : standardFlooredPerShare);
+      //      입력은 모두 자기주식을 뺀 금액이다. 자기주식을 넣어 보아도 80% 결론이 그대로이거나, 두 방법의 평가액이 같을 때만 계산한다.
+      //      자기주식 값은 '뺀 비율'로 고른 방법의 평가액으로 매긴다. 위 판결 사안(2020.1.1. 평가, 자기주식 19,056주/23,543주)도 §54① 단서로 평가했는데,
+      //      그 평가액 192,109원으로 매긴 자기주식은 자산의 64.8%라 80% 미만이다(순자산 100% 값으로 매기면 80.9%가 되어 판결과 어긋난다).
+      const specialPerShare = v.rule80Mode === "pure_nav100" ? nav100PerShare : proviso2026PerShare;
+      if (treasuryAsAsset && specialPerShare !== standardFlooredPerShare) {
         const S = v.otherStockAssets;
-        const D = stockTotalAssets + treasuryValue;
-        const alwaysStock80 = S * 100n >= D * 80n; // 분모에만 넣어도 80% 이상
-        const neverStock80 = (S + treasuryValue) * 100n < D * 80n; // 분모·분자에 모두 넣어도 80% 미만
-        if (!alwaysStock80 && !neverStock80) {
-          const pct = (a, b) => `${(Number((a * 10000n) / b) / 100).toFixed(2)}%`;
+        const treasuryValue = T * (isStock80 ? specialPerShare : standardFlooredPerShare);
+        // 평가액 기준 자산총액을 비웠어도 순자산가액보다 작을 수는 없다(위 입력 검증과 같은 관계). 장부가액이 더 작으면 순자산가액을 넣어 본다.
+        const navStandsIn = v.totalAssetsAppraised === null && v.netAssetValue > stockTotalAssets;
+        const baseAssets = navStandsIn ? v.netAssetValue : stockTotalAssets;
+        const D = baseAssets + treasuryValue;
+        // 80% 이상이던 비율은 분모에만 넣을 때, 80% 미만이던 비율은 분모·분자에 모두 넣을 때 결론이 바뀔 수 있다
+        const flips = isStock80 ? S * 100n < D * 80n : D > 0n && (S + treasuryValue) * 100n >= D * 80n;
+        if (flips) {
+          const pct = (a, b) => (b > 0n ? `${(Number((a * 10000n) / b) / 100).toFixed(2)}%` : "계산 불가");
           return {
             ok: false,
             error:
               `처분 목적 자기주식(약 ${treasuryValue.toLocaleString("ko-KR")}원)을 주식 비율에 넣는지에 따라 80% 이상인지가 갈려 평가액을 하나로 계산할 수 없습니다` +
-              `(빼면 ${pct(S, stockTotalAssets)}, 자산총액에만 넣으면 ${pct(S, D)}, 자산총액과 주식 가액에 모두 넣으면 ${pct(S + treasuryValue, D)}). ` +
+              `(빼면 ${pct(S, baseAssets)}, 자산총액에만 넣으면 ${pct(S, D)}, 자산총액과 주식 가액에 모두 넣으면 ${pct(S + treasuryValue, D)}). ` +
+              (navStandsIn
+                ? "평가액 기준 자산총액이 비어 있어 순자산가액을 대신 넣은 비율이니, '주식 비율용 자산총액(평가액 기준)'을 입력하면 결론이 정해질 수 있습니다. "
+                : "") +
               "이에 관한 유권해석이 확인되지 않으니 세무 검토를 받아 주세요.",
           };
         }

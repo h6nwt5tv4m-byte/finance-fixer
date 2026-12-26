@@ -717,7 +717,7 @@ test("재검토 F4 처분 목적 자기주식을 넣는지에 따라 80% 이상 
   const high = run({ ...o, treasuryShares: 100, otherStockAssets: 990_000_000 }).valuation;
   assert.equal(high.isStock80, true);
   assert.equal(high.finalPerShare, 101_010);
-  // 소각 목적이거나 타법인 주식이 없으면 이 문제가 없다
+  // 소각 목적이면 이 문제가 없고, 타법인 주식이 없으면 자기주식만으로는 80%에 이르지 않는다
   assert.equal(E.diagnoseUnlistedStock({ ...base, ...o, treasuryHoldingPurpose: "cancel" }).ok, true);
   assert.equal(E.diagnoseUnlistedStock({ ...base, ...o, otherStockAssets: 0 }).ok, true);
 });
@@ -728,4 +728,39 @@ test("재검토 F4 화면: 처분 목적이면 평가액 기준 자산총액도 
   assert.ok(shown.id("val-tbody").includes("처분 목적 자기주식은 뺀 비율"));
   const cancel = renderWith({ ...base, ...o, treasuryHoldingPurpose: "cancel" });
   assert.ok(!cancel.id("val-tbody").includes("처분 목적 자기주식은 뺀 비율"));
+});
+
+/* ---------- 2026-12-26 재검토(3차 실행) 지적 F1·M1: 자기주식의 80% 경계는 판결 사안과 같은 결론이어야 한다 ---------- */
+test("재검토2 F1 타법인 주식이 0원이든 1원이든 판결 사안은 192,109원이고, 결론이 끊기지 않는다", () => {
+  // 대법원 2025두33647: 2020.1.1. 평가, 자기주식 81%인 회사를 §54① 단서(80% 하한)로 평가했다
+  const facts = { totalIssuedShares: 23_543, treasuryShares: 19_056, treasuryHoldingPurpose: "disposal", netAssetValue: 1_992_701_205, totalAssets: 1_992_701_205, totalAssetsAppraised: 1_992_701_205, realEstateAssets: 0 };
+  for (const otherStockAssets of [0, 1, 1_000_000]) assert.equal(run({ ...facts, otherStockAssets }).valuation.finalPerShare, 192_109, String(otherStockAssets));
+  // 1만주 중 8천주, 자기주식 외 순자산 10억: 8 × 10억 ÷ (10 × 1만 − 8 × 8천) = 222,222원
+  const o = { ...facts, totalIssuedShares: 10_000, treasuryShares: 8_000, targetShares: 1_000, netProfitY1: 0, netProfitY2: 0, netProfitY3: 0, netAssetValue: 1_000_000_000, totalAssets: 1_000_000_000, totalAssetsAppraised: 1_000_000_000 };
+  for (const otherStockAssets of [0, 1]) assert.equal(run({ ...o, otherStockAssets }).valuation.finalPerShare, 222_222, String(otherStockAssets));
+});
+test("재검토2 F1 뺀 비율이 80% 미만이어도 자기주식을 넣으면 80% 이상이 되면 하나로 계산하지 않는다", () => {
+  const o = { totalIssuedShares: 10_000, treasuryShares: 2_000, treasuryHoldingPurpose: "disposal", targetShares: 1_000, netProfitY1: 0, netProfitY2: 0, netProfitY3: 0, netAssetValue: 1_000_000_000, totalAssets: 1_000_000_000, totalAssetsAppraised: 1_000_000_000, realEstateAssets: 0, otherStockAssets: 790_000_000 };
+  const r = E.diagnoseUnlistedStock({ ...base, ...o });
+  assert.equal(r.ok, false);
+  // 자기주식 2천주 × 95,238원 = 190,476,000원. (7.9 + 1.905) ÷ (10 + 1.905) = 82.4%
+  assert.match(r.errors[0], /약 190,476,000원/);
+  assert.match(r.errors[0], /빼면 79\.00%, 자산총액에만 넣으면 66\.36%, 자산총액과 주식 가액에 모두 넣으면 82\.35%/);
+  // 순손익가치가 커서 두 방법의 평가액이 같으면(가중평균 > 순자산가치) 어느 쪽이든 같은 금액이므로 계산한다
+  const rich = { ...o, netProfitY1: 500_000_000, netProfitY2: 500_000_000, netProfitY3: 500_000_000 };
+  const low = run(rich).valuation;
+  const over = run({ ...rich, otherStockAssets: 800_000_000 }).valuation;
+  assert.equal(low.isStock80, false);
+  assert.equal(over.isStock80, true);
+  assert.equal(low.finalPerShare, over.finalPerShare);
+});
+test("재검토2 M1 평가액 자산총액을 비워도 순자산가액보다 작을 수 없으므로, 80%에 이를 수 없는 입력은 계산한다", () => {
+  const o = { totalIssuedShares: 10_000, treasuryShares: 2_000, treasuryHoldingPurpose: "disposal", targetShares: 1_000, netProfitY1: 0, netProfitY2: 0, netProfitY3: 0, netAssetValue: 2_000_000_000, totalAssets: 1_000_000_000, realEstateAssets: 0, otherStockAssets: 790_000_000 };
+  // 8 × 20억 ÷ (10 × 1만 − 8 × 2천) = 190,476원
+  for (const totalAssetsAppraised of ["", 2_000_000_000, 3_000_000_000]) assert.equal(run({ ...o, totalAssetsAppraised }).valuation.finalPerShare, 190_476, String(totalAssetsAppraised));
+  // 순자산가액을 넣어 보아도 80%에 이를 수 있으면 평가액 기준 자산총액을 입력하라고 알린다
+  const r = E.diagnoseUnlistedStock({ ...base, ...o, netAssetValue: 1_010_000_000, totalAssetsAppraised: "" });
+  assert.equal(r.ok, false);
+  assert.match(r.errors[0], /빼면 78\.21%/);
+  assert.match(r.errors[0], /'주식 비율용 자산총액\(평가액 기준\)'을 입력하면 결론이 정해질 수 있습니다/);
 });
