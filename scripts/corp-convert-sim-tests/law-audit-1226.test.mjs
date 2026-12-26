@@ -209,7 +209,7 @@ test("corp-convert-sim#C15 화면 선택지·기준일이 2027 기준으로 바�
   assert.ok(!now.alerts.some((a) => a.includes("지난 기준 요율")));
 });
 
-// ───────── C19: 15.4%는 최저 부담, 일시 회수 기준을 함께 보여 준다 ─────────
+// ───────── C19: 15.4% 기준과 일시 회수 기준을 함께 보여 준다 ─────────
 // 국민건강보험법 §71①·시행령 §41④: (연간 보수 외 소득 − 2,000만원) ÷ 12, 배당은 배당소득금액(가산액 포함)
 function extraPremium(tf, gu) {
   if (tf <= 20_000_000) return 0;
@@ -286,7 +286,7 @@ test("corp-convert-sim#C19 유보금이 2천만원 이하이면 일시 회수 �
 
 test("corp-convert-sim#C19 화면이 '보수적'이라 부르지 않고 두 기준의 판정을 함께 보여 준다", () => {
   assert.ok(!html.includes("보수적") && !uiSrc.includes("보수적"));
-  assert.ok(html.includes("기존 금융소득까지 합쳐 매년 2,000만원 이하로 나눠 받을 때의 최저 부담"));
+  assert.ok(html.includes("기존 금융소득까지 합쳐 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다"));
   const ui = loadUi();
   // 프리셋 2(제조·도소매 현물출자): 15.4% 기준은 법인 유리, 일시 회수 기준은 개인 유리 → 배지가 한쪽으로 단정하지 않는다
   const p2 = Engine.PRESETS.find((p) => p.id === "general-prop-500m");
@@ -296,10 +296,10 @@ test("corp-convert-sim#C19 화면이 '보수적'이라 부르지 않고 두 기�
   const v2 = ui.calc(p2.inputs);
   assert.match(v2.badge, /회수 방식에 따라 달라짐/);
   assert.match(v2.headline, /나눠 받으면 법인전환이 .*유리하지만, 한 해에 모두 받으면 개인사업자 유지가 .*유리합니다/);
-  assert.match(v2.meta, /최저 부담/);
+  assert.match(v2.meta, /매년 2천만원 이하로 나눠 받을 때 내는 세금/);
   assert.match(v2.summary, /한 해에 모두 배당받으면 종합과세/);
   assert.ok(v2.summaryRows.some((r) => r[0].includes("일시 회수 기준")));
-  assert.ok(v2.alerts.some((a) => a.includes("15.4%는 최저 부담")));
+  assert.ok(v2.alerts.some((a) => a.includes("15.4%와 한 번에 받을 때") && a.includes("보다 부담이 큽니다")));
   assert.equal(v2.sensRows[0].length, 6);
   // 프리셋 1(무부동산 IT): 두 기준 모두 법인 유리 → 기존 배지 유지 + 일시 회수 금액 병기
   const p1 = Engine.PRESETS[0];
@@ -668,7 +668,7 @@ test("교차리뷰 F7: 기존 금융소득이 이미 연 2천만원 이상이면
   assert.match(ui.calc({ ...p2, otherFinancialIncome: 0 }).headline, /^유보금을 매년 2천만원 이하로 나눠 받으면/);
   // 1천만원이 있으면 합친 금액이 기준이고 남은 한도를 알려 준다
   const mid = ui.calc({ ...p2, otherFinancialIncome: 10_000_000 });
-  assert.match(mid.meta, /기존 금융소득과 합쳐 매년 2천만원 이하로 나눠 받을 때의 최저 부담/);
+  assert.match(mid.meta, /기존 금융소득과 합쳐 매년 2천만원 이하로 나눠 받을 때 내는 세금/);
   assert.ok(mid.alerts.some((a) => a.includes("해마다 10,000,000원까지")));
   // 2천만원 이상이면 나눠 받기로 15.4%에 끝낼 수 없다
   for (const other of [20_000_000, 30_000_000]) {
@@ -676,9 +676,55 @@ test("교차리뷰 F7: 기존 금융소득이 이미 연 2천만원 이상이면
     const all = [v.badge, v.headline, v.meta, v.summary, ...v.alerts].join(" ");
     assert.doesNotMatch(all, /나눠 받으면 법인/);
     assert.doesNotMatch(v.meta, /이하로 나눠 받을 때/);
-    assert.match(v.meta, /나눠 받아도 이보다 더 내는 최저 부담/);
+    assert.match(v.meta, /나눠 받아도 15\.4%로 끝나지 않으며, 실제 부담은 대개 이보다 큼/);
     assert.ok(v.alerts.some((a) => a.includes("나눠 받아도 유보금 배당은 종합과세와 건강보험료 대상")));
     const s = run({ ...p2, otherFinancialIncome: other }).summary;
     if (s.verdict === "corp_better" && s.verdictLumpExit !== "corp_better") assert.match(v.headline, /15\.4%로 끝나지 않습니다/);
   }
+});
+
+// ───────── 2026-12-26 재검토 지적 F5: 한 번에 받는 부담이 15.4%보다 작아 판정이 반대로 갈리는 경우 ─────────
+// 영업이익 1억·증가율 0%·대표 급여 0·기본공제 1명·기존 금융소득 8,110만·배당성향 99.9%·추가 관리비 0·설립 제비용 1,058만원
+const LUMP_LOWER = { ...Engine.PRESETS[0].inputs, annualOperatingProfit: 100_000_000, annualGrowthRateBps: 0, ceoAnnualSalary: 0, familyDeductionCount: 1, otherFinancialIncome: 81_100_000, dividendPayoutRatioBps: 9990, annualExtraCorpCost: 0, setupFee: 10_580_000 };
+
+test("재검토 F5: 유보금을 한 번에 받는 부담이 15.4%보다 작을 수 있고, 금액이 직접 계산과 같다", () => {
+  const s = run(LUMP_LOWER).summary;
+  assert.equal(s.corp5YrRetainedEquity, 445_000);
+  assert.equal(s.corp5YrRetainedExitTax154, 68_530);
+  // 배당 전에는 14% 원천징수세율 방식, 배당 뒤에는 종합과세 방식이 더 커져 표준세액공제가 붙는다 → 소득세는 오히려 8,470원 준다
+  const exp = lumpExitExpected({ retained: 445_000, salary: 0, otherFin: 81_100_000, familyCount: 1 });
+  assert.equal(exp.incomeTaxIncr, -8_470);
+  assert.equal(exp.healthIncr, 40_188);
+  assert.equal(s.corp5YrRetainedLumpExitTotal, 31_718);
+  assert.equal(s.verdict, "sole_better");
+  assert.equal(s.advantageAfterExit, -12_995);
+  assert.equal(s.verdictLumpExit, "corp_better");
+  assert.equal(s.advantageAfterLumpExit, 23_817);
+});
+
+test("재검토 F5: 15.4%로는 개인 유리, 한 번에 받으면 법인 유리로 갈리면 화면이 개인 유리로 단정하지 않는다", () => {
+  const v = loadUi().calc(LUMP_LOWER);
+  assert.equal(v.errors, "");
+  assert.equal(v.badgeClass, "verdict-badge tone-neutral");
+  assert.equal(v.badge, "유보금 회수 부담에 따라 달라짐 (15.4%만 내면 개인 유리 · 한 번에 받으면 법인 유리)");
+  assert.deepEqual(v.kpiCards.filter((c) => c.highlight), []);
+  assert.match(v.headline, /15\.4%만 뺀 금액으로는 개인사업자 유지가 12,995원 유리하지만, 한 해에 모두 받으면 법인전환이 23,817원 유리합니다\.$/);
+  assert.match(v.summary, /한 해에 모두 배당받으면 종합과세.* 31,718원이 빠져/);
+  const note = v.alerts.find((a) => a.includes("15.4%와 한 번에 받을 때"));
+  assert.match(note, /소득세·지방소득세는 8,470원 줄고 건강·장기요양보험료 40,188원이 늘어 모두 31,718원이 되고, 15\.4% 기준\(68,530원\)보다 부담이 작습니다/);
+  assert.match(note, /표준세액공제\(§59의4⑨\)/);
+  const all = [v.badge, v.headline, v.meta, v.summary, ...v.alerts].join(" ");
+  assert.doesNotMatch(all, /최저 부담|이보다 더 내는/);
+  assert.ok(!html.includes("최저 부담") && !uiSrc.includes("최저 부담"));
+});
+
+test("재검토 F5: 판정이 같아도 한 번에 받는 부담이 15.4%보다 작으면 그대로 알린다", () => {
+  // 급여 6천만원·기존 금융소득 3천만원: 늘어난 건강보험료가 근로소득에서 공제되어(§52①) 세금이 15.4%보다 적다
+  const inp = { ...Engine.PRESETS[0].inputs, annualOperatingProfit: 100_000_000, annualGrowthRateBps: 0, ceoAnnualSalary: 60_000_000, familyDeductionCount: 1, otherFinancialIncome: 30_000_000, dividendPayoutRatioBps: 9990, annualExtraCorpCost: 0 };
+  const s = run(inp).summary;
+  assert.equal(s.verdict, s.verdictLumpExit);
+  assert.ok(s.corp5YrRetainedLumpExitTotal < s.corp5YrRetainedExitTax154);
+  const v = loadUi().calc(inp);
+  assert.ok(v.alerts.some((a) => a.includes("보다 부담이 작습니다") && a.includes("보험료 공제(소득세법 §52①)")));
+  assert.match(v.summary, /한 해에 모두 배당받으면/);
 });

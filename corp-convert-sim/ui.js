@@ -221,21 +221,28 @@
       return {
         blocked: true,
         phrase: "",
-        metaNote: "기존 금융소득이 연 2천만원 이상이라 나눠 받아도 이보다 더 내는 최저 부담",
+        metaNote: "기존 금융소득이 연 2천만원 이상이라 나눠 받아도 15.4%로 끝나지 않으며, 실제 부담은 대개 이보다 큼",
         alertNote: `입력한 기존 금융소득 ${fmtWon(otherFinancialIncome)}만으로 이미 2,000만원 이상이므로, 나눠 받아도 유보금 배당은 종합과세와 건강보험료 대상입니다. `,
-        copyNote: "기존 금융소득이 연 2천만원 이상이라 나눠 받아도 이보다 더 내는 최저 부담 기준",
+        copyNote: "기존 금융소득이 연 2천만원 이상이라 나눠 받아도 15.4%로 끝나지 않음",
       };
     }
     const phrase = otherFinancialIncome > 0 ? "기존 금융소득과 합쳐 매년 2천만원 이하로" : "매년 2천만원 이하로";
     return {
       blocked: false,
       phrase,
-      metaNote: `${phrase} 나눠 받을 때의 최저 부담`,
+      metaNote: `${phrase} 나눠 받을 때 내는 세금`,
       alertNote: otherFinancialIncome > 0
         ? `기존 금융소득을 합친 금액이 기준이므로 나눠 받을 수 있는 배당은 해마다 ${fmtWon(LIMIT - otherFinancialIncome)}까지입니다. `
         : "",
       copyNote: `${phrase} 나눠 받는 기준`,
     };
+  }
+
+  /** 판정 하나를 '…이 N원 유리하다/같다'로 적는다. ending은 문장을 잇는 말("하지만, …")인지 끝맺는 말인지에 따라 고른다. */
+  function verdictClause(verdict, advantage, isLast) {
+    if (verdict === "even") return isLast ? "두 방식이 같습니다" : "두 방식이 같지만";
+    const who = verdict === "corp_better" ? "법인전환이" : "개인사업자 유지가";
+    return `${who} ${fmtWon(Math.abs(advantage))} ${isLast ? "유리합니다" : "유리하지만"}`;
   }
 
   function renderResult(res) {
@@ -247,28 +254,30 @@
     const sum = res.summary;
     const badge = $("verdict-badge");
     // 15.4% 기준(매년 2천만원 이하로 나눠 받을 때)과 일시 회수 기준(종합과세+건보료)의 판정이 다르면 둘 다 보여 준다
-    const lumpFlips = sum.verdict === "corp_better" && sum.verdictLumpExit !== "corp_better";
+    // 한 번에 받는 부담이 15.4%보다 작을 수도 있다(보험료 공제 §52①, 표준세액공제 §59의4⑨) → 어느 방향으로 갈려도 한쪽으로 단정하지 않는다
+    const lumpFlips = sum.verdict !== sum.verdictLumpExit;
     // 유보금이 없거나 한 해에 받아도 2천만원 이하이면 두 기준이 같으므로 일시 회수 문구를 붙이지 않는다
+    const lumpDiffers = sum.corp5YrRetainedLumpExitTotal !== sum.corp5YrRetainedExitTax154;
     const lumpCostsMore = sum.corp5YrRetainedLumpExitTotal > sum.corp5YrRetainedExitTax154;
     const split = splitDividendText(res.inputs.otherFinancialIncome);
     if (lumpFlips) {
-      badge.textContent = split.blocked
-        ? "유보금 회수 부담에 따라 달라짐 (15.4%만 내면 법인 유리 · 한 번에 받으면 불리)"
-        : "유보금 회수 방식에 따라 달라짐 (나눠 받으면 법인 유리 · 한 번에 받으면 불리)";
+      const short = { corp_better: "법인 유리", sole_better: "개인 유리", even: "같음" };
+      badge.textContent =
+        (split.blocked ? "유보금 회수 부담에 따라 달라짐 (15.4%만 내면 " : "유보금 회수 방식에 따라 달라짐 (나눠 받으면 ") +
+        `${short[sum.verdict]} · 한 번에 받으면 ${short[sum.verdictLumpExit]})`;
       badge.className = "verdict-badge tone-neutral";
       $("verdict-headline").textContent =
         (split.blocked
-          ? `기존 금융소득이 이미 연 2천만원 이상이라 유보금을 나눠 받아도 15.4%로 끝나지 않습니다. 15.4%만 뺀 최저 부담으로는 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리하지만, 한 해에 모두 받으면 `
-          : `유보금을 ${split.phrase} 나눠 받으면 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리하지만, 한 해에 모두 받으면 `) +
-        (sum.verdictLumpExit === "sole_better"
-          ? `개인사업자 유지가 ${fmtWon(Math.abs(sum.advantageAfterLumpExit))} 유리합니다.`
-          : "개인사업자 유지와 같아집니다.");
+          ? "기존 금융소득이 이미 연 2천만원 이상이라 유보금을 나눠 받아도 15.4%로 끝나지 않습니다. 15.4%만 뺀 금액으로는 "
+          : `유보금을 ${split.phrase} 나눠 받으면 `) +
+        `${verdictClause(sum.verdict, sum.advantageAfterExit, false)}, 한 해에 모두 받으면 ` +
+        `${verdictClause(sum.verdictLumpExit, sum.advantageAfterLumpExit, true)}.`;
     } else if (sum.verdict === "corp_better") {
       badge.textContent = sum.paybackYear ? `법인전환 유리 (${sum.paybackYear}년차 전환비 회수)` : "법인전환 유리";
       badge.className = "verdict-badge tone-ok";
       $("verdict-headline").textContent =
         `5개년 통합 순자산 기준 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리합니다` +
-        (lumpCostsMore ? `(유보금을 한 해에 모두 받아도 ${fmtWon(sum.advantageAfterLumpExit)} 유리).` : ".");
+        (lumpDiffers ? `(유보금을 한 해에 모두 받아도 ${fmtWon(sum.advantageAfterLumpExit)} 유리).` : ".");
     } else if (sum.verdict === "sole_better") {
       badge.textContent = "개인사업자 유지 유리 (5년 내 전환비·이중과세 미회수)";
       badge.className = "verdict-badge tone-warn";
@@ -283,7 +292,7 @@
     $("verdict-summary").textContent =
       `개인사업자 5년 세후 순현금 ${fmtWon(sum.sole5YrNetCash)} vs 법인전환 5년 대표 수중순현금(전환비 차감 후) ${fmtWon(sum.corp5YrPersonalCashAfterSetup)} + ` +
       `법인 유보잉여금 ${fmtWon(sum.corp5YrRetainedEquity)}(15.4% 회수세 차감 후 ${fmtWon(sum.corp5YrRetainedAfterExit)}) = 통합 ${fmtWon(sum.corp5YrTotalWealthAfterExit)}.` +
-      (lumpCostsMore
+      (lumpDiffers
         ? ` 유보금을 한 해에 모두 배당받으면 종합과세(소득세법 §62)·건강보험료로 ${fmtWon(sum.corp5YrRetainedLumpExitTotal)}이 빠져 통합 ${fmtWon(sum.corp5YrTotalWealthAfterLumpExit)}, 개인 유지 대비 ${fmtSignedWon(sum.advantageAfterLumpExit)}입니다.`
         : "");
 
@@ -295,7 +304,7 @@
         label: "개인사업자 5개년 세후 순현금",
         value: fmtWon(sum.sole5YrNetCash),
         sub: `종소세·지방세 ${fmtEokShort(sum.sole5YrTaxes)} + 건보·연금 ${fmtEokShort(sum.sole5YrSocial)}`,
-        highlight: sum.verdict === "sole_better",
+        highlight: sum.verdict === "sole_better" && !lumpFlips,
       },
       {
         label: "법인전환 5개년 통합 순자산 (회수세후)",
@@ -433,11 +442,17 @@
       });
     }
 
-    if (lumpCostsMore) {
+    if (lumpDiffers) {
+      const lumpTax = sum.corp5YrRetainedLumpExitTax;
+      const lumpTaxText = lumpTax < 0 ? `는 ${fmtWon(Math.abs(lumpTax))} 줄고` : ` ${fmtWon(lumpTax)}(§62 종합과세, 배당가산 11%)과`;
       alerts.push({
-        warn: sum.verdictLumpExit !== sum.verdict,
-        title: "유보금 회수 방식별 부담 (15.4%는 최저 부담): ",
-        body: `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). ${split.alertNote}5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세 ${fmtWon(sum.corp5YrRetainedLumpExitTax)}(§62 종합과세, 배당가산 11%)과 건강·장기요양보험료 ${fmtWon(sum.corp5YrRetainedLumpExitHealth)}이 늘어 15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 큽니다.`,
+        warn: lumpFlips,
+        title: "유보금 회수 방식별 부담 (15.4%와 한 번에 받을 때): ",
+        body:
+          `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). ${split.alertNote}5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세${lumpTaxText} 건강·장기요양보험료 ${fmtWon(sum.corp5YrRetainedLumpExitHealth)}이 늘어 ` +
+          (lumpCostsMore
+            ? `15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 큽니다.`
+            : `모두 ${fmtWon(sum.corp5YrRetainedLumpExitTotal)}이 되고, 15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 작습니다. 종합과세에서 늘어난 보험료 공제(소득세법 §52①)나 표준세액공제(§59의4⑨)가 적용되기 때문입니다.`),
       });
     }
 
