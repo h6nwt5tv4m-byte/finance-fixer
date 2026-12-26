@@ -739,10 +739,11 @@
     const withoutDividend = calcCeoPersonalTaxesBig({ ...common, dividend: 0n });
     const healthLtc = withDividend.extraFinSocial - withoutDividend.extraFinSocial;
     let incomeTax = withDividend.totalTax - withoutDividend.totalTax;
-    // 보험료가 늘지 않으면 원 단위 절사 차이만 보정한다(원천징수 15.4%보다 적을 수 없음).
-    // 보험료가 늘면 그 공제(§52①)로 근로소득 세액이 줄어 소득세 증가분은 15.4%보다 적을 수 있다.
+    // 원 단위 절사 때문에 생기는 몇 원 차이만 원천징수 15.4%에 맞춘다. 그보다 크게 작으면 실제로 줄어든 세금이므로 그대로 둔다:
+    // 늘어난 보험료 공제(§52①)로 근로소득 세액이 줄거나, 배당이 더해져 §62 1호 방식으로 바뀌면서 표준세액공제(§59의4⑨)·배당세액공제(§56)가 붙는 경우.
+    const ROUNDING_GAP = 10n;
     const withholdingFloor = (retained * 154n) / 1000n;
-    if (healthLtc === 0n && incomeTax < withholdingFloor) incomeTax = withholdingFloor;
+    if (healthLtc === 0n && incomeTax < withholdingFloor && withholdingFloor - incomeTax <= ROUNDING_GAP) incomeTax = withholdingFloor;
     return { incomeTax, healthLtc, total: incomeTax + healthLtc };
   }
 

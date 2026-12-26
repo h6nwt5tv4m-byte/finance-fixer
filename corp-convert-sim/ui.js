@@ -293,7 +293,11 @@
       `개인사업자 5년 세후 순현금 ${fmtWon(sum.sole5YrNetCash)} vs 법인전환 5년 대표 수중순현금(전환비 차감 후) ${fmtWon(sum.corp5YrPersonalCashAfterSetup)} + ` +
       `법인 유보잉여금 ${fmtWon(sum.corp5YrRetainedEquity)}(15.4% 회수세 차감 후 ${fmtWon(sum.corp5YrRetainedAfterExit)}) = 통합 ${fmtWon(sum.corp5YrTotalWealthAfterExit)}.` +
       (lumpDiffers
-        ? ` 유보금을 한 해에 모두 배당받으면 종합과세(소득세법 §62)·건강보험료로 ${fmtWon(sum.corp5YrRetainedLumpExitTotal)}이 빠져 통합 ${fmtWon(sum.corp5YrTotalWealthAfterLumpExit)}, 개인 유지 대비 ${fmtSignedWon(sum.advantageAfterLumpExit)}입니다.`
+        ? ` 유보금을 한 해에 모두 배당받으면 ${
+            sum.corp5YrRetainedLumpExitTotal < 0
+              ? `종합과세(소득세법 §62)에서 세액공제가 붙어 부담이 오히려 ${fmtWon(-sum.corp5YrRetainedLumpExitTotal)} 줄어`
+              : `종합과세(소득세법 §62)·건강보험료로 ${fmtWon(sum.corp5YrRetainedLumpExitTotal)}이 빠져`
+          } 통합 ${fmtWon(sum.corp5YrTotalWealthAfterLumpExit)}, 개인 유지 대비 ${fmtSignedWon(sum.advantageAfterLumpExit)}입니다.`
         : "");
 
     // KPI Cards
@@ -444,15 +448,22 @@
 
     if (lumpDiffers) {
       const lumpTax = sum.corp5YrRetainedLumpExitTax;
-      const lumpTaxText = lumpTax < 0 ? `는 ${fmtWon(Math.abs(lumpTax))} 줄고` : ` ${fmtWon(lumpTax)}(§62 종합과세, 배당가산 11%)과`;
+      const lumpHealth = sum.corp5YrRetainedLumpExitHealth;
+      const lumpTotal = sum.corp5YrRetainedLumpExitTotal;
+      const lumpBurdenText =
+        lumpHealth > 0
+          ? (lumpTax < 0 ? `는 ${fmtWon(-lumpTax)} 줄고` : ` ${fmtWon(lumpTax)}(§62 종합과세, 배당가산 11%)과`) +
+            ` 건강·장기요양보험료 ${fmtWon(lumpHealth)}이 늘어`
+          : (lumpTax < 0 ? `는 ${fmtWon(-lumpTax)} 줄고` : ` ${fmtWon(lumpTax)}(§62 종합과세, 배당가산 11%)이 늘고`) +
+            " 건강·장기요양보험료는 그대로여서";
       alerts.push({
         warn: lumpFlips,
         title: "유보금 회수 방식별 부담 (15.4%와 한 번에 받을 때): ",
         body:
-          `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). ${split.alertNote}5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세${lumpTaxText} 건강·장기요양보험료 ${fmtWon(sum.corp5YrRetainedLumpExitHealth)}이 늘어 ` +
+          `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). ${split.alertNote}5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세${lumpBurdenText} ` +
           (lumpCostsMore
             ? `15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 큽니다.`
-            : `모두 ${fmtWon(sum.corp5YrRetainedLumpExitTotal)}이 되고, 15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 작습니다. 종합과세에서 늘어난 보험료 공제(소득세법 §52①)나 표준세액공제(§59의4⑨)가 적용되기 때문입니다.`),
+            : `${lumpTotal > 0 && lumpHealth > 0 ? `모두 ${fmtWon(lumpTotal)}이 되고, ` : ""}15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 작습니다. 종합과세에서 늘어난 보험료 공제(소득세법 §52①)나 표준세액공제(§59의4⑨)가 적용되기 때문입니다.`),
       });
     }
 
@@ -518,7 +529,7 @@
       `- [B] 법인전환 5년 대표 수중순현금(전환비 차감): ${fmtWon(s.corp5YrPersonalCashAfterSetup)}`,
       `- [B] 5년 말 법인 유보순자산: ${fmtWon(s.corp5YrRetainedEquity)} (15.4% 배당회수세 차감 후 ${fmtWon(s.corp5YrRetainedAfterExit)})`,
       `- [판정] 15.4% 회수세후(${splitDividendText(res.inputs.otherFinancialIncome).copyNote}) 통합 순자산 차이(B-A): ${fmtSignedWon(s.advantageAfterExit)} (${s.paybackYear ? `${s.paybackYear}년차 전환비 회수` : "5년 내 미회수"})`,
-      `- [참고] 유보금을 한 해에 모두 배당받는 기준(종합과세+건보료 ${fmtWon(s.corp5YrRetainedLumpExitTotal)}) 차이(B-A): ${fmtSignedWon(s.advantageAfterLumpExit)}`,
+      `- [참고] 유보금을 한 해에 모두 배당받는 기준(종합과세+건보료 ${s.corp5YrRetainedLumpExitTotal < 0 ? `${fmtWon(-s.corp5YrRetainedLumpExitTotal)} 감소` : fmtWon(s.corp5YrRetainedLumpExitTotal)}) 차이(B-A): ${fmtSignedWon(s.advantageAfterLumpExit)}`,
       `※ 본 결과는 사전 검토용 시뮬레이션이며 세무 신고 확정용이 아닙니다.`,
     ].join("\n");
   }

@@ -728,3 +728,28 @@ test("재검토 F5: 판정이 같아도 한 번에 받는 부담이 15.4%보다 
   assert.ok(v.alerts.some((a) => a.includes("보다 부담이 작습니다") && a.includes("보험료 공제(소득세법 §52①)")));
   assert.match(v.summary, /한 해에 모두 배당받으면/);
 });
+
+// ───────── 2026-12-26 재검토(3차 실행) 지적 F2: 보험료가 그대로여도 표준세액공제로 세금이 줄 수 있다 ─────────
+test("재검토2 F2: 보험료가 늘지 않아도 줄어든 세금을 15.4%로 덮어쓰지 않는다", () => {
+  const inp = { ...Engine.PRESETS[0].inputs, annualOperatingProfit: 30_000, annualGrowthRateBps: 0, ceoAnnualSalary: 0, familyDeductionCount: 1, otherFinancialIncome: 81_199_850, dividendPayoutRatioBps: 9990, annualExtraCorpCost: 0, setupFee: 14_200_000 };
+  const s = run(inp).summary;
+  assert.equal(s.corp5YrRetainedEquity, 135);
+  const exp = lumpExitExpected({ retained: 135, salary: 0, otherFin: 81_199_850, familyCount: 1 });
+  assert.equal(exp.healthIncr, 0);
+  assert.equal(exp.incomeTaxIncr, -76_980);
+  assert.equal(s.corp5YrRetainedLumpExitTax, -76_980);
+  assert.equal(s.corp5YrRetainedLumpExitHealth, 0);
+  assert.equal(s.advantageAfterLumpExit, 51_983);
+  assert.equal(s.verdictLumpExit, "corp_better");
+  const v = loadUi().calc(inp);
+  assert.equal(v.errors, "");
+  assert.match(v.summary, /세액공제가 붙어 부담이 오히려 76,980원 줄어 통합/);
+  assert.ok(v.alerts.some((a) => a.includes("소득세·지방소득세는 76,980원 줄고 건강·장기요양보험료는 그대로여서 15.4% 기준(20원)보다 부담이 작습니다")));
+  assert.doesNotMatch([v.summary, ...v.alerts].join(" "), /-76,980원|보험료 0원/);
+});
+test("재검토2 F2: 2천만원 이하로 끝나는 회수는 원 단위 절사 차이 없이 15.4%와 같다", () => {
+  for (const retainedLike of [40_000_000, 41_234_567, 43_333_333]) {
+    const s = run({ ...Engine.PRESETS[0].inputs, annualOperatingProfit: retainedLike, annualGrowthRateBps: 0, ceoAnnualSalary: 36_000_000, otherFinancialIncome: 0, dividendPayoutRatioBps: 0, annualExtraCorpCost: 0 }).summary;
+    if (s.corp5YrRetainedEquity > 0 && s.corp5YrRetainedEquity <= 20_000_000) assert.equal(s.corp5YrRetainedLumpExitTotal, s.corp5YrRetainedExitTax154);
+  }
+});
