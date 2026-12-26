@@ -449,13 +449,14 @@ test("V1 장부 자산총액 100억·평가 자산총액 160억·보유 주식 �
   assert.equal(r.valuation.stockRatioTotalAssets, 16_000_000_000);
   assert.equal(r.inputs.totalAssetsAppraised, 16_000_000_000);
 });
-test("V1 평가액 자산총액을 비우면 자산총액 칸 값을 분모로 쓴다(종전 계산 그대로) — 90억 ÷ 100억 = 90% → 140,000원", () => {
+test("V1 평가액 자산총액을 비우면 자산총액 칸 값을 분모로 쓴다 — 90억 ÷ 100억 = 90% → 순자산가치 95,000원", () => {
   for (const blank of [undefined, null, "", "   "]) {
-    const r = run({ ...holding, totalAssets: 10_000_000_000, totalAssetsAppraised: blank, otherStockAssets: 9_000_000_000 });
+    // 순자산 95억 ≤ 자산총액 100억. 가중평균 (30,000×3 + 95,000×2) ÷ 5 = 56,000 < 순자산가치 95,000
+    const r = run({ ...holding, netAssetValue: 9_500_000_000, totalAssets: 10_000_000_000, totalAssetsAppraised: blank, otherStockAssets: 9_000_000_000 });
     assert.equal(r.valuation.otherStockRatioBps, 9000);
     assert.equal(r.valuation.isStock80, true);
     assert.equal(r.valuation.methodCode, "ASSET_80_PROVISO_NAV100");
-    assert.equal(r.valuation.finalPerShare, 140_000);
+    assert.equal(r.valuation.finalPerShare, 95_000);
     assert.equal(r.valuation.stockRatioBasis, "same_as_total_assets");
     assert.equal(r.valuation.stockRatioTotalAssets, 10_000_000_000);
     assert.equal(r.inputs.totalAssetsAppraised, null);
@@ -512,7 +513,7 @@ test("V1 화면: 평가액 기준 자산총액 칸과 안내가 있고, 결과�
   assert.ok(withAppraised.id("val-tbody").includes("주식 비율 분모 = 평가액 기준 자산총액 16,000,000,000원"));
   assert.ok(!withAppraised.id("alert-list").includes("제54조제4항 단서 적용 법인"));
   // 비우면 자산총액 칸 값으로 계산했다고 밝힌다: 90억 ÷ 100억 = 90%
-  const blank = renderWith({ ...base, ...holding, totalAssets: 10_000_000_000, otherStockAssets: 9_000_000_000 });
+  const blank = renderWith({ ...base, ...holding, netAssetValue: 9_500_000_000, totalAssets: 10_000_000_000, otherStockAssets: 9_000_000_000 });
   assert.ok(blank.id("val-tbody").includes("주식 90.00%"));
   assert.ok(blank.id("val-tbody").includes("주식 비율 분모 = 자산총액 칸 값 10,000,000,000원 (평가액 기준 자산총액 미입력)"));
   // 타법인 주식이 없으면 분모 설명을 붙이지 않는다
@@ -675,4 +676,56 @@ test("교차리뷰 F9 청산·3년 미만 법인은 부동산 80% 이상이어�
   const legacy = renderWith({ ...base, ...o, rule80Mode: "pure_nav100" });
   assert.ok(!legacy.id("alert-list").includes("가중평균액이 순자산가치 이하이므로"));
   assert.match(legacy.id("alert-list"), /2026\.2\.27 개정 전 구법 비교값/);
+});
+
+/* ---------- 2026-12-26 재검토 지적 M3: 비운 평가액 자산총액을 장부가액으로 대신할 때도 순자산가액과 맞는지 본다 ---------- */
+test("재검토 M3 순자산가액이 장부 자산총액보다 큰데 그 자산총액으로 주식 80%가 나오면 평가액 자산총액을 요구한다", () => {
+  // 1만주, 순손익 0, 평가 순자산 20억, 장부 자산총액 10억, 타법인 주식 8억. 평가액 기준 자산총액은 적어도 20억이라 비율은 40% 이하 → 순자산가치 80% 하한 160,000원
+  const o = { totalIssuedShares: 10_000, treasuryShares: 0, targetShares: 1_000, netProfitY1: 0, netProfitY2: 0, netProfitY3: 0, netAssetValue: 2_000_000_000, totalAssets: 1_000_000_000, realEstateAssets: 0, otherStockAssets: 800_000_000 };
+  const blank = E.diagnoseUnlistedStock({ ...base, ...o });
+  assert.equal(blank.ok, false);
+  assert.equal(blank.errors.length, 1);
+  assert.match(blank.errors[0], /'주식 비율용 자산총액\(평가액 기준\)'을 입력해 주세요/);
+  const filled = run({ ...o, totalAssetsAppraised: 2_000_000_000 });
+  assert.equal(filled.valuation.isStock80, false);
+  assert.equal(filled.valuation.finalPerShare, 160_000);
+  // 장부 자산총액으로도 80% 미만이면 결론이 같으므로 종전처럼 계산한다 (7억9천9백만 ÷ 10억 = 79.9%)
+  const below = run({ ...o, otherStockAssets: 799_000_000 });
+  assert.equal(below.valuation.isStock80, false);
+  assert.equal(below.valuation.finalPerShare, 160_000);
+  // 주식 비율과 관계없이 순자산가치로 평가하는 법인(3년 미만)은 막지 않는다
+  assert.equal(run({ ...o, companyCondition: "under_3yr" }).valuation.finalPerShare, 200_000);
+  // 순자산이 자산총액 이하이면 종전 그대로
+  assert.equal(run({ ...o, netAssetValue: 1_000_000_000 }).valuation.finalPerShare, 100_000);
+});
+
+/* ---------- 2026-12-26 재검토 지적 F4: 처분 목적 자기주식을 자산에 더하면 주식 비율의 결론이 바뀔 수 있다 ---------- */
+test("재검토 F4 처분 목적 자기주식을 넣는지에 따라 80% 이상 여부가 갈리면 하나로 계산하지 않고 이유를 알린다", () => {
+  // 1만주 중 처분 목적 자기주식 2천주, 자기주식 외 순자산 10억, 평가 자산총액 10억, 타법인 주식 8억
+  // 빼면 8 ÷ 10 = 80%, 자산총액에만 넣으면 8 ÷ 12.5 = 64%, 둘 다 넣으면 10.5 ÷ 12.5 = 84%
+  const o = { totalIssuedShares: 10_000, treasuryShares: 2_000, treasuryHoldingPurpose: "disposal", targetShares: 1_000, netProfitY1: 0, netProfitY2: 0, netProfitY3: 0, netAssetValue: 1_000_000_000, totalAssets: 1_000_000_000, totalAssetsAppraised: 1_000_000_000, realEstateAssets: 0, otherStockAssets: 800_000_000 };
+  const r = E.diagnoseUnlistedStock({ ...base, ...o });
+  assert.equal(r.ok, false);
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0], /빼면 80\.00%, 자산총액에만 넣으면 64\.00%, 자산총액과 주식 가액에 모두 넣으면 84\.00%/);
+  assert.match(r.errors[0], /세무 검토를 받아 주세요/);
+  // 어느 쪽으로 보아도 80% 미만이면 계산한다: 4억 → 40%·32%·52%, 80% 하한 8×10억 ÷ (10×1만 − 8×2천) = 95,238원
+  const low = run({ ...o, otherStockAssets: 400_000_000 }).valuation;
+  assert.equal(low.isStock80, false);
+  assert.equal(low.finalPerShare, 95_238);
+  // 어느 쪽으로 보아도 80% 이상이면 계산한다: 자기주식 100주, 9억 9천만 → 99%·98.0%·99.0%, 순자산 100% 10억 ÷ 9,900주 = 101,010원
+  const high = run({ ...o, treasuryShares: 100, otherStockAssets: 990_000_000 }).valuation;
+  assert.equal(high.isStock80, true);
+  assert.equal(high.finalPerShare, 101_010);
+  // 소각 목적이거나 타법인 주식이 없으면 이 문제가 없다
+  assert.equal(E.diagnoseUnlistedStock({ ...base, ...o, treasuryHoldingPurpose: "cancel" }).ok, true);
+  assert.equal(E.diagnoseUnlistedStock({ ...base, ...o, otherStockAssets: 0 }).ok, true);
+});
+test("재검토 F4 화면: 처분 목적이면 평가액 기준 자산총액도 자기주식을 뺀 금액이라고 적고, 결과표에도 밝힌다", () => {
+  assert.ok(HTML.includes("처분 목적이면 순자산가액과 평가액 기준 자산총액은 자기주식을 뺀 금액으로 입력 (대법원 2025두33647 산식으로 가산)"));
+  const o = { totalIssuedShares: 10_000, treasuryShares: 2_000, treasuryHoldingPurpose: "disposal", targetShares: 1_000, netAssetValue: 1_000_000_000, totalAssets: 1_000_000_000, totalAssetsAppraised: 1_000_000_000, otherStockAssets: 300_000_000 };
+  const shown = renderWith({ ...base, ...o });
+  assert.ok(shown.id("val-tbody").includes("처분 목적 자기주식은 뺀 비율"));
+  const cancel = renderWith({ ...base, ...o, treasuryHoldingPurpose: "cancel" });
+  assert.ok(!cancel.id("val-tbody").includes("처분 목적 자기주식은 뺀 비율"));
 });

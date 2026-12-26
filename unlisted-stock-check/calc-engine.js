@@ -573,6 +573,40 @@
       standardFlooredPerShare = floorWins ? xFloor : xWa;
     }
 
+    // 4-1) 주식등 비율 80% 이상 여부(§54④5호)를 입력만으로 가를 수 없으면 계산하지 않고 이유를 알린다.
+    //      청산·3년 미만 등(§54④1·2·6호)이나 부동산 80% 이상이면 주식 비율과 관계없이 평가 방법이 정해지므로 따지지 않는다.
+    if (v.companyCondition === "normal" && !isRealEstate80) {
+      // (가) 평가액 기준 자산총액을 비워 장부가액으로 대신했는데 순자산가액이 그보다 크면, 평가액 기준 자산총액은 적어도 순자산가액 이상이다.
+      //      대신 쓴 값으로 80% 이상이 나와도 실제 비율은 그보다 낮으므로 평가액 기준 금액을 받아야 한다(80% 미만이면 결론이 같아 그대로 둔다).
+      if (isStock80 && v.totalAssetsAppraised === null && v.netAssetValue > v.totalAssets) {
+        return {
+          ok: false,
+          error:
+            "순자산가액(자산 평가액 − 부채)이 자산총액(장부가액 기준)보다 커서, 장부가액 기준 자산총액으로는 주식 비율이 80% 이상인지 가릴 수 없습니다. '주식 비율용 자산총액(평가액 기준)'을 입력해 주세요.",
+        };
+      }
+      // (나) 처분 목적 자기주식은 자산으로 더하지만(대법원 2025두33647) 주식등 비율의 분모·분자에도 넣는지는 확인된 해석이 없다.
+      //      입력은 모두 자기주식을 뺀 금액이다. 어느 쪽으로 보아도 결론이 같을 때만 계산한다.
+      if (treasuryAsAsset && v.otherStockAssets > 0n) {
+        const specialPerShare = v.rule80Mode === "pure_nav100" ? nav100PerShare : proviso2026PerShare;
+        const treasuryValue = T * (specialPerShare > standardFlooredPerShare ? specialPerShare : standardFlooredPerShare);
+        const S = v.otherStockAssets;
+        const D = stockTotalAssets + treasuryValue;
+        const alwaysStock80 = S * 100n >= D * 80n; // 분모에만 넣어도 80% 이상
+        const neverStock80 = (S + treasuryValue) * 100n < D * 80n; // 분모·분자에 모두 넣어도 80% 미만
+        if (!alwaysStock80 && !neverStock80) {
+          const pct = (a, b) => `${(Number((a * 10000n) / b) / 100).toFixed(2)}%`;
+          return {
+            ok: false,
+            error:
+              `처분 목적 자기주식(약 ${treasuryValue.toLocaleString("ko-KR")}원)을 주식 비율에 넣는지에 따라 80% 이상인지가 갈려 평가액을 하나로 계산할 수 없습니다` +
+              `(빼면 ${pct(S, stockTotalAssets)}, 자산총액에만 넣으면 ${pct(S, D)}, 자산총액과 주식 가액에 모두 넣으면 ${pct(S + treasuryValue, D)}). ` +
+              "이에 관한 유권해석이 확인되지 않으니 세무 검토를 받아 주세요.",
+          };
+        }
+      }
+    }
+
     let prePremiumPerShare = standardFlooredPerShare;
     let methodCode = "STANDARD_3_2";
     let methodLabel = "일반법인 가중평균(순손익 3 : 순자산 2)";

@@ -306,9 +306,10 @@
     // 주식 비율의 분모(상증세법 평가액 기준 자산총액) — 타법인 주식이 있을 때만 어느 값을 썼는지 적는다
     const stkBasisText =
       res.inputs.otherStockAssets > 0
-        ? val.stockRatioBasis === "appraised"
-          ? ` · 주식 비율 분모 = 평가액 기준 자산총액 ${fmtWon(val.stockRatioTotalAssets)}`
-          : ` · 주식 비율 분모 = 자산총액 칸 값 ${fmtWon(val.stockRatioTotalAssets)} (평가액 기준 자산총액 미입력)`
+        ? (val.stockRatioBasis === "appraised"
+            ? ` · 주식 비율 분모 = 평가액 기준 자산총액 ${fmtWon(val.stockRatioTotalAssets)}`
+            : ` · 주식 비율 분모 = 자산총액 칸 값 ${fmtWon(val.stockRatioTotalAssets)} (평가액 기준 자산총액 미입력)`) +
+          (val.treasuryAsAsset ? " · 처분 목적 자기주식은 뺀 비율" : "")
         : "";
     // 80% 이상 법인 특례(상증령 §54④3·5호)로 평가했는지는 비율이 아니라 엔진이 고른 평가 방법으로 가른다.
     // 청산·휴폐업·3년 미만 법인(§54④1·2·6호)은 비율이 80%를 넘어도 단서(가중평균 비교) 없이 순자산가치로 평가한다.
