@@ -3,17 +3,19 @@
  * 임원 퇴직금 한도(2011이전 안분 · 2012~2019 3배수 · 2020이후 2배수) & 퇴직소득세 vs 근로소득 전환·손금불산입 시뮬레이터
  * 순수 ES 모듈 (외부 의존성 0개, 브라우저 및 Node.js 겸용, BigInt 0원 오차 정수 연산)
  *
- * 법령 기준일: 2026-12-20 (국가법령정보센터 현행 원문 검증)
+ * 법령 기준일: 2026-12-26 (국가법령정보센터 현행 원문 검증)
  *  - 소득세법 제20조제1항제3호·제22조제3항·제4항·제47조·제48조·제55조제1항·제2항·제59조 (시행 2026-07-01)
  *  - 소득세법 시행령 제42조의2제5항·제6항·제105조제1항 (시행 2026-12-03)
  *  - 법인세법 제26조·제55조제1항·제60조의2제1항 (2026 법인세율 10·20·22·25%, 소규모 임대법인 20%)
  *  - 법인세법 시행령 제44조제1항·제2항·제4항·제5항 (시행 2026-12-03)
  *  - 법인세법 시행규칙 제22조제2항·제3항·제5항 (시행 2026-07-01: 정관 미비 시 1년 미만 월할·1개월 미만 불산입)
- *  - 국고금 관리법 제47조 · 지방세기본법 제20조의2 · 지방세법 제103조의3
+ *  - 국고금 관리법 제47조 · 지방세기본법 제59조(끝수 계산: 국고금 관리법 제47조 준용)
+ *  - 지방세법 제92조제4항·제103조의13제1항 (퇴직소득 개인지방소득세: 원천징수 소득세의 10% 특별징수)
+ *  - 국세기본법 제4조 · 민법 제157조 단서·제160조제2항·제3항 (근무기간 월수: 초일 산입, 해당일 전일·말일 만료)
  */
 
-export const AS_OF_DATE = "2026-12-20";
-export const SCHEMA_VERSION = "20261222a";
+export const AS_OF_DATE = "2026-12-26";
+export const SCHEMA_VERSION = "20261226a";
 export const BASIS_LABEL = `법령 기준일 ${AS_OF_DATE} · 소득세법 §22③·§48·§55② 및 법인세법 시행령 §44④ 현행 기준`;
 
 export const MAX_WON = 10_000_000_000_000; // 10조 원
@@ -54,7 +56,7 @@ export function divStepBig(num, den, mode = "standard_round") {
   return (2n * num + den) / (2n * den);
 }
 
-/** 최종 납부할 결정세액 단수처리: nts_trunc 모드 시 10원 미만 절사(국고금관리법 §47①·지방세기본법 §20의2①) */
+/** 최종 납부할 결정세액 단수처리: nts_trunc 모드 시 10원 미만 절사(국고금관리법 §47①·지방세기본법 §59 준용) */
 export function finalizeTax10Big(taxBig, mode = "standard_round") {
   if (taxBig <= 0n) return 0n;
   if (mode === "nts_trunc") return (taxBig / 10n) * 10n;
@@ -156,25 +158,40 @@ export function addMonthsClamped({ y, m, d }, addM) {
 }
 
 /**
+ * 기산일(start, 초일 산입)부터 n개월 기간이 끝나는 날(그 날 24시에 만료)의 일련번호.
+ * 국세기본법 §4 → 민법 §160:
+ *  - ②항: 최후의 월에서 기산일에 해당한 날의 전일로 만료
+ *  - ③항: 최종의 월에 해당일이 없으면 그 월의 말일로 만료
+ * (예: 03-31 기산 3개월 → 06-30 만료, 02-29 기산 12개월 → 다음 해 02-28 만료)
+ */
+export function monthPeriodExpirySerial({ y, m, d }, n) {
+  const totalM = y * 12 + (m - 1) + n;
+  const ty = Math.floor(totalM / 12);
+  const tm = (totalM % 12) + 1;
+  const dim = daysInMonth(ty, tm);
+  if (d > dim) return toSerialDay({ y: ty, m: tm, d: dim });
+  return toSerialDay({ y: ty, m: tm, d }) - 1;
+}
+
+/**
  * 양편 산입([start, end] inclusive, 초일 산입) 역월 기준 만 개월수 + 잔여 일수 계산.
- * [start, end] inclusive == [start, end + 1 day) half-open.
- * addMonthsClamped(start, m) <= endNext 를 만족하는 최대 정수 m 과 잔여 일수를 반환한다.
+ * n개월의 만료일(monthPeriodExpirySerial)이 end 이하인 최대 정수 n 이 만 개월수이고,
+ * 그 만료일 다음 날부터 end 까지의 일수가 잔여 일수다(민법 §160②③).
  */
 export function diffInclusiveMonthsDays(start, end) {
   if (cmpYmd(start, end) > 0) return { fullMonths: 0, remDays: 0, totalDays: 0 };
-  const endNext = addOneDay(end);
-  const totalDays = toSerialDay(endNext) - toSerialDay(start);
-  let approxM = (endNext.y - start.y) * 12 + (endNext.m - start.m);
-  if (approxM < 0) approxM = 0;
-  while (cmpYmd(addMonthsClamped(start, approxM), endNext) > 0) {
-    approxM -= 1;
+  const endSerial = toSerialDay(end);
+  const totalDays = endSerial - toSerialDay(start) + 1;
+  let fullMonths = (end.y - start.y) * 12 + (end.m - start.m);
+  if (fullMonths < 0) fullMonths = 0;
+  while (fullMonths > 0 && monthPeriodExpirySerial(start, fullMonths) > endSerial) {
+    fullMonths -= 1;
   }
-  while (cmpYmd(addMonthsClamped(start, approxM + 1), endNext) <= 0) {
-    approxM += 1;
+  while (monthPeriodExpirySerial(start, fullMonths + 1) <= endSerial) {
+    fullMonths += 1;
   }
-  const anchor = addMonthsClamped(start, approxM);
-  const remDays = toSerialDay(endNext) - toSerialDay(anchor);
-  return { fullMonths: approxM, remDays, totalDays };
+  const remDays = endSerial - monthPeriodExpirySerial(start, fullMonths);
+  return { fullMonths, remDays, totalDays };
 }
 
 const ERA1_END = Object.freeze({ y: 2011, m: 12, d: 31 });
@@ -239,123 +256,35 @@ export function computeServicePeriods({
     }
   }
 
-  // 제외월수(휴직 등 퇴직급여 산정 제외기간, 소득세법 시행령 §105① 단서) 반영: 최신 구간부터 차감
+  // 제외월수(휴직 등 퇴직급여 산정 제외기간)는 소득세법 시행령 §105① 단서가 적용되는
+  // 퇴직소득세 근속연수(법 §48①·§55②)에서만 뺀다. 임원 한도 근무기간(법 §22④1호)과
+  // 법인 1배수 근속연수(법인세법 시행규칙 §22⑤)에는 제외 규정이 없어 줄이지 않는다.
   if (excludedMonths > tot.fullMonths || (excludedMonths === tot.fullMonths && tot.remDays === 0)) {
     return { ok: false, error: "「근속 제외 월수」는 전체 근무기간 미만이어야 합니다." };
   }
 
-  let remEx = excludedMonths;
-  let m3Full = e3.fullMonths;
-  let m2Full = e2.fullMonths;
-  let m1Full = e1.fullMonths;
-  let d3Rem = e3.remDays;
-  let d2Rem = e2.remDays;
-  let d1Rem = e1.remDays;
-
-  if (excludedMonths > 0) {
-    let carryDays = 0;
-    // e3 차감: 구간 전체 월수를 초과해 제외하면 해당 구간의 잔여 일수도 이월월수 재원으로 흡수
-    if (remEx > m3Full) {
-      remEx -= m3Full;
-      m3Full = 0;
-      if (d3Rem > 0) {
-        carryDays += d3Rem;
-        d3Rem = 0;
-        if (carryDays >= 30) {
-          carryDays -= 30;
-          remEx -= 1;
-        }
-      }
-    } else if (remEx > 0) {
-      m3Full -= remEx;
-      remEx = 0;
-    }
-
-    // e2 차감
-    if (remEx > m2Full) {
-      remEx -= m2Full;
-      m2Full = 0;
-      if (d2Rem > 0) {
-        carryDays += d2Rem;
-        d2Rem = 0;
-        if (carryDays >= 30) {
-          carryDays -= 30;
-          remEx -= 1;
-        }
-      }
-    } else if (remEx > 0) {
-      m2Full -= remEx;
-      remEx = 0;
-    }
-
-    // e1 차감
-    if (remEx > m1Full) {
-      remEx -= m1Full;
-      m1Full = 0;
-      if (d1Rem > 0) {
-        carryDays += d1Rem;
-        d1Rem = 0;
-        if (carryDays >= 30) {
-          carryDays -= 30;
-          remEx -= 1;
-        }
-      }
-    } else if (remEx > 0) {
-      m1Full -= remEx;
-      remEx = 0;
-    }
-
-    // 31일 달력월 이월로 remEx 가 남아 있으면 잔여 일수들을 흡수하고 순 잔여일(tot.remDays)만 가장 앞선 생존 구간에 배치
-    if (remEx > 0) {
-      d3Rem = 0;
-      d2Rem = 0;
-      d1Rem = 0;
-      remEx = 0;
-      if (tot.remDays > 0) {
-        if (e1.fullMonths > 0 || e1.remDays > 0) d1Rem = tot.remDays;
-        else if (e2.fullMonths > 0 || e2.remDays > 0) d2Rem = tot.remDays;
-        else d3Rem = tot.remDays;
-      }
-    } else if (carryDays > 0) {
-      // 이월 흡수 후 남은 일수를 생존 구간에 복원하되 합산 절상월수가 순 전체 절상월수를 넘지 않도록 정렬
-      if (m1Full > 0 || d1Rem > 0 || (m2Full === 0 && d2Rem === 0 && (e1.fullMonths > 0 || e1.remDays > 0))) {
-        d1Rem = Math.min(30, d1Rem + carryDays);
-      } else if (m2Full > 0 || d2Rem > 0 || (e2.fullMonths > 0 || e2.remDays > 0)) {
-        d2Rem = Math.min(30, d2Rem + carryDays);
-      } else {
-        d3Rem = Math.min(30, d3Rem + carryDays);
-      }
-    }
-  }
-  const mTotFull = tot.fullMonths - excludedMonths;
+  const m1Full = e1.fullMonths;
+  const m2Full = e2.fullMonths;
+  const m3Full = e3.fullMonths;
+  const d1Rem = e1.remDays;
+  const d2Rem = e2.remDays;
+  const d3Rem = e3.remDays;
+  const sec48NetFullMonths = tot.fullMonths - excludedMonths;
 
   // 1) 소득세법 §22④1호 · 영 §42조의2⑥: 1개월 미만 1개월 절상
-  let m1Sec22 = (m1Full === 0 && d1Rem === 0) ? 0 : m1Full + (d1Rem > 0 ? 1 : 0);
-  let m2Sec22 = Math.min(96, (m2Full === 0 && d2Rem === 0) ? 0 : m2Full + (d2Rem > 0 ? 1 : 0));
-  let m3Sec22 = (m3Full === 0 && d3Rem === 0) ? 0 : m3Full + (d3Rem > 0 ? 1 : 0);
-  const rawTotCeil = Math.max(1, mTotFull + (tot.remDays > 0 ? 1 : 0));
-
-  // 제외월수가 적용된 경우 구간 절상 합계가 순 근속 절상월수(rawTotCeil)를 초과하지 않도록 최신 구간부터 보정
-  if (excludedMonths > 0 && (m1Sec22 + m2Sec22 + m3Sec22) > rawTotCeil) {
-    let over = (m1Sec22 + m2Sec22 + m3Sec22) - rawTotCeil;
-    const trim3 = Math.min(m3Sec22, over);
-    m3Sec22 -= trim3;
-    over -= trim3;
-    const trim2 = Math.min(m2Sec22, over);
-    m2Sec22 -= trim2;
-    over -= trim2;
-    const trim1 = Math.min(m1Sec22, over);
-    m1Sec22 -= trim1;
-  }
+  const m1Sec22 = (m1Full === 0 && d1Rem === 0) ? 0 : m1Full + (d1Rem > 0 ? 1 : 0);
+  const m2Sec22 = Math.min(96, (m2Full === 0 && d2Rem === 0) ? 0 : m2Full + (d2Rem > 0 ? 1 : 0));
+  const m3Sec22 = (m3Full === 0 && d3Rem === 0) ? 0 : m3Full + (d3Rem > 0 ? 1 : 0);
+  const rawTotCeil = Math.max(1, tot.fullMonths + (tot.remDays > 0 ? 1 : 0));
   const mTotSec22 = Math.max(m1Sec22, rawTotCeil);
 
-  // 2) 소득세법 §48① · §55②: 근속연수 (1년 미만 1년 절상)
-  const fullYears = Math.floor(mTotFull / 12);
-  const hasPartialYear = (mTotFull % 12) > 0 || tot.remDays > 0;
+  // 2) 소득세법 §48① · §55② · 영 §105①: 근속연수 (제외월수 차감 후 1년 미만 1년 절상)
+  const fullYears = Math.floor(sec48NetFullMonths / 12);
+  const hasPartialYear = (sec48NetFullMonths % 12) > 0 || tot.remDays > 0;
   const serviceYearsSec48 = Math.max(1, fullYears + (hasPartialYear ? 1 : 0));
 
   // 3) 법인세법 시행규칙 §22⑤: 정관 미비 시 1년 미만 월수 계산, 1개월 미만 불산입(절사)
-  const corpRule22Months = mTotFull;
+  const corpRule22Months = tot.fullMonths;
 
   return {
     ok: true,
@@ -363,8 +292,10 @@ export function computeServicePeriods({
       pre2012: { fullMonths: m1Full, remDays: d1Rem },
       p2012_2019: { fullMonths: m2Full, remDays: d2Rem },
       post2020: { fullMonths: m3Full, remDays: d3Rem },
-      total: { fullMonths: mTotFull, remDays: tot.remDays },
+      total: { fullMonths: tot.fullMonths, remDays: tot.remDays },
     },
+    excludedMonths,
+    sec48NetFullMonths,
     m1Sec22,
     m2Sec22,
     m3Sec22,
@@ -1146,7 +1077,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
   const isNonRealisticInterim = isRealisticRetirement === "non_realistic_interim";
 
   const headline = isNonRealisticInterim
-    ? `현실적 퇴직 미충족(임의 중간정산) — 당기 퇴직소득·손금 인정 0원 (지급액 ${formatKrw(plannedSeveranceWon)} 전액 업무무관 가지급금 · 인정이자 상여처분 위험)`
+    ? `법인세법상 현실적 퇴직 미충족(임의 중간정산) — 당기 법인 손금 인정 0원 (지급액 ${formatKrw(plannedSeveranceWon)} 전액 업무무관 가지급금 · 인정이자 상여처분 위험)`
     : bylawStatus === "no_bylaw"
       ? `정관 미비 1배수 손금한도 ${formatKrw(Number(noBylawCorpCapBig))} 적용 — 법인+개인 합산 세금 ${formatKrw(activeScenario.totalCombinedTaxWon)} (실효 ${formatPct(activeScenario.effCombinedRate, 2)})`
       : activeScenario.totalEarnedConvertedWon > 0
@@ -1161,7 +1092,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
   ].join(" ");
 
   const summary = isNonRealisticInterim
-    ? `법인세법 시행령 제44조제1항·제2항 및 시행규칙 제22조제2항에 따라 법정 사유 없는 재직 중 임원 중간정산은 현실적 퇴직에 해당하지 않아 당기 퇴직소득 및 법인 손금으로 전혀 인정되지 않으며(0원), 실제 퇴직 시까지 전액 업무무관 가지급금(연 4.6% 인정이자 상여처분 + 차입금 지급이자 손금불산입)으로 과세됩니다. [참고: 향후 적법한 현실적 퇴직 사유를 갖추어 지급한다고 가정할 경우 — ${baseComparisonSummary}]`
+    ? `법인세법 시행령 제44조제1항·제2항 및 시행규칙 제22조제2항·제3항에 따라 법정 사유 없는 재직 중 임원 중간정산은 현실적인 퇴직에 해당하지 않아 당기 법인 손금으로 인정되지 않으며(0원), 실제 퇴직 시까지 전액 업무무관 가지급금(인정이자 상여처분 + 차입금 지급이자 손금불산입)으로 봅니다. 소득세법상 퇴직소득 여부는 소득세법 시행령 제43조제2항으로 따로 판정합니다 — 근로자퇴직급여 보장법 시행령 제3조제1항 각 호의 사유나 퇴직연금제도 폐지로 미리 받은 경우에는 임원도 지급받은 날 퇴직한 것으로 보아 퇴직소득이 되고, 그 사유에도 해당하지 않을 때에만 당기 퇴직소득이 0원입니다. [참고: 향후 적법한 현실적 퇴직 사유를 갖추어 지급한다고 가정할 경우 — ${baseComparisonSummary}]`
     : baseComparisonSummary;
 
   // 실무 경보
@@ -1171,7 +1102,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
       level: "danger",
       tag: "가지급금 중대 경보",
       title: "법정 사유 없는 임원 재직 중 퇴직금 중간정산은 전액 손금불산입 및 업무무관 가지급금으로 간주됩니다",
-      body: "법인세법 시행령 제44조제2항제5호 및 시행규칙 제22조제2항·제3항에 따라 임원은 실제 퇴임하거나 정관에 위임된 법정 사유(3개월 이상 장기요양, 1년 이상 무주택 세대주의 3개월 내 주택 취득, 천재지변)가 아니면 중간정산이 인정되지 않으며, 실제 퇴직 시까지 업무무관 가지급금(인정이자 연 4.6% 상여처분 + 차입금 지급이자 손금불산입)으로 과세됩니다.",
+      body: "법인세법 시행령 제44조제2항제5호 및 시행규칙 제22조제2항·제3항에 따라 임원은 실제 퇴임하거나 정관에 위임된 법정 사유(3개월 이상 장기요양, 1년 이상 무주택 세대주의 3개월 내 주택 취득, 천재지변)가 아니면 중간정산이 손금으로 인정되지 않으며, 실제 퇴직 시까지 업무무관 가지급금(인정이자 상여처분 + 차입금 지급이자 손금불산입)으로 봅니다. 인정이자는 가중평균차입이자율이 원칙이고, 이를 적용할 수 없거나 대여기간이 5년을 넘는 경우·법인이 신고와 함께 선택한 경우에 당좌대출이자율 연 4.6%를 씁니다(법인세법 시행령 제89조제3항·시행규칙 제43조제2항). 소득세법상 퇴직소득 여부는 사유 범위가 다른 소득세법 시행령 제43조제2항으로 따로 확인해야 합니다.",
     });
   }
   if (noBylawExtraTaxPenaltyWon > 0) {
@@ -1179,7 +1110,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
       level: bylawStatus === "no_bylaw" ? "danger" : "warn",
       tag: "정관 규정 점검",
       title: `정관(또는 주총 위임 규정) 미비·부인 시 법인+개인 세금이 ${formatKrw(noBylawExtraTaxPenaltyWon)} 추가 발생합니다`,
-      body: `정관에 임원 퇴직급여 지급배수 근거가 없으면 법인세법 시행령 제44조제4항제2호(직전 1년 총급여×1/10×근속연수, 1개월 미만 버림) 1배수 한도인 ${formatKrw(Number(noBylawCorpCapBig))}만 손금 인정되고 초과분 ${formatKrw(scenarioC_noBylaw.corpDisallowedBonusWon)}은 법인세 추징(${formatKrw(scenarioC_noBylaw.incCorpTotalWon)})과 근로소득 상여처분을 동시에 받습니다. 퇴직 직전 특정 임원만을 위해 배수를 급조 인상하는 경우에도 부당행위계산으로 부인될 수 있습니다.`,
+      body: `정관에 임원 퇴직급여 지급배수 근거가 없으면 법인세법 시행령 제44조제4항제2호(직전 1년 총급여×1/10×근속연수, 1개월 미만 버림) 1배수 한도인 ${formatKrw(Number(noBylawCorpCapBig))}만 손금 인정되고 초과분 ${formatKrw(scenarioC_noBylaw.corpDisallowedBonusWon)}은 법인세 추징(${formatKrw(scenarioC_noBylaw.incCorpTotalWon)})과 근로소득 상여처분을 동시에 받습니다. 퇴직 직전 특정 임원만을 위해 배수를 급히 올린 규정도 법인세법 시행령 제44조제4항제1호·제5항의 퇴직급여 규정으로 인정되지 않아 같은 1배수 한도가 적용될 수 있습니다.`,
     });
   }
   if (scenarioB_withBylaw.sec22ExcessEarnedWon > 0) {
@@ -1200,6 +1131,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
   }
 
   // 표 1: 구간별 근속기간 절상/절사 및 소득세법 §22③·법인세법 §44④ 한도 산출 명세
+  const excludedNote = excludedMonths > 0 ? ` · 제외월수 ${excludedMonths}개월 차감(영 §105① 단서)` : "";
   const periodCapRows = [
     {
       cells: [
@@ -1236,8 +1168,8 @@ export function evaluateRetirePaySim(rawInput = {}) {
         {
           text: "전액(100%) 퇴직소득 인정 최대 지급한도 (근로소득 전환 0원 상한)",
           note: periods.m1Sec22 > 0 && pre2012Method === "pro_rata" && scenarioB_withBylaw.allowedRetIncomeWon !== Number(optimalCapPayoutBig)
-            ? `퇴직소득공제 근속연수(법 §48①): ${periods.serviceYearsSec48}년 · 계획액(${formatKrw(plannedSeveranceWon)}) 지급 시에는 2011이전 안분액 증가로 퇴직소득 인정액이 ${formatKrw(scenarioB_withBylaw.allowedRetIncomeWon)}이 됨`
-            : `퇴직소득공제 근속연수(1년 미만 절상, 법 §48①): ${periods.serviceYearsSec48}년`,
+            ? `퇴직소득공제 근속연수(법 §48①): ${periods.serviceYearsSec48}년${excludedNote} · 계획액(${formatKrw(plannedSeveranceWon)}) 지급 시에는 2011이전 안분액 증가로 퇴직소득 인정액이 ${formatKrw(scenarioB_withBylaw.allowedRetIncomeWon)}이 됨`
+            : `퇴직소득공제 근속연수(1년 미만 절상, 법 §48①): ${periods.serviceYearsSec48}년${excludedNote}`,
         },
         `전체 ${periods.raw.total.fullMonths}개월 ${periods.raw.total.remDays}일`,
         "-",
@@ -1379,7 +1311,7 @@ export function evaluateRetirePaySim(rawInput = {}) {
       rowClass: "",
     },
     {
-      cells: ["7. 퇴직소득 결정세액 (국세 = 6 ÷ 12 × 근속연수) + 지방소득세(10%)", `${formatKrw(activeScenario.retTax.natTaxWon)} + ${formatKrw(activeScenario.retTax.localTaxWon)} = ${formatKrw(activeScenario.retTax.totalTaxWon)}`, "소득세법 §55② · 지방세법 §103조의3"],
+      cells: ["7. 퇴직소득 결정세액 (국세 = 6 ÷ 12 × 근속연수) + 지방소득세(10%)", `${formatKrw(activeScenario.retTax.natTaxWon)} + ${formatKrw(activeScenario.retTax.localTaxWon)} = ${formatKrw(activeScenario.retTax.totalTaxWon)}`, "소득세법 §55② · 지방세법 §92④·§103조의13①"],
       rowClass: "row-total",
     },
   ];
@@ -1395,9 +1327,9 @@ export function evaluateRetirePaySim(rawInput = {}) {
     isNonRealisticInterim
       ? {
         label: "비현실적 중간정산 가지급금 전환액",
-        tag: "당기 손금·퇴직소득 0원",
+        tag: "당기 법인 손금 0원",
         value: formatKrw(plannedSeveranceWon),
-        sub: "실제 퇴직 전까지 전액 업무무관 가지급금(연 4.6% 인정이자 상여) · 아래 비교표는 현실적 퇴직 가정 시 참고치",
+        sub: "실제 퇴직 전까지 전액 업무무관 가지급금(인정이자 상여) · 아래 비교표는 현실적 퇴직 가정 시 참고치",
         tone: "warn",
       }
       : {
@@ -1426,9 +1358,12 @@ export function evaluateRetirePaySim(rawInput = {}) {
 
   const cautions = [
     "근로소득 전환분 및 상여처분액에 대한 국민건강보험료·장기요양보험료 정산 증분(2026 직장 보수월액 상한 범위 내 부과)은 개인별 기존 보수월액에 따라 달라지므로 세금 합계와 별도로 확인하시기 바랍니다.",
-    "정관 또는 정관 위임 임원퇴직급여지급규정이 형식상 존재하더라도, 퇴직에 임박해 특정 대표이사·지배주주만을 위해 배수를 급격히 인상한 경우 대법원 판례상 실질적 이익처분(부당행위계산)으로 보아 전액 손금불산입될 수 있습니다.",
+    "정관 또는 정관 위임 임원퇴직급여지급규정이 형식상 존재하더라도, 퇴직에 임박해 특정 대표이사·지배주주만을 위해 배수를 급격히 인상한 경우에는 법인세법 시행령 제44조제4항제1호·제5항의 임원 퇴직급여 규정으로 인정되지 않아, 같은 조 제4항제2호의 1배수 산식 금액을 넘는 부분이 손금불산입될 수 있습니다(대법원 2016.2.18. 선고 2015두50153 판결).",
     "직원에서 임원으로 승진할 때 현실적 퇴직으로 퇴직금을 이미 정산받은 경우 임원 퇴직소득 한도 근무기간은 임원 취임일부터 기산합니다(국세청 서면-2024-원천-1030, 2024.12.19).",
   ];
+  if (excludedMonths > 0) {
+    cautions.push(`입력한 제외월수 ${excludedMonths}개월은 소득세법 시행령 제105조제1항 단서에 따라 퇴직소득세 근속연수에서만 뺐습니다. 임원 퇴직소득 한도의 근무기간(소득세법 제22조제4항제1호)과 정관 미비 시 법인 1배수 근속연수(법인세법 시행규칙 제22조제5항)에는 제외 규정이 없어 줄이지 않았으므로, 제외기간의 성격에 따라 달리 볼 여지가 있으면 개별 검토가 필요합니다.`);
+  }
 
   return {
     valid: true,

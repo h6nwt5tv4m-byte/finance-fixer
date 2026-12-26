@@ -1,6 +1,6 @@
-import * as E from "./engine.js?v=20261222a";
+import * as E from "./engine.js?v=20261226a";
 
-const UI_SCHEMA_VERSION = "20261222a";
+const UI_SCHEMA_VERSION = "20261226a";
 const VERSION_MESSAGE = "새 판본이 배포되어 화면과 계산 엔진의 판본이 일치하지 않습니다. 페이지를 새로고침한 뒤 다시 실행해 주세요.";
 
 const FIELD_UI = {
@@ -13,7 +13,7 @@ const FIELD_UI = {
   p1219RemDays: { unit: "일", placeholder: "예: 0", hint: "2012~2019 구간 1개월 미만 잔여일수 (0~30일)" },
   post2020FullMonths: { unit: "개월", placeholder: "예: 84", hint: "2020.01.01 이후 만 근무개월수" },
   post2020RemDays: { unit: "일", placeholder: "예: 0", hint: "2020.01.01 이후 1개월 미만 잔여일수 (0~30일)" },
-  excludedMonths: { unit: "개월", placeholder: "예: 0", hint: "퇴직급여 산정에서 제외되는 기간(없으면 0, 소득세법 시행령 §105① 단서)" },
+  excludedMonths: { unit: "개월", placeholder: "예: 0", hint: "퇴직급여 산정에서 제외되는 기간(없으면 0). 소득세법 시행령 §105① 단서에 따라 퇴직소득세 근속연수에서만 빼고, 임원 한도 근무기간·법인 1배수 근속연수는 줄이지 않습니다." },
 
   pre2012Method: { full: true, hint: "2011.12.31 이전 취임 임원만 해당합니다. 2012.01.01 이후 신설된 정관 규정은 2011.12.31 퇴직 가정 선택법에 사용할 수 없습니다(원천세과-60)." },
   pre2012HypotheticalWon: { unit: "원", placeholder: "예: 150,000,000", hint: "2011.12.31 당시 이미 유효했던 정관·위임규정에 따라 2011.12.31 퇴직 가정 시 받을 금액" },
