@@ -559,3 +559,73 @@ test("교차리뷰 F4 구간을 나눠 직접 입력해도 달력으로 센 전�
     }
   assert.ok(checked > 1000);
 });
+
+/* ================================================================== *
+ * 2026-12-26 재검토 지적 F3·M2 — 직접 입력도 말일에 시작·끝나는 기간을 날짜 입력과 똑같이 센다 (민법 §160③)
+ * ================================================================== */
+const manualOf = (raw) => ({
+  periodInputMode: "manual_periods",
+  pre2012FullMonths: raw.pre2012.fullMonths, pre2012RemDays: raw.pre2012.remDays,
+  p1219FullMonths: raw.p2012_2019.fullMonths, p1219RemDays: raw.p2012_2019.remDays,
+  post2020FullMonths: raw.post2020.fullMonths, post2020RemDays: raw.post2020.remDays,
+});
+
+test("재검토 F3 취임 2016-02-29·퇴직 2026-02-28: 46개월 3일 + 74개월을 직접 넣어도 근속 10년(120개월)이다", () => {
+  const dates = run({ hireDate: "2016-02-29", retireDate: "2026-02-28" });
+  // 2016-02-29 기산 120개월은 최종 월에 29일이 없어 2026-02-28(말일)에 만료한다 → 딱 10년
+  assert.deepEqual(dates.periods.raw.total, { fullMonths: 120, remDays: 0 });
+  assert.deepEqual([dates.periods.raw.p2012_2019, dates.periods.raw.post2020], [{ fullMonths: 46, remDays: 3 }, { fullMonths: 74, remDays: 0 }]);
+  const manual = run(manualOf(dates.periods.raw));
+  assert.equal(manual.periods.serviceYearsSec48, 10);
+  assert.deepEqual(manual.periods, dates.periods);
+  assert.deepEqual(manual.caps, dates.caps);
+  assert.equal(manual.activeScenario.totalCombinedTaxWon, dates.activeScenario.totalCombinedTaxWon);
+  assert.equal(manual.periods.totalIsSum, false);
+});
+
+test("재검토 M2 취임 2008-03-31·퇴직 2026-06-30: 세 구간을 직접 넣어도 전체 월수·한도가 날짜 입력과 같다", () => {
+  const dates = run({ hireDate: "2008-03-31", retireDate: "2026-06-30" });
+  assert.deepEqual(dates.periods.raw.total, { fullMonths: 219, remDays: 0 }); // 03-31 기산 219개월 → 06월에 31일이 없어 06-30 만료
+  const manual = run(manualOf(dates.periods.raw));
+  assert.equal(manual.periods.mTotSec22, 219);
+  assert.deepEqual(manual.periods, dates.periods);
+  assert.deepEqual(manual.caps, dates.caps);
+  assert.equal(manual.activeScenario.totalCombinedTaxWon, dates.activeScenario.totalCombinedTaxWon);
+});
+
+test("재검토 F3·M2 말일·윤일을 포함한 날짜 조합에서 직접 입력과 날짜 입력이 모두 같다", () => {
+  const p2 = (n) => String(n).padStart(2, "0");
+  const ends = [];
+  for (const y of [2008, 2011, 2012, 2016, 2019, 2020, 2026, 2028]) for (let m = 1; m <= 12; m++) {
+    const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (const d of new Set([1, 2, 15, 28, 29, 30, dim])) if (d <= dim) ends.push([y, m, d]);
+  }
+  let checked = 0;
+  for (const h of ends) for (const r of ends) {
+    if (h[0] * 1e4 + h[1] * 100 + h[2] > r[0] * 1e4 + r[1] * 100 + r[2]) continue;
+    const f = ([y, m, d]) => `${y}-${p2(m)}-${p2(d)}`;
+    const d = E.computeServicePeriods({ periodInputMode: "dates", hireDateStr: f(h), retireDateStr: f(r) });
+    const m = E.computeServicePeriods(manualOf(d.raw));
+    assert.deepEqual(m, d, `${f(h)} ~ ${f(r)}`);
+    checked++;
+  }
+  assert.ok(checked > 100_000, String(checked));
+});
+
+test("재검토 F3·M2 이어진 날짜로 되살릴 수 없는 구간 값이면 합계로 계산하고 그 사실을 알린다", () => {
+  const tag = (r) => r.view.alerts.filter((a) => a.tag === "근무기간 확인");
+  // 가운데 구간이 60개월뿐인데 앞뒤 구간에 모두 근무기간이 있다
+  const gap = run({ ...manualOf({ pre2012: { fullMonths: 10, remDays: 0 }, p2012_2019: { fullMonths: 60, remDays: 0 }, post2020: { fullMonths: 12, remDays: 0 } }) });
+  assert.equal(gap.periods.totalIsSum, true);
+  assert.deepEqual(gap.periods.raw.total, { fullMonths: 82, remDays: 0 });
+  assert.equal(tag(gap).length, 1);
+  assert.match(tag(gap)[0].body, /전체 82개월 0일로 보았으므로/);
+  // 10개월 1일은 2월 31일에 시작해야 하므로 달력에 없다
+  const impossible = run({ ...manualOf({ pre2012: { fullMonths: 0, remDays: 0 }, p2012_2019: { fullMonths: 10, remDays: 1 }, post2020: { fullMonths: 12, remDays: 0 } }) });
+  assert.equal(impossible.periods.totalIsSum, true);
+  assert.equal(tag(impossible).length, 1);
+  // 구간이 하나뿐이면 그 구간이 곧 전체라 알림이 없다
+  const single = run({ ...manualOf({ pre2012: { fullMonths: 0, remDays: 0 }, p2012_2019: { fullMonths: 0, remDays: 0 }, post2020: { fullMonths: 62, remDays: 30 } }) });
+  assert.equal(single.periods.totalIsSum, false);
+  assert.equal(tag(single).length, 0);
+});

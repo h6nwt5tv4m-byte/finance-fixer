@@ -199,6 +199,62 @@ const ERA2_START = Object.freeze({ y: 2012, m: 1, d: 1 });
 const ERA2_END = Object.freeze({ y: 2019, m: 12, d: 31 });
 const ERA3_START = Object.freeze({ y: 2020, m: 1, d: 1 });
 
+/** 취임일~퇴직일을 세 구간과 전체의 (만 개월수, 잔여 일수)로 나눈다. */
+function splitServicePeriod(hire, retire) {
+  let e1 = { fullMonths: 0, remDays: 0 };
+  let e2 = { fullMonths: 0, remDays: 0 };
+  let e3 = { fullMonths: 0, remDays: 0 };
+  const tot = diffInclusiveMonthsDays(hire, retire);
+  if (cmpYmd(hire, ERA1_END) <= 0) {
+    e1 = diffInclusiveMonthsDays(hire, minYmd(retire, ERA1_END));
+  }
+  if (cmpYmd(retire, ERA2_START) >= 0 && cmpYmd(hire, ERA2_END) <= 0) {
+    e2 = diffInclusiveMonthsDays(maxYmd(hire, ERA2_START), minYmd(retire, ERA2_END));
+  }
+  if (cmpYmd(retire, ERA3_START) >= 0) {
+    e3 = diffInclusiveMonthsDays(maxYmd(hire, ERA3_START), retire);
+  }
+  return { e1, e2, e3, tot };
+}
+
+/** 12월 31일(endYear)에 끝나는 기간이 (만 개월수, 잔여 일수)일 때의 기산일. 달력에 없는 날이면 null */
+function startOfPeriodToDec31(endYear, { fullMonths, remDays }) {
+  // 잔여 일수 r 이 있으면 12월에서 만 개월수만큼 앞선 달의 (32 − r)일, 없으면 그 다음 달 1일이 기산일이다
+  const totalM = endYear * 12 + 11 - fullMonths + (remDays > 0 ? 0 : 1);
+  const y = Math.floor(totalM / 12);
+  const m = (totalM % 12) + 1;
+  const d = remDays > 0 ? 32 - remDays : 1;
+  return d <= daysInMonth(y, m) ? { y, m, d } : null;
+}
+
+/** 1월 1일(startYear)에 시작하는 기간이 (만 개월수, 잔여 일수)일 때의 끝나는 날. 달력에 없는 날이면 null */
+function endOfPeriodFromJan1(startYear, { fullMonths, remDays }) {
+  const totalM = startYear * 12 + fullMonths - (remDays > 0 ? 0 : 1);
+  const y = Math.floor(totalM / 12);
+  const m = (totalM % 12) + 1;
+  const dim = daysInMonth(y, m);
+  const d = remDays > 0 ? remDays : dim;
+  return d <= dim ? { y, m, d } : null;
+}
+
+/**
+ * 직접 입력한 구간별 월수·일수에서 취임일과 퇴직일을 되살린다.
+ * 구간이 12월 31일과 1월 1일에 끊기므로 앞 구간 값으로 취임일이, 뒤 구간 값으로 퇴직일이 하나로 정해진다.
+ * 구간 월수·일수를 그냥 더하면 말일에 시작하거나 끝나는 기간(예: 2016-02-29~2026-02-28)에서 민법 §160③의 만료일과 1개월까지 어긋난다.
+ * 이어지지 않는 구간이거나 달력에 없는 날이 나오면 null.
+ */
+function restoreServiceDates(eras) {
+  const has = eras.map((e) => e.fullMonths > 0 || e.remDays > 0);
+  const first = has.indexOf(true);
+  const last = has.lastIndexOf(true);
+  if (first < 0 || first === last) return null;
+  // 2011년 이전과 2020년 이후에 모두 근무했으면 가운데 구간은 96개월을 꽉 채워야 이어진 기간이다
+  if (last - first === 2 && !(eras[1].fullMonths === 96 && eras[1].remDays === 0)) return null;
+  const hire = startOfPeriodToDec31(first === 0 ? ERA1_END.y : ERA2_END.y, eras[first]);
+  const retire = endOfPeriodFromJan1(last === 1 ? ERA2_START.y : ERA3_START.y, eras[last]);
+  return hire && retire ? { hire, retire } : null;
+}
+
 /**
  * 날짜 또는 수동 구간 입력으로부터 3개 구간 및 3가지 세법상 근속기간 절상/절사 값을 산출한다.
  *  1) 소득세법 §22④1호·영 §42조의2⑥: 각 구간 개월 수 계산, 1개월 미만은 1개월로 절상
@@ -221,6 +277,7 @@ export function computeServicePeriods({
   let e2 = { fullMonths: 0, remDays: 0 };
   let e3 = { fullMonths: 0, remDays: 0 };
   let tot = { fullMonths: 0, remDays: 0 };
+  let totalIsSum = false; // 직접 입력한 구간이 하나의 이어진 기간으로 맞춰지지 않아 합계로 계산했는지
 
   if (periodInputMode === "dates") {
     const hire = parseYmd(hireDateStr);
@@ -229,16 +286,7 @@ export function computeServicePeriods({
     if (!retire) return { ok: false, error: "「현실적 퇴직일」을 YYYY-MM-DD 형식의 유효한 달력 날짜로 입력해 주세요." };
     if (cmpYmd(hire, retire) > 0) return { ok: false, error: "「현실적 퇴직일」은 「임원 취임일」 이후여야 합니다." };
 
-    tot = diffInclusiveMonthsDays(hire, retire);
-    if (cmpYmd(hire, ERA1_END) <= 0) {
-      e1 = diffInclusiveMonthsDays(hire, minYmd(retire, ERA1_END));
-    }
-    if (cmpYmd(retire, ERA2_START) >= 0 && cmpYmd(hire, ERA2_END) <= 0) {
-      e2 = diffInclusiveMonthsDays(maxYmd(hire, ERA2_START), minYmd(retire, ERA2_END));
-    }
-    if (cmpYmd(retire, ERA3_START) >= 0) {
-      e3 = diffInclusiveMonthsDays(maxYmd(hire, ERA3_START), retire);
-    }
+    ({ e1, e2, e3, tot } = splitServicePeriod(hire, retire));
   } else {
     if (p1219FullMonths > 96 || (p1219FullMonths === 96 && p1219RemDays > 0)) {
       return { ok: false, error: "2012.01.01~2019.12.31 구간 근무기간은 최대 96개월(8년)을 초과할 수 없습니다." };
@@ -246,13 +294,20 @@ export function computeServicePeriods({
     e1 = { fullMonths: pre2012FullMonths, remDays: pre2012RemDays };
     e2 = { fullMonths: p1219FullMonths, remDays: p1219RemDays };
     e3 = { fullMonths: post2020FullMonths, remDays: post2020RemDays };
-    // 구간별 남은 일수의 합은 31일부터 1개월로 본다. 구간이 12월 31일에 끊기므로 앞 구간의 남은 날과 뒤 구간의 남은 날을 더해
-    // 꽉 찬 1개월이 되면 항상 31일이다. 30일까지는 1개월 미만이라 법인 1배수 근속기간에 넣지 않는다(법인세법 시행규칙 §22⑤).
-    const sumDays = e1.remDays + e2.remDays + e3.remDays;
-    tot = {
-      fullMonths: e1.fullMonths + e2.fullMonths + e3.fullMonths + Math.floor(sumDays / 31),
-      remDays: sumDays % 31,
-    };
+    const dates = restoreServiceDates([e1, e2, e3]);
+    if (dates) {
+      ({ e1, e2, e3, tot } = splitServicePeriod(dates.hire, dates.retire));
+    } else {
+      // 구간이 하나뿐이면 그 구간이 곧 전체다. 둘 이상인데 이어진 날짜로 되살릴 수 없으면 월수·일수를 더하고 남은 일수는 31일부터
+      // 1개월로 본다(30일까지는 1개월 미만이라 법인 1배수 근속기간에 넣지 않는다 — 법인세법 시행규칙 §22⑤).
+      const eras = [e1, e2, e3];
+      const sumDays = e1.remDays + e2.remDays + e3.remDays;
+      tot = {
+        fullMonths: e1.fullMonths + e2.fullMonths + e3.fullMonths + Math.floor(sumDays / 31),
+        remDays: sumDays % 31,
+      };
+      totalIsSum = eras.filter((e) => e.fullMonths > 0 || e.remDays > 0).length > 1;
+    }
     if (tot.fullMonths === 0 && tot.remDays === 0) {
       return { ok: false, error: "총 임원 근무기간이 최소 1일 이상이어야 합니다." };
     }
@@ -296,6 +351,7 @@ export function computeServicePeriods({
       post2020: { fullMonths: m3Full, remDays: d3Rem },
       total: { fullMonths: tot.fullMonths, remDays: tot.remDays },
     },
+    totalIsSum,
     excludedMonths,
     sec48NetFullMonths,
     m1Sec22,
@@ -1121,6 +1177,14 @@ export function evaluateRetirePaySim(rawInput = {}) {
       tag: "3배수 vs 2배수 이중구조",
       title: `적격 정관이 있어도 소득세법 §22③ 한도 초과분 ${formatKrw(scenarioB_withBylaw.sec22ExcessEarnedWon)}은 근로소득 한계세율(${formatPct(scenarioB_withBylaw.excessMarginalRate, 2)})로 과세됩니다`,
       body: "정관 지급배수는 '법인세 손금산입 한도'일 뿐이며, 개인 소득세는 2012~2019년 3배수·2020년 이후 2배수 한도를 초과하는 금액을 무조건 퇴직연도 근로소득으로 합산 과세합니다. 한도 초과분을 퇴직금으로 한꺼번에 받을지, 재직 중 적정 급여·배당으로 분산할지 사전 비교가 필요합니다.",
+    });
+  }
+  if (periods.totalIsSum) {
+    alerts.push({
+      level: "warn",
+      tag: "근무기간 확인",
+      title: "직접 입력한 구간들이 하나의 이어진 근무기간으로 맞춰지지 않아 전체 기간을 합계로 계산했습니다",
+      body: `가운데 구간(2012~2019)이 96개월보다 짧은데 앞뒤 구간에 모두 근무기간이 있거나, 입력한 월수·일수에 맞는 취임일·퇴직일이 달력에 없습니다. 구간별 월수와 남은 일수를 더해(31일을 1개월로) 전체 ${periods.raw.total.fullMonths}개월 ${periods.raw.total.remDays}일로 보았으므로 근속연수와 한도가 실제와 1개월 안팎 다를 수 있습니다. 취임일과 퇴직일을 아시면 달력 입력으로 다시 계산해 주세요.`,
     });
   }
   if (periods.raw.total.remDays > 0) {
