@@ -3,16 +3,26 @@
  * 국고·지방보조금 정산 불인정 리스크 & 검증·회계감사 의무 자가진단기
  * 순수 ES 모듈 (외부 의존성 0개, 브라우저 및 Node.js 겸용, BigInt 0원 오차 정수 연산)
  *
- * 법령 기준일: 2026-12-20 (국가법령정보센터 현행 법령 원문 검증)
+ * 법령 기준일: 2026-12-26 (국가법령정보센터 현행 법령 원문 검증)
  *  - 보조금 관리에 관한 법률 제22조·제27조·제27조의2·제30조·제31조·제33조의2 (시행 2026-06-02)
  *  - 보조금 관리에 관한 법률 시행령 제12조·제12조의2·제12조의3 (시행 2026-12-03)
  *  - 지방자치단체 보조금 관리에 관한 법률 제17조·제18조 (시행 2026-10-20)
  *  - 지방자치단체 보조금 관리에 관한 법률 시행령 제10조·제11조 (시행 2026-11-17)
  *  - 국고보조금 통합관리지침 제21조 (2,000만 원 초과 물품·용역 나라장터·조달 계약)
  *  - 주식회사 등의 외부감사에 관한 법률 제2조제7호·제6조제6항 · 공인회계사법 제21조제2항
+ *
+ * 2026-12-26 법령 원문 대조 반영 (판정 금액 기준·불인정 산식은 그대로, 안내 문구와 판정 표시만 보완)
+ *  - 보조금법 시행령 제12조의2제2항 단서 · 통합관리지침 제28조제1항 단서 (공기업·준정부기관 고시 금액, 공공기관·지방공기업 결산서 갈음)
+ *  - 보조금법 제27조의2제1항 단서·제2항 · 지방보조금법 제18조제1항 단서·제2항 (10억 원 이상이면 생략·갈음이어도 특정사업자)
+ *  - 지방보조금법 시행령 제9조제1항 (지방보조금 실적보고 2개월 — 지방자치단체 예외 없음)
+ *  - 지방보조금 관리기준(행정안전부예규) 제8조제4항·제14조·제22조제1항 (지방 전용 사업 계약 절차, 검증 감사인의 외부회계감사 제한)
+ *  - 보조금법 제2조제4호 (간접보조금 = 보조금을 재원의 전부 또는 일부로 한 급부금)
+ *  - 통합관리지침 제23조·제26조제3항 (자기부담금 우선 집행, 집행잔액은 재원별 사용금액 잔액 기준)
+ *  - 보조사업 실적보고서 및 정산보고서 작성지침 제6조 · 보조금법 제23조 · 지방보조금법 제14조 (경비 배분 변경 승인과 경미한 사항)
+ *  - 부가가치세법 제39조제1항 (면세사업등·비영업용 승용차·기업업무추진비 관련 매입세액 불공제)
  */
 
-export const AS_OF_DATE = "2026-12-20";
+export const AS_OF_DATE = "2026-12-26";
 export const SCHEMA_VERSION = "20261222a";
 export const BASIS_LABEL = `법령 기준일 ${AS_OF_DATE} · 국고·지방보조금 현행 법령 및 실무 정산검증 기준`;
 
@@ -682,6 +692,20 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   const bothVerifyAndSpecificAuditActive = (natVerifyRequired || locVerifyRequired) && (natAuditActive || locAuditActive);
   const dualVerifyAndAudit = (natVerifyRequired || locVerifyRequired) && (natAuditSubOtherLaw || locAuditSubOtherLaw);
   const sameCpaIndependenceWarning = existingAuditStatus === "same_cpa" || bothVerifyAndSpecificAuditActive;
+  // 지방보조금 관리기준 §22①2호: 지방보조금 검증 감사인은 검증 기간 중 같은 지방보조사업자의 외부회계감사 불가(지방자치단체의 장 승인 시 예외)
+  const localVerifyExternalAuditRestriction = locVerifyRequired && existingAuditStatus === "same_cpa";
+  // 영 §12조의2② 단서 · 통합관리지침 §28① 단서: 공기업·준정부기관 고시 금액, 공공기관·지방공기업 결산서 갈음
+  const publicCorpVerifyNote = recipientType === "public_corp" && effectiveNationalProject > 0;
+  // 보조금법 §2 4호: 지자체가 국비에 지방비를 더해 교부한 간접보조금은 합계액이 기준 금액이 될 수 있음(판정은 바꾸지 않고 확인 대상으로만 표시)
+  // 지방 칸만으로 이미 지방 검증(3억) 대상이거나 지방 감사(10억)가 실제 의무로 표시되면 합산 확인 안내는 붙이지 않는다.
+  // 지방 감사가 2년 계속 생략·타법 갈음이면(지방보조금법 §18① 단서·② — 지방자치단체의 장에게 내는 보고서) 중앙관서의 장에게 내는
+  // 감사보고서(보조금법 §27조의2①)는 따로 남을 수 있으므로 합산 확인 안내를 그대로 붙인다
+  const natVerifyCombinedCheck = !isLocalGov && !natVerifyRequired && !locVerifyRaw
+    && effectiveNationalProject > 0 && effectiveLocalProject > 0
+    && effectiveNationalProject + effectiveLocalProject >= THRESHOLDS.NATIONAL_VERIFY_WON;
+  const natAuditCombinedCheck = !isLocalGov && !natAuditRaw && !locAuditActive
+    && nationalOrgTotal > 0 && localOrgTotal > 0
+    && nationalOrgTotal + localOrgTotal >= THRESHOLDS.SPECIFIC_AUDIT_WON;
 
   // 3) 업무 범위 확인 계산
   const feeEstimate = computeFeeEstimate({feeMode});
@@ -700,7 +724,7 @@ export function evaluateSubsidyRisk(rawInput = {}) {
       const supply = roundHalfUpDivBig(gross * 10n, 11n);
       p01Hard = gross - supply;
       p01Status = "disallow";
-      p01Note = `과세사업자 매입세액공제 가능분 역산(공급가액 ${formatKrw(Number(supply))}, 부가세 ${formatKrw(Number(p01Hard))}) — 부가세액 집행취소 또는 자부담 외 복원 대상`;
+      p01Note = `과세사업자 매입세액공제 가능분 역산(공급가액 ${formatKrw(Number(supply))}, 부가세 ${formatKrw(Number(p01Hard))}) — 부가세액 집행취소 또는 자부담 외 복원 대상. 다만 과세유형이 아니라 실제 공제·환급 여부로 갈리므로, 보조사업이 면세·비과세(고유목적)사업에 속하거나 승용차 임차·유지, 기업업무추진비 등 불공제 지출이면 공제받지 못한 부가세는 집행액에 포함될 수 있음(부가가치세법 §39①, 사업별 지침이 달리 정하면 그 지침 우선)`;
     } else {
       p01Safe = gross;
       p01Status = "safeharbor";
@@ -771,8 +795,15 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   // P05: 2,000만 원 초과 물품·용역 나라장터 미경유 (통합관리지침 §21)
   let p05Cond = 0n;
   let p05Note = "추정가격 2,000만 원 초과 조달 미경유 해당 없음";
+  // 통합관리지침 §21은 국고보조·간접보조사업 규정 — 지방보조금만 받은 사업은 지방보조금 관리기준 §14·§8④(교부조건의 지방계약법령 절차)
+  const p05LocalOnly = recipientType === "private" && nationalProject === 0 && localProject > 0
+    && p05_noG2bContractSupplySpend > THRESHOLDS.G2B_PROCUREMENT_WON;
   if (p05_noG2bContractSupplySpend > 0) {
-    if (recipientType === "private" && p05_noG2bContractSupplySpend > THRESHOLDS.G2B_PROCUREMENT_WON) {
+    if (p05LocalOnly) {
+      p05Cond = BigInt(p05_noG2bContractSupplySpend);
+      p05Note = "지방보조금만 받은 민간 사업의 2,000만 원 초과 물품·용역(동일 거래처 분할합산 포함) — 국고보조금 통합관리지침 §21이 아니라 지방보조금 관리기준 §14·§8④에 따라 교부조건에 붙은 지방계약법령 절차를 따름(자비 부담률 50% 이상 등은 제외). 즉시 불인정 단정 전 교부조건 확인·교부 지자체 질의 필수"
+        + (selfBurdenProject * 2 >= totalProjectCost ? " — 이 사업은 자비 부담률이 50% 이상이어서 그 교부조건 대상에서 빠질 수 있음" : "");
+    } else if (recipientType === "private" && p05_noG2bContractSupplySpend > THRESHOLDS.G2B_PROCUREMENT_WON) {
       p05Cond = BigInt(p05_noG2bContractSupplySpend);
       p05Note = "민간보조사업자 추정가격(공급가액) 2,000만 원 초과 물품·용역(동일 거래처 분할합산 포함) — 즉시 불인정 단정 전 대관·임차 해당 여부 및 중앙관서 예외승인 소명·교부기관 질의 필수(통합관리지침 §21, 2020.1.2부터 2천만 기준)";
     } else if (recipientType !== "private") {
@@ -783,7 +814,9 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   }
   points.push({
     code: "05",
-    title: "단일·분할 물품·용역 추정가격 2,000만 원 초과 나라장터·조달 절차 점검 (§21)",
+    title: p05LocalOnly
+      ? "단일·분할 물품·용역 2,000만 원 초과 계약 절차 점검 (지방보조금 관리기준 §14 · 교부조건)"
+      : "단일·분할 물품·용역 추정가격 2,000만 원 초과 나라장터·조달 절차 점검 (§21)",
     inputWon: p05_noG2bContractSupplySpend,
     hardDisallowedWon: 0,
     conditionalWon: Number(p05Cond),
@@ -936,7 +969,7 @@ export function evaluateSubsidyRisk(rawInput = {}) {
     safeHarborWon: Number(p10Safe),
     status: p10Hard > 0n ? "disallow" : p10Cond > 0n ? "conditional" : p10Safe > 0n ? "safeharbor" : "clean",
     note: p10Hard > 0n
-      ? `사전 변경승인 없는 세목 초과·전용 ${formatKrw(Number(p10Hard))} 불인정(타 세목 여유잔액과 임의 상계 불가)`
+      ? `사전 변경승인 없는 세목 초과·전용 ${formatKrw(Number(p10Hard))} 불인정(타 세목 여유잔액과 임의 상계 불가) — 비목 간 전용이거나 교부조건·사업 지침이 세목 단위 승인을 요구하는 경우 기준이며, 경미한 사항으로 정해진 같은 비목 안 세목 조정은 제외`
       : p10Cond > 0n
         ? `프로그램별 몫 강제 사업으로 변경예산서 승인 확인 필요(${formatKrw(Number(p10Cond))})`
         : p10Safe > 0n
@@ -948,14 +981,14 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   const p11Safe = BigInt(p11_fundSourceMismatchSpend);
   points.push({
     code: "11",
-    title: "계획 대비 국고↔자부담 재원 구분 불일치 (최종 정산 시 비율 자동조정)",
+    title: "계획 대비 국고↔자부담 재원 구분 불일치 (구분 차이만으로는 불인정 아님)",
     inputWon: p11_fundSourceMismatchSpend,
     hardDisallowedWon: 0,
     conditionalWon: 0,
     safeHarborWon: Number(p11Safe),
     status: p11Safe > 0n ? "safeharbor" : "clean",
     note: p11Safe > 0n
-      ? "증빙·한도·세목 총액 예산에 문제가 없다면 개별 건의 국고/자부담 재원 배분 차이만으로는 보완요청·불인정 사유가 아님(최종 정산 단계에서 총 재원비율로 정산)"
+      ? "증빙·한도·세목 총액 예산에 문제가 없다면 개별 건의 국고/자부담 재원 배분 차이만으로는 보완요청·불인정 사유가 아님. 다만 보조금시스템 사업은 재원별 사용금액 잔액이 반납액을 정하고 자기부담금을 확보·집행하지 못하면 반납·감액될 수 있으며(통합관리지침 §23·§26③), 총 재원비율 정산은 교부조건·사업 지침이 그렇게 정한 경우에 한함"
       : "재원 구분 불일치 없음",
   });
 
@@ -1060,12 +1093,27 @@ export function evaluateSubsidyRisk(rawInput = {}) {
 
   // 판정 배지 및 헤드라인 구성
   const activeMandates = [];
-  if (natVerifyRequired) activeMandates.push("국고 정산보고서 검증(1억↑)");
+  if (natVerifyRequired) {
+    activeMandates.push(publicCorpVerifyNote ? "국고 정산보고서 검증(1억↑ · 공공기관 특례 확인)" : "국고 정산보고서 검증(1억↑)");
+  }
   if (locVerifyRequired) {
     activeMandates.push(locDupPlannedConditional ? "지방 정산검증(3억↑ · 국고 통합검증 완료 시 면제)" : "지방 정산보고서 검증(3억↑)");
   }
   if (natAuditActive) activeMandates.push("국고 특정사업자 회계감사(연 10억↑)");
   if (locAuditActive) activeMandates.push("지방 특정사업자 회계감사(연 10억↑)");
+
+  // 10억 원 이상이면 생략·갈음에 해당해도 특정사업자 지위는 유지된다(보조금법 §27조의2① 단서·② · 지방보조금법 §18① 단서·②)
+  const specificStatusNotes = [];
+  if (natAuditExempt2Yr) specificStatusNotes.push("국고 특정사업자(연 10억↑ · 해당 연도 감사보고서 생략 가능)");
+  if (natAuditSubOtherLaw) specificStatusNotes.push("국고 특정사업자(연 10억↑ · 타법 감사 관련 보고서로 갈음 제출, 보조사업 감사의견 포함)");
+  if (locAuditExempt2Yr) specificStatusNotes.push("특정지방보조사업자(연 10억↑ · 해당 연도 감사보고서 생략 가능)");
+  if (locAuditSubOtherLaw) specificStatusNotes.push("특정지방보조사업자(연 10억↑ · 타법 감사 관련 보고서로 갈음 제출, 지방보조사업 감사의견 포함)");
+  const hasSubstituteReport = natAuditSubOtherLaw || locAuditSubOtherLaw;
+
+  // 지자체 경유 국비+지방비 합산 기준 확인 대상(판정 자체는 국고 칸 기준 그대로)
+  const combinedCheckNotes = [];
+  if (natVerifyCombinedCheck) combinedCheckNotes.push("지자체 경유 사업이면 국비+지방비 합산 1억↑ 여부 교부기관 확인");
+  if (natAuditCombinedCheck) combinedCheckNotes.push("지자체 경유분이면 기관 합산 국비+지방비 10억↑ 여부 교부기관 확인");
 
   const hasDisallowanceRisk = hardDisallowedTotal > 0 || unreturnedInterestTotal > 0;
   const hasConditionalRisk = conditionalReviewTotal > 0;
@@ -1073,15 +1121,37 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   let badge = { text: "법정 의무 없음 · 정산 양호", tone: "ok" };
   if (hasDisallowanceRisk) {
     badge = { text: "불인정·반납 리스크 검출", tone: "danger" };
-  } else if (activeMandates.length > 0 || hasConditionalRisk) {
-    badge = { text: activeMandates.length > 0 ? "법정 검증·감사 대상" : "보완·소명 확인 필요", tone: "warn" };
+  } else if (activeMandates.length > 0) {
+    badge = { text: "법정 검증·감사 대상", tone: "warn" };
+  } else if (specificStatusNotes.length > 0) {
+    badge = { text: hasSubstituteReport ? "특정사업자 · 갈음 보고서 제출 대상" : "특정사업자 · 해당 연도 감사보고서 생략 가능", tone: "warn" };
+  } else if (hasConditionalRisk) {
+    badge = { text: "보완·소명 확인 필요", tone: "warn" };
+  } else if (combinedCheckNotes.length > 0) {
+    badge = { text: "검증·감사 대상 여부 확인 필요", tone: "warn" };
   }
 
-  const mandateHeadline = isLocalGov
-    ? "지방자치단체 수행분(외부 검증·감사 제외, 실적보고 3개월 내)"
-    : activeMandates.length > 0
-      ? `${activeMandates.join(" + ")} 대상`
-      : "법정 외부 정산검증·특정사업자 회계감사 기준 미만";
+  // 지방자치단체 실적보고 기한: 국고(간접)보조금 3개월(보조금법 시행령 §12①), 지방보조금 2개월(지방보조금법 시행령 §9① — 지자체 예외 없음)
+  const localGovReportDeadline = effectiveNationalProject > 0 && effectiveLocalProject === 0
+    ? "3개월"
+    : effectiveLocalProject > 0 && effectiveNationalProject === 0
+      ? "2개월"
+      : "국고 3개월·지방보조금 2개월";
+
+  let mandateHeadline;
+  if (isLocalGov) {
+    mandateHeadline = `지방자치단체 수행분(외부 검증·감사 제외, 실적보고 ${localGovReportDeadline} 내)`;
+  } else if (activeMandates.length > 0) {
+    mandateHeadline = `${activeMandates.join(" + ")} 대상`
+      + (specificStatusNotes.length > 0 ? ` · ${specificStatusNotes.join(" · ")}` : "");
+  } else if (specificStatusNotes.length > 0) {
+    mandateHeadline = specificStatusNotes.join(" + ");
+  } else {
+    mandateHeadline = "법정 외부 정산검증·특정사업자 회계감사 기준 미만";
+  }
+  if (!isLocalGov && combinedCheckNotes.length > 0) {
+    mandateHeadline += ` (${combinedCheckNotes.join(" · ")})`;
+  }
 
   const headline = `${mandateHeadline} — 예상 불인정·제외액 ${formatKrw(hardDisallowedTotal)} (보조금 환수·이자반납 추정 ${formatKrw(totalDirectReturnAndClawback)})`;
 
@@ -1092,11 +1162,73 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   // 경보 목록 생성
   const alerts = [];
   if (bothVerifyAndSpecificAuditActive) {
+    // 국고 검증은 검증지침 §6 2호(중앙관서의 장 승인), 지방보조금 검증은 지방보조금 관리기준 §22① 2호(지방자치단체의 장 승인)
+    const natBasisText = "기획예산처 「보조사업 정산보고서 검증지침」 제6조제2호(시행 2024-10-22)에 따라 정산보고서 검증기관은 검증 수행 기간 중 동일 보조(간접보조)사업자에 대한 「보조사업자 회계감사 세부기준」상 특정사업자 회계감사를 동시에 수행할 수 없습니다(중앙관서의 장의 사전 승인을 받은 경우만 예외).";
+    const locBasisText = "행정안전부 「지방보조금 관리기준」 제22조제1항제2호(시행 2026-08-18)에 따라 지방보조금 정산보고서 검증 감사인은 검증업무 수행 기간 중 같은 지방보조사업자에 대한 외부회계감사를 수행할 수 없습니다(지방보조사업자가 해당 지방자치단체의 장의 승인을 받은 경우만 예외).";
+    // 검증지침 §6 2호는 「보조사업자 회계감사 세부기준」상 회계감사(국고 특정사업자 감사)만 가리킨다. 국고 검증과 함께 있는 감사가
+    // 지방보조금법 §18 감사뿐이면 2호·5호(이해상충 업무) 해당 여부가 문언으로 확정되지 않으므로 금지로 단정하지 않고 확인 대상으로 적는다
+    const natLocalAuditCheckText = "기획예산처 「보조사업 정산보고서 검증지침」 제6조(시행 2024-10-22)는 국고 정산보고서 검증기관이 검증 수행 기간 중 같은 보조(간접보조)사업자에 대하여 「보조사업자 회계감사 세부기준」에서 규정하고 있는 회계감사(제2호)와 그 밖에 검증업무와 이해상충의 소지가 있는 업무(제5호)를 수행할 수 없게 합니다(중앙관서의 장의 승인을 받은 경우만 예외). 지방보조금법 제18조에 따른 특정지방보조사업자 회계감사가 여기에 해당하는지는 문언만으로 확정되지 않으므로, 국고 정산검증과 이 감사를 같은 감사인에게 맡기려면 교부 부처에 먼저 확인하세요.";
+    const splitText = "따라서 원칙적으로 '정산검증 감사인'과 '특정사업자 회계감사인'을 서로 다른 회계법인·감사반으로 분리 선임해야 합니다.";
+    let concurrentLevel = "danger";
+    let concurrentTag = "동시수임 금지 원칙";
+    let concurrentTitle = "동일 감사인의 정산보고서 검증(1억↑) + 특정사업자 회계감사(10억↑) 동시수임 제한 (검증지침 제6조제2호)";
+    let concurrentBody = `${natBasisText} ${splitText}`;
+    if (locVerifyRequired && !natVerifyRequired) {
+      concurrentTitle = "동일 감사인의 지방보조금 정산검증(3억↑) + 특정사업자 회계감사(10억↑) 동시수임 제한 (지방보조금 관리기준 제22조제1항)";
+      concurrentBody = `${locBasisText} ${splitText}`;
+    } else if (locVerifyRequired && natVerifyRequired && natAuditActive) {
+      concurrentTitle = "동일 감사인의 정산보고서 검증(국고 1억↑·지방 3억↑) + 특정사업자 회계감사(10억↑) 동시수임 제한 (검증지침 제6조제2호 · 지방보조금 관리기준 제22조제1항)";
+      concurrentBody = `${natBasisText} ${locBasisText} ${splitText}`;
+    } else if (locVerifyRequired && natVerifyRequired) {
+      // 국고·지방 검증 + 지방 감사만: 지방 검증 쪽 제한(관리기준 §22①2호)은 그대로, 국고 검증 쪽은 확인 대상
+      concurrentTitle = "동일 감사인의 정산보고서 검증(국고 1억↑·지방 3억↑) + 특정지방보조사업자 회계감사(10억↑) 동시수임 제한 (지방보조금 관리기준 제22조제1항 · 국고 검증은 교부 부처 확인)";
+      concurrentBody = `${locBasisText} ${splitText} ${natLocalAuditCheckText}`;
+    } else if (!natAuditActive) {
+      // 국고 검증 + 지방 감사만
+      concurrentLevel = "warn";
+      concurrentTag = "동시수임 제한 확인";
+      concurrentTitle = "국고 정산보고서 검증(1억↑)과 특정지방보조사업자 회계감사(10억↑)를 같은 감사인에게 맡기려면 교부 부처 확인이 필요합니다 (검증지침 제6조제2호·제5호)";
+      concurrentBody = natLocalAuditCheckText;
+    }
+    alerts.push({
+      level: concurrentLevel,
+      tag: concurrentTag,
+      title: concurrentTitle,
+      body: concurrentBody,
+    });
+  }
+  if (localVerifyExternalAuditRestriction) {
     alerts.push({
       level: "danger",
-      tag: "동시수임 금지 원칙",
-      title: "동일 감사인의 정산보고서 검증(1억↑) + 특정사업자 회계감사(10억↑) 동시수임 제한 (검증지침 제6조제2호)",
-      body: "기획예산처 「보조사업 정산보고서 검증지침」 제6조제2호(시행 2024-10-22)에 따라 정산보고서 검증기관은 검증 수행 기간 중 동일 보조(간접보조)사업자에 대한 「보조사업자 회계감사 세부기준」상 특정사업자 회계감사를 동시에 수행할 수 없습니다(중앙관서의 장의 사전 승인을 받은 경우만 예외). 따라서 원칙적으로 '정산검증 감사인'과 '특정사업자 회계감사인'을 서로 다른 회계법인·감사반으로 분리 선임해야 합니다.",
+      tag: "지방보조금 동시수임 제한",
+      title: "지방보조금 정산검증(3억↑)을 현재 외부감사인에게 맡기려면 지방자치단체의 장 승인이 필요할 수 있습니다 (지방보조금 관리기준 제22조제1항)",
+      body: "행정안전부 「지방보조금 관리기준」 제22조제1항제2호(시행 2026-08-18)에 따라 지방보조금 정산보고서 검증 감사인은 검증업무 수행 기간 중 같은 지방보조사업자에 대한 외부회계감사를 수행할 수 없습니다(지방보조사업자가 해당 지방자치단체의 장의 승인을 받은 경우만 예외). 외감법 등 다른 법률에 따른 회계감사를 맡고 있는 현재 감사인에게 지방보조금 정산검증을 함께 의뢰하려면 교부 지자체에 승인 필요 여부를 먼저 확인하세요.",
+    });
+  }
+  if (publicCorpVerifyNote) {
+    alerts.push({
+      level: "warn",
+      tag: "공공기관 검증 특례",
+      title: "공기업·준정부기관·지방공기업은 정산검증 기준 금액과 갈음 서류가 민간과 다를 수 있습니다",
+      body: "공기업·준정부기관 등은 1억 원 대신 기획예산처장관이 정하여 고시하는 금액이 검증 기준이 될 수 있고(보조금법 시행령 제12조의2제2항 단서), 공기업 등 공공기관과 지방공기업은 해당 법령에 따른 결산서 또는 회계감사 보고서로 정산보고서 검증을 갈음할 수 있습니다(국고보조금 통합관리지침 제28조제1항 단서). 지방 출자·출연기관은 갈음 규정에 적혀 있지 않아 1억 원 기준이 그대로 적용될 수 있습니다. 이 진단은 1억 원 기준으로 판정했으므로 교부 부처에 적용 기준을 확인하세요.",
+    });
+  }
+  if (natVerifyCombinedCheck || natAuditCombinedCheck) {
+    const combinedParts = [
+      "간접보조금은 국가 외의 자가 국고보조금을 재원의 전부 또는 일부로 하여 다시 교부하는 급부금이므로(보조금법 제2조제4호), 지방자치단체가 국비에 지방비를 더해 교부한 사업이라면 그 합계가 기준 금액이 될 수 있습니다.",
+    ];
+    if (natVerifyCombinedCheck) {
+      combinedParts.push(`이 사업의 국비와 지방비 합계(${formatKrw(effectiveNationalProject + effectiveLocalProject)})는 1억 원 이상이어서 정산보고서 검증 대상이 될 수 있습니다(보조금법 시행령 제12조의2제2항).`);
+    }
+    if (natAuditCombinedCheck) {
+      combinedParts.push(`같은 회계연도 기관 합산 국비와 지방비 합계(${formatKrw(nationalOrgTotal + localOrgTotal)})는 10억 원 이상이어서 특정사업자 회계감사 대상이 될 수 있습니다(보조금법 제27조의2제1항).`);
+    }
+    combinedParts.push("이 진단은 국고 칸 금액만으로 판정했고 합산 여부를 명시한 유권해석은 확인하지 못했으므로, 교부기관에 기준 금액을 확인하세요.");
+    alerts.push({
+      level: "warn",
+      tag: "국비·지방비 합산 기준",
+      title: "지자체를 거쳐 국비와 지방비를 함께 받은 사업은 합계액으로 검증·감사 기준을 판정할 수 있습니다",
+      body: combinedParts.join(" "),
     });
   }
   if (sameCpaIndependenceWarning) {
@@ -1128,7 +1260,7 @@ export function evaluateSubsidyRisk(rawInput = {}) {
       level: "warn",
       tag: "컨소시엄 하위 감독",
       title: "참여(간접보조)기관 배정분이 법정 정산검증 기준 이상입니다",
-      body: `하위 간접보조사업자 배정 보조금(국고 잔여 ${formatKrw(subPartnerNationalRemainder)} · 지방 잔여 ${formatKrw(subPartnerLocalRemainder)})이 단위 기관별로 국고 1억 원(또는 지방 3억 원) 이상이면 해당 간접보조사업자도 감사인 정산검증 의무가 발생합니다(보조금법 §27②).`,
+      body: `하위 간접보조사업자 배정 보조금(국고 잔여 ${formatKrw(subPartnerNationalRemainder)} · 지방 잔여 ${formatKrw(subPartnerLocalRemainder)})이 단위 기관별로 국고 1억 원(또는 지방 3억 원) 이상이면 해당 간접보조사업자도 감사인 정산검증 의무가 발생합니다(보조금법 §27②·지방보조금법 §17②).`,
     });
   }
   if (orgVatStatus === "exempt_unique_public" && p01_taxableVatIncludedSpend > 0) {
@@ -1171,10 +1303,17 @@ export function evaluateSubsidyRisk(rawInput = {}) {
         "단위 사업 국고보조금 정산검증",
         formatKrw(effectiveNationalProject),
         "사업별 국고(간접) 1억 원 이상",
-        isLocalGov ? "법정 제외(지자체)" : natVerifyRequired ? "검증 의무 대상" : (BigInt(effectiveNationalProject) * 100n >= BigInt(THRESHOLDS.NATIONAL_VERIFY_WON) * THRESHOLDS.APPROACHING_RATIO_NUM ? "기준 근접(85%↑)" : "해당 없음"),
+        isLocalGov
+          ? "법정 제외(지자체)"
+          : natVerifyRequired
+            ? (publicCorpVerifyNote ? "검증 의무 대상(공공기관은 고시 금액·결산서 갈음 확인)" : "검증 의무 대상")
+            : (natVerifyCombinedCheck
+              ? "국고만으로는 기준 미만 · 국비+지방비 합산 시 1억↑(교부기관 확인)"
+              : (BigInt(effectiveNationalProject) * 100n >= BigInt(THRESHOLDS.NATIONAL_VERIFY_WON) * THRESHOLDS.APPROACHING_RATIO_NUM ? "기준 근접(85%↑)" : "해당 없음"))
+              + (publicCorpVerifyNote ? " (공공기관 고시 금액 확인)" : ""),
         "보조금법 §27② · 영 §12조의2② (완료 후 2개월 내 제출)",
       ],
-      rowClass: natVerifyRequired ? "row-warn" : "",
+      rowClass: natVerifyRequired ? "row-warn" : natVerifyCombinedCheck ? "row-sub" : "",
     },
     {
       cells: [
@@ -1207,10 +1346,12 @@ export function evaluateSubsidyRisk(rawInput = {}) {
               ? "생략 가능(2년 계속+직전 제출)"
               : natAuditSubOtherLaw
                 ? "타법 감사보고서 갈음 가능(보조사업 의견 필수)"
-                : "해당 없음",
+                : natAuditCombinedCheck
+                  ? "국고만으로는 기준 미만 · 국비+지방비 합산 시 10억↑(교부기관 확인)"
+                  : "해당 없음",
         "보조금법 §27조의2 · 영 §12조의3 (교부통지 3개월 내 선임 · 종료 4개월 내 제출)",
       ],
-      rowClass: natAuditActive ? "row-warn" : "",
+      rowClass: natAuditActive ? "row-warn" : natAuditCombinedCheck ? "row-sub" : "",
     },
     {
       cells: [
@@ -1235,12 +1376,18 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   // 업무 범위 확인 표 (내부 단가 비노출, 법정 의무 판정 결과와 정합화)
   const verifyScopeText = isLocalGov
     ? "지방자치단체 직접 수행 제외"
-    : (natVerifyRequired || locVerifyRequired ? "법정 검증 대상 (과업 범위별 개별 협의)" : "법정 기준 미만 (임의검증 개별 협의)");
+    : (natVerifyRequired || locVerifyRequired
+      ? "법정 검증 대상 (과업 범위별 개별 협의)"
+      : (natVerifyCombinedCheck ? "국비+지방비 합산 기준 확인 필요 (개별 협의)" : "법정 기준 미만 (임의검증 개별 협의)"));
   const auditScopeText = isLocalGov
     ? "지방자치단체 직접 수행 제외"
     : (natAuditActive || locAuditActive
       ? "특정사업자 감사 대상 (과업 범위별 개별 협의)"
-      : (natAuditSubOtherLaw || locAuditSubOtherLaw ? "타법 외부감사 갈음 (필수 주석 2종 협의)" : "해당 없음"));
+      : (natAuditSubOtherLaw || locAuditSubOtherLaw
+        ? "타법 외부감사 갈음 (필수 주석 2종 협의)"
+        : (natAuditExempt2Yr || locAuditExempt2Yr
+          ? "특정사업자 · 해당 연도 감사보고서 생략 가능"
+          : (natAuditCombinedCheck ? "국비+지방비 합산 기준 확인 필요" : "해당 없음"))));
   const feeRows = [
     {
       cells: [
@@ -1287,17 +1434,28 @@ export function evaluateSubsidyRisk(rawInput = {}) {
     rowClass: "row-total",
   });
 
+  const mandateSubParts = [...activeMandates, ...specificStatusNotes, ...combinedCheckNotes];
   const kpis = [
     {
       label: "법정 검증·회계감사 판정",
-      tag: isLocalGov ? "지자체 제외" : `${activeMandates.length}건 해당`,
-      value: activeMandates.length > 0 ? `${activeMandates.length}개 법정 의무` : "법정 의무 없음",
-      sub: isLocalGov
-        ? "실적보고서는 3개월 내 제출 필수"
+      tag: isLocalGov
+        ? "지자체 제외"
         : activeMandates.length > 0
-          ? activeMandates.join(" · ")
+          ? `${activeMandates.length}건 해당`
+          : specificStatusNotes.length > 0
+            ? "특정사업자 해당"
+            : combinedCheckNotes.length > 0 ? "확인 필요" : "0건 해당",
+      value: activeMandates.length > 0
+        ? `${activeMandates.length}개 법정 의무`
+        : specificStatusNotes.length > 0
+          ? (hasSubstituteReport ? "갈음 보고서 제출" : "감사보고서 생략 가능")
+          : combinedCheckNotes.length > 0 ? "합산 기준 확인" : "법정 의무 없음",
+      sub: isLocalGov
+        ? `실적보고서는 ${localGovReportDeadline} 내 제출 필수`
+        : mandateSubParts.length > 0
+          ? mandateSubParts.join(" · ")
           : "실적보고서(2개월 내) 및 잔액·이자 반납은 동일 적용",
-      tone: activeMandates.length > 0 ? "highlight" : "optimal",
+      tone: mandateSubParts.length > 0 ? "highlight" : "optimal",
     },
     {
       label: "불인정 예상 + 미반납이자 (환수 추정)",
@@ -1316,17 +1474,18 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   ];
 
   const statutes = [
-    "보조금 관리에 관한 법률 제27조제2항 · 시행령 제12조·제12조의2제2항 (사업별 국고·간접보조금 1억 원 이상 정산보고서 검증, 사유 발생일 2개월·지자체 3개월 내 제출, 지연 시 차기 보조금 10·20·50% 이내 삭감)",
+    "보조금 관리에 관한 법률 제27조제2항 · 시행령 제12조·제12조의2제2항 (사업별 국고·간접보조금 1억 원 이상 정산보고서 검증[공기업·준정부기관 등은 기획예산처장관이 고시로 달리 정하면 그 금액, 공공기관·지방공기업은 통합관리지침 제28조제1항 단서에 따라 결산서·회계감사 보고서 갈음 가능], 사유 발생일 2개월·지자체 3개월 내 제출, 지연 시 차기 보조금 10·20·50% 이내 삭감)",
     "보조금 관리에 관한 법률 제27조의2 · 시행령 제12조의3 · 보조사업자 회계감사 세부기준 제3조·제4조·제6조·제8조·제12조·제14조 (연 합산 10억 원 이상 특정사업자 회계감사: 교부통지 3개월 내 선임·계약 후 1개월 내 보고·사업연도 종료 3개월 내 재무제표 감사인 제출·4개월 내 중앙관서 제출)",
-    "보조사업 정산보고서 검증지침 제6조제1~4호 (시행 2024-10-22: 중앙관서장 승인 없는 한 동일 검증기관의 특정사업자 회계감사 동시수임 금지, 회계기록·재무제표 작성·내부감사 대행·재무정보체제 구축 금지)",
-    "지방자치단체 보조금 관리에 관한 법률 제17조제2항·제18조 · 시행령 제10조·제11조 (사업별 지방보조금 3억 원 이상 정산검증[국고 검증 기완료분 중복 제외], 연 합산 10억 원 이상 특정지방보조사업자 회계감사)",
-    "국고보조금 통합관리지침 제21조 (민간보조사업자 추정가격 2,000만 원 초과 물품·용역 조달청·지자체 위탁 또는 나라장터 계약 및 분할계약 금지)",
+    "보조사업 정산보고서 검증지침 제6조제1~4호 (시행 2024-10-22: 중앙관서장 승인 없는 한 동일 검증기관의 특정사업자 회계감사 동시수임 금지, 회계기록·재무제표 작성·내부감사 대행·재무정보체제 구축 금지) · 지방보조금 관리기준 제22조제1항 (시행 2026-08-18: 지방자치단체의 장 승인 없는 한 지방보조금 검증 감사인의 외부회계감사 등 금지)",
+    "지방자치단체 보조금 관리에 관한 법률 제17조·제18조 · 시행령 제9조·제10조·제11조 (사업별 지방보조금 3억 원 이상 정산검증[국고 검증 기완료분 중복 제외], 연 합산 10억 원 이상 특정지방보조사업자 회계감사, 지방보조금 실적보고서는 사유 발생일 2개월 내 제출 — 지방자치단체도 같음)",
+    "국고보조금 통합관리지침 제21조 (민간보조사업자 추정가격 2,000만 원 초과 물품·용역 조달청·지자체 위탁 또는 나라장터 계약 및 분할계약 금지) · 지방보조금 관리기준 제8조제4항·제14조 (지방보조금만 받은 사업은 교부조건에 붙은 지방계약법령 절차)",
     "보조금 관리에 관한 법률 제31조·제33조의2 · 외부감사법 제2조제7호·제6조제6항 · 공인회계사법 제21조제2항 (집행잔액·발생이자 반납, 최대 5배 제재부가금 및 감사인 독립성)",
   ];
 
   const cautions = [
     "본 진단의 15개 불인정·오탐 방어 기준은 국고보조금 통합관리지침과 e나라도움 일반 실무 기준을 반영한 사전 점검용이며, 개별 부처·전담기관·지자체의 세부 집행지침 및 협약 특약이 우선합니다.",
     "지방보조금(3억 원 이상)의 경우 서울특별시 등 일부 지자체는 조례·내부 방침에 따라 감사인 풀(Pool) 배정제를 운영하여 보조사업자의 임의 외부 선임이 제한될 수 있으므로 교부기관 담당자에게 선임 방식을 먼저 확인하시기 바랍니다.",
+    "보조금 환수 추정액은 불인정액에 보조금 비율을 곱한 값입니다. 보조금시스템(e나라도움) 사업은 재원별 사용금액 잔액을 기준으로 반납하므로(국고보조금 통합관리지침 제26조제3항) 실제 반납액은 추정과 다를 수 있고, 불인정 건이 국고 재원으로 집행됐으면 그 전액이 반납 대상이 될 수 있습니다.",
   ];
 
   return {
@@ -1370,7 +1529,12 @@ export function evaluateSubsidyRisk(rawInput = {}) {
       locAuditActive,
       dualVerifyAndAudit,
       sameCpaIndependenceWarning,
+      localVerifyExternalAuditRestriction,
+      publicCorpVerifyNote,
+      natVerifyCombinedCheck,
+      natAuditCombinedCheck,
       activeMandates,
+      specificStatusNotes,
     },
     feeEstimate,
     riskSummary: {
