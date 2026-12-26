@@ -1,7 +1,7 @@
 {
-  "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다.",
-  "schemaVersion": "20261220e",
-  "asOfDate": "2026-12-20",
+  "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다. 2026-12-26: burdened-gift 2번은 세목별 세액의 10원 미만 버림(국고금 관리법 §47① · 지방세기본법 §59)을 반영해 372,267,667 → 372,267,660, 절세액 67,532,333 → 67,532,340 으로 바꿨다(손계산은 law-audit-1226-a.test.mjs, 이 사례를 인용한 칼럼 없음). 2026-12-26: unlisted-stock 3종 입력에 부동산 비율 판정용 자산총액(bookAssetTotal, 세무상 장부가액 기준 — 소득세법 시행령 §158④ · 기획재정부 조세법령운용과-1086)을 추가했다. 값은 종전 분모(총자산가액)와 같게 두어 출력은 그대로다(근거 시험은 law-audit-1226-b.test.mjs).",
+  "schemaVersion": "20261226a",
+  "asOfDate": "2026-12-26",
   "presets": [
     {
       "tab": "burdened-gift",
@@ -73,10 +73,10 @@
         "marriageBirth": "미적용"
       },
       "outputs": {
-        "total.burdened#total": 372267667,
+        "total.burdened#total": 372267660,
         "total.simple#total": 439800000,
         "total.sale#total": 393921000,
-        "cmp.saving": 67532333,
+        "cmp.saving": 67532340,
         "best#id": "burdened",
         "carryover": {
           "status": "out_of_scope"
@@ -447,6 +447,7 @@
         "heldShares": 50000,
         "netAssetValue": 4000000000,
         "totalAssetValue": 8000000000,
+        "bookAssetTotal": 8000000000,
         "realEstateValue": 2000000000,
         "otherStockValue": 0,
         "under3YearsOrLiquidating": false,
@@ -580,6 +581,7 @@
         "heldShares": 60000,
         "netAssetValue": 5000000000,
         "totalAssetValue": 10000000000,
+        "bookAssetTotal": 10000000000,
         "realEstateValue": 8200000000,
         "otherStockValue": 0,
         "under3YearsOrLiquidating": false,
@@ -661,6 +663,7 @@
         "heldShares": 80000,
         "netAssetValue": 3000000000,
         "totalAssetValue": 6000000000,
+        "bookAssetTotal": 6000000000,
         "realEstateValue": 1500000000,
         "otherStockValue": 0,
         "under3YearsOrLiquidating": false,

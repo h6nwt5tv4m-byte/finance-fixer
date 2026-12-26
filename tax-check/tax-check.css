@@ -1279,7 +1279,7 @@ summary:focus-visible {
   size: A4 portrait;
   margin: 11mm 13mm 15mm;
   @bottom-left {
-    content: "재무해결사 무료 세무 시뮬레이터 | 법령 기준일 2026-12-20 (모든 거래일을 기준일로 가정 · 신고 확정 불가)";
+    content: "재무해결사 무료 세무 시뮬레이터 | 법령 기준일 2026-12-26 (모든 거래일을 기준일로 가정 · 신고 확정 불가)";
     font-size: 8pt;
     color: #676963;
   }

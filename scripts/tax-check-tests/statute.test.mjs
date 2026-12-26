@@ -46,20 +46,20 @@ test("단기 보유(소득세법 §104①2·3호): 2년 미만이면 단기세�
 });
 
 test("단기 보유 + 다주택 중과(§104⑦ 후단): 조정 2주택 1년 보유는 60% 단기세액이 더 크다", () => {
-  // 과표 190,833,333. 기본 52,576,667 + 중과 20%p 38,166,667 = 90,743,334 < 60% 114,500,000
+  // 과표 190,833,333. 기본+중과 58% − 1,994만 = 90,743,333.14 < 60% 114,499,999.8 → 10원 미만 버림(국고금 관리법 §47①) 114,499,990
   const x = val(ev("burdened-gift", 1, { holdingYears: 1 }), "xfer.burdened");
   assert.equal(x.taxBase, 190_833_333);
-  assert.equal(x.nationalTax, 114_500_000);
+  assert.equal(x.nationalTax, 114_499_990);
   assert.equal(x.shortTermApplied, true);
 });
 
 test("1주택 비과세 거주요건은 취득 당시 조정대상지역 기준(소득세법 시행령 §154①)", () => {
   // 15억 1주택, 보유 3년·거주 0년, 채무 5억.
-  // 취득 당시 비조정: 12억 초과분 20%만 과세 — 차익 256,666,667×20% = 51,333,333, 장특공 6% 3,080,000, 과표 45,753,333×15% − 126만 = 5,603,000 → 6,163,300
-  // 취득 당시 조정: 거주 2년 미달로 전액 과세 — 과표 238,766,667×38% − 1,994만 = 70,791,333 → 77,870,466
+  // 취득 당시 비조정: 12억 초과분 20%만 과세 — 차익 256,666,667×20% = 51,333,333, 장특공 6% 3,080,000, 과표 45,753,333×15% − 126만 = 5,602,999.95 → 국세 5,602,990 + 지방소득세 560,290(각 10원 미만 버림, 국고금 관리법 §47① · 지방세기본법 §59) = 6,163,280
+  // 취득 당시 조정: 거주 2년 미달로 전액 과세 — 과표 238,766,667×38% − 1,994만 = 70,791,333.46 → 국세 70,791,330 + 지방소득세 7,079,130 = 77,870,460
   const base = { holdingYears: 3, residenceYears: 0 };
-  assert.equal(val(ev("burdened-gift", 0, { ...base, regulatedAtAcquisition: false }), "xfer.burdened").totalTax, 6_163_300);
-  assert.equal(val(ev("burdened-gift", 0, { ...base, regulatedAtAcquisition: true }), "xfer.burdened").totalTax, 77_870_466);
+  assert.equal(val(ev("burdened-gift", 0, { ...base, regulatedAtAcquisition: false }), "xfer.burdened").totalTax, 6_163_280);
+  assert.equal(val(ev("burdened-gift", 0, { ...base, regulatedAtAcquisition: true }), "xfer.burdened").totalTax, 77_870_460);
 });
 
 test("가족 간 부담부증여 채무분 취득세(지방세법 §7⑪⑫): 대가 지급 증명 시 유상, 미증명 시 무상세율", () => {

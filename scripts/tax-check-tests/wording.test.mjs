@@ -20,7 +20,10 @@ test("판례 인용: 원문으로 확인하지 못한 사건번호·판례 표�
 
 test("대주주 기준 문구가 소득세법 시행령 §167조의8①2호와 같다", () => {
   const spec = E.FIELD_SPECS["unlisted-stock"].find((s) => s.name === "isLargeStockholder");
-  assert.match(spec.label, /지분 4% 이상 또는 시가총액 10억 원 이상, 벤처기업 40억 원/);
+  // 2026-12-26 원문 대조: 40억 원은 자본시장법 시행령 §178①에 따라 거래되는 벤처기업 주식에만 적용되고, 직전 사업연도 종료일 현재 주주 1인과 기타주주 합계로 판정한다.
+  assert.match(spec.label, /직전 사업연도 종료일 현재 본인·특수관계인 합산 지분 4% 이상 또는 시가총액 10억 원 이상/);
+  assert.match(spec.label, /자본시장법 시행령 §178①에 따라 거래되는 벤처기업 주식만 40억 원/);
+  assert.ok(!/, 벤처기업 40억 원\)/.test(spec.label), "벤처기업 전체에 40억 원을 적용하는 옛 문구");
   assert.match(src("app.js"), /직전 사업연도 종료일 현재/);
   for (const f of FILES) assert.ok(!/50억/.test(src(f)), `${f}: 50억 기준 문구`);
 });
@@ -35,8 +38,8 @@ test("일괄공제·증여세액공제 문구(공개판 정정 유지)", () => {
 });
 
 test("기준 시점: 세 탭의 결과·요약·화면에 기준일과 가정이 보이고 2027년 참고액은 없다", () => {
-  assert.equal(E.AS_OF_DATE, "2026-12-20");
-  assert.match(E.BASIS_LABEL, /기준일 2026-12-20 현재 시행 법령 · 모든 거래일을 기준일로 가정/);
+  assert.equal(E.AS_OF_DATE, "2026-12-26");
+  assert.match(E.BASIS_LABEL, /기준일 2026-12-26 현재 시행 법령 · 모든 거래일을 기준일로 가정/);
   for (const tab of ["burdened-gift", "corp-conversion", "unlisted-stock"]) {
     const r = ev(tab, 0);
     assert.equal(r.basisLabel, E.BASIS_LABEL);
@@ -45,7 +48,7 @@ test("기준 시점: 세 탭의 결과·요약·화면에 기준일과 가정이
   }
   const html = src("index.html");
   const css = src("tax-check.css");
-  assert.match(html, /법령 기준일: 2026-12-20 \(모든 거래일을 기준일로 가정 · 2027년 이후 거래는 계산하지 않음\)/);
+  assert.match(html, /법령 기준일: 2026-12-26 \(모든 거래일을 기준일로 가정 · 2027년 이후 거래는 계산하지 않음\)/);
   assert.ok(!/2026-12-18|12월 18일/.test(html));
   assert.ok(!/2026-12-18|12월 18일/.test(css), "tax-check.css 인쇄 꼬리말에도 옛 기준일이 없어야 한다");
   // 2027년 지급분 의제배당 참고액(148,868,364원)은 만들지 않는다

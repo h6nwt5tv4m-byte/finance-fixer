@@ -253,7 +253,9 @@ test("M2 모순: 수치 관계가 어긋나면 계산 전에 입력 필요", () 
   assert.equal(st(ev("corp-conversion", 0, { propertyMarketValue: undefined }), "init"), "need_input");
   assert.equal(st(ev("unlisted-stock", 0, { tradeShares: 60_000 }), "trade"), "need_input"); // 거래 > 보유
   assert.equal(st(ev("unlisted-stock", 0, { heldShares: 200_000 }), "val"), "need_input"); // 보유 > 발행
-  assert.equal(st(ev("unlisted-stock", 0, { realEstateValue: 7_000_000_000, otherStockValue: 2_000_000_000 }), "val"), "need_input"); // 구성액 > 총자산
+  // 부동산 비율(장부가액 기준 자산총액)과 주식 비율(상증세법 평가액 총자산)은 분모가 달라 각각 비교한다(law-audit-1226-b: tax-check-4#N1)
+  assert.equal(st(ev("unlisted-stock", 0, { realEstateValue: 9_000_000_000 }), "val"), "need_input"); // 부동산 등 가액 > 부동산 비율용 자산총액
+  assert.equal(st(ev("unlisted-stock", 0, { otherStockValue: 9_000_000_000 }), "val"), "need_input"); // 타법인 주식 > 총자산(상증 평가액)
   assert.equal(st(ev("unlisted-stock", 0, { cohabitingHouseValue: 0 }), "inh.p2"), "need_input"); // 공제 체크인데 주택가액 0
   // 같은 사람을 두 행으로 나눌 수 없게: 배우자 행 2개, 자녀 수보다 많은 자녀 행
   const two = [{ relation: "배우자", amount: 700_000_000 }, { relation: "배우자", amount: 100_000_000 }];
