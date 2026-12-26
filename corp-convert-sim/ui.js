@@ -102,12 +102,17 @@
 
     const bizType = $("bizType").value;
     const acqSelect = $("acqTaxMode");
-    const reliefOpt = acqSelect.querySelector('option[value="sec32_relief50"]');
-    if (reliefOpt) {
-      reliefOpt.disabled = bizType === "small_rental";
+    for (const reliefValue of ["sec32_relief50", "overcrowded_relief50_55"]) {
+      const reliefOpt = acqSelect.querySelector(`option[value="${reliefValue}"]`);
+      if (reliefOpt) {
+        reliefOpt.disabled = bizType === "small_rental";
+      }
     }
     if (bizType === "small_rental" && acqSelect.value === "sec32_relief50") {
       acqSelect.value = "general_46";
+    }
+    if (bizType === "small_rental" && acqSelect.value === "overcrowded_relief50_55") {
+      acqSelect.value = "overcrowded_94";
     }
   }
 
@@ -117,7 +122,7 @@
       $("annualOperatingProfit").value = Number(inp.annualOperatingProfit).toLocaleString("ko-KR");
       $("annualGrowthRatePct").value = (Number(inp.annualGrowthRateBps || 0) / 100).toFixed(1);
       $("bizType").value = inp.bizType || "general";
-      $("taxScheduleMode").value = inp.taxScheduleMode || "2026_2030_phased";
+      $("taxScheduleMode").value = inp.taxScheduleMode || "2027_2031_phased";
       $("soleHealthType").value = inp.soleHealthType || "regional";
       $("regionalPropertyBase").value = Number(inp.regionalPropertyBase || 0).toLocaleString("ko-KR");
       $("familyDeductionCount").value = String(inp.familyDeductionCount || 1);
@@ -214,10 +219,24 @@
 
     const sum = res.summary;
     const badge = $("verdict-badge");
-    if (sum.verdict === "corp_better") {
+    // 15.4% 기준(매년 2천만원 이하로 나눠 받을 때)과 일시 회수 기준(종합과세+건보료)의 판정이 다르면 둘 다 보여 준다
+    const lumpFlips = sum.verdict === "corp_better" && sum.verdictLumpExit !== "corp_better";
+    // 유보금이 없거나 한 해에 받아도 2천만원 이하이면 두 기준이 같으므로 일시 회수 문구를 붙이지 않는다
+    const lumpCostsMore = sum.corp5YrRetainedLumpExitTotal > sum.corp5YrRetainedExitTax154;
+    if (lumpFlips) {
+      badge.textContent = "유보금 회수 방식에 따라 달라짐 (나눠 받으면 법인 유리 · 한 번에 받으면 불리)";
+      badge.className = "verdict-badge tone-neutral";
+      $("verdict-headline").textContent =
+        `유보금을 매년 2천만원 이하로 나눠 받으면 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리하지만, 한 해에 모두 받으면 ` +
+        (sum.verdictLumpExit === "sole_better"
+          ? `개인사업자 유지가 ${fmtWon(Math.abs(sum.advantageAfterLumpExit))} 유리합니다.`
+          : "개인사업자 유지와 같아집니다.");
+    } else if (sum.verdict === "corp_better") {
       badge.textContent = sum.paybackYear ? `법인전환 유리 (${sum.paybackYear}년차 전환비 회수)` : "법인전환 유리";
       badge.className = "verdict-badge tone-ok";
-      $("verdict-headline").textContent = `5개년 통합 순자산 기준 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리합니다.`;
+      $("verdict-headline").textContent =
+        `5개년 통합 순자산 기준 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리합니다` +
+        (lumpCostsMore ? `(유보금을 한 해에 모두 받아도 ${fmtWon(sum.advantageAfterLumpExit)} 유리).` : ".");
     } else if (sum.verdict === "sole_better") {
       badge.textContent = "개인사업자 유지 유리 (5년 내 전환비·이중과세 미회수)";
       badge.className = "verdict-badge tone-warn";
@@ -228,10 +247,13 @@
       $("verdict-headline").textContent = "5개년 누적 세후 순자산이 개인사업자 유지와 동일합니다.";
     }
 
-    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · 유보금 15.4% 배당회수세 차감 기준`;
+    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · 유보금 15.4% 차감 기준(매년 2천만원 이하로 나눠 받을 때의 최저 부담)`;
     $("verdict-summary").textContent =
       `개인사업자 5년 세후 순현금 ${fmtWon(sum.sole5YrNetCash)} vs 법인전환 5년 대표 수중순현금(전환비 차감 후) ${fmtWon(sum.corp5YrPersonalCashAfterSetup)} + ` +
-      `법인 유보잉여금 ${fmtWon(sum.corp5YrRetainedEquity)}(15.4% 회수세 차감 후 ${fmtWon(sum.corp5YrRetainedAfterExit)}) = 통합 ${fmtWon(sum.corp5YrTotalWealthAfterExit)}.`;
+      `법인 유보잉여금 ${fmtWon(sum.corp5YrRetainedEquity)}(15.4% 회수세 차감 후 ${fmtWon(sum.corp5YrRetainedAfterExit)}) = 통합 ${fmtWon(sum.corp5YrTotalWealthAfterExit)}.` +
+      (lumpCostsMore
+        ? ` 유보금을 한 해에 모두 배당받으면 종합과세(소득세법 §62)·건강보험료로 ${fmtWon(sum.corp5YrRetainedLumpExitTotal)}이 빠져 통합 ${fmtWon(sum.corp5YrTotalWealthAfterLumpExit)}, 개인 유지 대비 ${fmtSignedWon(sum.advantageAfterLumpExit)}입니다.`
+        : "");
 
     // KPI Cards
     const kpiGrid = $("kpi-grid");
@@ -246,8 +268,9 @@
       {
         label: "법인전환 5개년 통합 순자산 (회수세후)",
         value: fmtWon(sum.corp5YrTotalWealthAfterExit),
-        sub: `대표 수중현금 ${fmtEokShort(sum.corp5YrPersonalCashAfterSetup)} + 회수후 유보금 ${fmtEokShort(sum.corp5YrRetainedAfterExit)} (명목 ${fmtEokShort(sum.corp5YrTotalWealthNominal)})`,
-        highlight: sum.verdict === "corp_better",
+        sub: `대표 수중현금 ${fmtEokShort(sum.corp5YrPersonalCashAfterSetup)} + 회수후 유보금 ${fmtEokShort(sum.corp5YrRetainedAfterExit)} (명목 ${fmtEokShort(sum.corp5YrTotalWealthNominal)} · 한 번에 회수 시 ${fmtEokShort(sum.corp5YrTotalWealthAfterLumpExit)})`,
+        // 두 기준의 판정이 갈리면 배지가 중립이므로 카드도 한쪽을 강조하지 않는다
+        highlight: sum.verdict === "corp_better" && !lumpFlips,
       },
       {
         label: "전환 초기비용 / 회수 연차",
@@ -284,7 +307,9 @@
       ["대표 개인 수중 세후 순현금 (전환비 차감 후)", sum.sole5YrNetCash, sum.corp5YrPersonalCashAfterSetup, false],
       ["5년 말 법인 내 세후 유보순자산 (명목)", 0, sum.corp5YrRetainedEquity, false],
       ["유보순자산 배당회수세(15.4%) 반영 실질 잔액", 0, sum.corp5YrRetainedAfterExit, false],
-      ["5개년 통합 실질 순자산 (수중현금 + 회수후 유보금)", sum.sole5YrNetCash, sum.corp5YrTotalWealthAfterExit, true],
+      ["유보순자산 일시 회수(종합과세+건보료) 반영 실질 잔액", 0, sum.corp5YrRetainedAfterLumpExit, false],
+      ["5개년 통합 실질 순자산 (수중현금 + 15.4% 회수후 유보금)", sum.sole5YrNetCash, sum.corp5YrTotalWealthAfterExit, true],
+      ["5개년 통합 실질 순자산 (유보금 일시 회수 기준)", sum.sole5YrNetCash, sum.corp5YrTotalWealthAfterLumpExit, true],
     ];
     for (const [title, aVal, bVal, isTotal] of sumRows) {
       const tr = document.createElement("tr");
@@ -326,7 +351,8 @@
         makeCell(fmtWon(sRow.personalCash5Yr), "num", "5년 대표 수중현금"),
         makeCell(fmtWon(sRow.retainedEquity5Yr), "num", "5년 말 법인 유보금"),
         makeCell(fmtWon(sRow.totalWealthAfterExit5Yr), "num", "회수세후 통합순자산"),
-        makeCell(fmtSignedWon(sRow.advantageAfterExit5Yr), "num", "개인 대비 순이득")
+        makeCell(fmtSignedWon(sRow.advantageAfterExit5Yr), "num", "개인 대비 순이득(15.4%)"),
+        makeCell(fmtSignedWon(sRow.advantageAfterLumpExit5Yr), "num", "개인 대비 순이득(일시 회수)")
       );
       sensTbody.appendChild(tr);
     }
@@ -355,7 +381,31 @@
       alerts.push({
         warn: true,
         title: "금융소득종합과세(2,000만원 초과) 및 보수 외 소득 건강보험료 발동: ",
-        body: "배당금과 기존 금융소득 합계가 연 2,000만원을 초과하여 종합소득 합산 비교과세(소득세법 §62), 배당가산(2026년 10% / 2027년+ 11%, §17③·부칙 제21221호) 및 초과분 건강·장기요양보험료(건보법 §71①)가 반영되었습니다.",
+        body: "배당금과 기존 금융소득 합계가 연 2,000만원을 초과하여 종합소득 합산 비교과세(소득세법 §62), 배당가산(2026.12.31까지 지급분 10% / 2027.1.1 이후 지급분 11%, §17③·부칙 제21221호) 및 초과분 건강·장기요양보험료(건보법 §71①, 배당가산액 포함 — 시행규칙 §44①)가 반영되었습니다.",
+      });
+    }
+
+    if (res.inputs.taxScheduleMode !== "2027_2031_phased") {
+      alerts.push({
+        warn: true,
+        title: "지난 기준 요율 선택 (2026년 요율): ",
+        body: "배당가산율 10%는 2026.12.31까지 실제 지급받은 배당에만(소득세법 부칙 제21221호 §14), 연금보험료율 9.5%는 2026년분에만 적용됩니다. 2027.1.1 이후 전환·배당이면 2027~2031 스케줄을 선택하세요.",
+      });
+    }
+
+    if (res.inputs.ceoAnnualSalary === 0) {
+      alerts.push({
+        warn: true,
+        title: "대표 급여 0원(무보수 대표) 건강보험 유의: ",
+        body: "보수를 받지 않는 대표는 직장가입자가 되지 않아(국민건강보험법 §3·§6) 지역가입자로 배당(1,000만원 초과 시 전액)과 재산에 보험료가 부과될 수 있습니다. 이 계산은 금융소득 2,000만원 초과분에만 보험료를 매겼으므로 실제 건강보험료가 더 나올 수 있습니다(다른 직장의 직장가입자·피부양자인 경우 제외).",
+      });
+    }
+
+    if (lumpCostsMore) {
+      alerts.push({
+        warn: sum.verdictLumpExit !== sum.verdict,
+        title: "유보금 회수 방식별 부담 (15.4%는 최저 부담): ",
+        body: `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). 5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세 ${fmtWon(sum.corp5YrRetainedLumpExitTax)}(§62 종합과세, 배당가산 11%)과 건강·장기요양보험료 ${fmtWon(sum.corp5YrRetainedLumpExitHealth)}이 늘어 15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 큽니다.`,
       });
     }
 
@@ -364,6 +414,12 @@
         warn: false,
         title: "조특법 §32 · 지특법 §57의2④ 사후관리 5년 주의: ",
         body: "취득세 50% 감면(실효 2.7%) 적용 후 5년 이내에 정당한 사유 없이 폐업하거나 해당 부동산을 처분(타인 임대 포함) 또는 전환 취득 주식의 50% 이상을 처분(증여 포함)하면 감면 취득세와 이월 양도세가 추징됩니다.",
+      });
+    } else if (res.inputs.acqTaxMode === "overcrowded_relief50_55" && res.inputs.transferPropertyValue > 0) {
+      alerts.push({
+        warn: true,
+        title: "과밀억제권역 중과 + 50% 감면 동시 적용(5.5%, 지방세법 §13②·지특법 §57의2④): ",
+        body: `취득세 등 ${fmtWon(res.setup.acqTax)}은 중과세율(8%)에 50% 감면을 적용한 금액입니다(취득세 4% + 지방교육세 0.6% + 농특세 0.9%). 5년 이내 폐업·부동산 처분(임대 포함)·주식 50% 이상 처분 시 감면분이 추징되고, 대도시 중과 제외 업종(지방세법 §13② 단서)이면 중과 없이 2.7%가 적용됩니다.`,
       });
     } else if (res.inputs.acqTaxMode === "overcrowded_94" && res.inputs.transferPropertyValue > 0) {
       alerts.push({
@@ -375,11 +431,19 @@
 
     const anyLoss = res.years.some((y) => y.corp.corpPreTaxIncome < 0);
     if (anyLoss) {
-      alerts.push({
-        warn: false,
-        title: "법인 결손 및 중소기업 이월결손금 100% 공제 반영 (법인세법 §13①1호): ",
-        body: "대표 급여·4대보험·관리비 차감 후 발생한 법인 결손금은 이후 흑자 사업연도 과세표준에서 이월 공제되었으며, 배당가능이익(상법 §462) 부족 연도에는 배당이 제한되었습니다.",
-      });
+      if (res.inputs.bizType === "small_rental") {
+        alerts.push({
+          warn: true,
+          title: "법인 결손 및 이월결손금 80% 한도 공제 반영 (법인세법 §13① 단서): ",
+          body: "소규모 부동산임대 등 법인은 중소기업에 해당하지 않아(조특령 §2①) 이월결손금을 이후 각 사업연도 소득의 80%까지만 공제했으며, 배당가능이익(상법 §462) 부족 연도에는 배당이 제한되었습니다.",
+        });
+      } else {
+        alerts.push({
+          warn: false,
+          title: "법인 결손 및 중소기업 이월결손금 100% 공제 반영 (법인세법 §13① 단서): ",
+          body: "대표 급여·4대보험·관리비 차감 후 발생한 법인 결손금은 이후 흑자 사업연도 과세표준에서 이월 공제되었으며, 배당가능이익(상법 §462) 부족 연도에는 배당이 제한되었습니다.",
+        });
+      }
     }
 
     for (const a of alerts) {
@@ -406,7 +470,8 @@
       `- [A] 개인사업자 5년 세후 순현금: ${fmtWon(s.sole5YrNetCash)}`,
       `- [B] 법인전환 5년 대표 수중순현금(전환비 차감): ${fmtWon(s.corp5YrPersonalCashAfterSetup)}`,
       `- [B] 5년 말 법인 유보순자산: ${fmtWon(s.corp5YrRetainedEquity)} (15.4% 배당회수세 차감 후 ${fmtWon(s.corp5YrRetainedAfterExit)})`,
-      `- [판정] 회수세후 통합 순자산 차이(B-A): ${fmtSignedWon(s.advantageAfterExit)} (${s.paybackYear ? `${s.paybackYear}년차 전환비 회수` : "5년 내 미회수"})`,
+      `- [판정] 15.4% 회수세후(매년 2천만원 이하로 나눠 받는 기준) 통합 순자산 차이(B-A): ${fmtSignedWon(s.advantageAfterExit)} (${s.paybackYear ? `${s.paybackYear}년차 전환비 회수` : "5년 내 미회수"})`,
+      `- [참고] 유보금을 한 해에 모두 배당받는 기준(종합과세+건보료 ${fmtWon(s.corp5YrRetainedLumpExitTotal)}) 차이(B-A): ${fmtSignedWon(s.advantageAfterLumpExit)}`,
       `※ 본 결과는 사전 검토용 시뮬레이션이며 세무 신고 확정용이 아닙니다.`,
     ].join("\n");
   }

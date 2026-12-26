@@ -1,8 +1,9 @@
 /**
  * 개인사업자 vs 법인전환 5개년 세후 순현금흐름·유보순자산 시뮬레이터 계산 엔진
- * 기준 법령: 2026-12-20 현행 대한민국 세법·사회보험법령
+ * 기준 법령: 2026-12-26 현행 대한민국 세법·사회보험법령(2027.1.1 시행 예정본 확인 포함)
  *  - 법인세법 제55조제1항(2025.12.23 개정, 2026.1.1 이후 개시 사업연도 10%·20%·22%·25%, 소규모 임대법인 §60의2①1호 200억 이하 20%)
- *  - 법인세법 제13조제1항제1호(중소기업 이월결손금 각 사업연도 소득의 100% 공제)
+ *  - 법인세법 제13조제1항 각 호 외의 부분 단서(이월결손금 공제 한도: 각 사업연도 소득의 80%, 조세특례제한법 제6조제1항의 중소기업은 100%)
+ *    · 소규모 부동산임대 등 법인(법인세법 시행령 제42조제2항 요건 법인)은 조세특례제한법 시행령 제2조제1항제5호에 따라 중소기업이 아니므로 80%
  *  - 지방세법 제103조의20제1항(법인지방소득세 표준세율 1%·2%·2.2%·2.5%, 소규모 임대법인 2%·2.2%·2.5%)
  *  - 소득세법 제55조제1항(종합소득세 6%~45% 8단계 누진세율), 지방세법 제92조제1항(개인지방소득세 10%)
  *  - 소득세법 제47조제1항(근로소득공제, 2,000만원 한도), 제50조(기본공제 인당 150만원), 제51조의3(연금보험료공제), 제52조제1항(건강보험료 공제)
@@ -10,11 +11,15 @@
  *  - 소득세법 제14조제3항제6호(금융소득종합과세 기준금액 2,000만원), 제17조제3항·부칙(제21221호, 2025.12.23) 제1조제2호·제14조
  *    (배당가산율: 2026.12.31 이전 지급분 10%, 2027.1.1 이후 지급분 11%), 제56조(배당세액공제), 제62조(비교과세), 제129조제1항제2호(원천징수 14%)
  *  - 국민건강보험법 제71조·시행령 제41조제4항·제44조제1항(2026 건강보험료율 7.19%, 직장 보수외 소득 2,000만원 초과분 7.19%)
- *  - 노인장기요양보험법 제9조제1항·시행령 제4조(2026 소득대비 장기요양보험료율 0.9448%)
+ *    · 시행규칙 제44조제1항 단서(이자·배당 합계 1,000만원 이하는 합산하지 않음)·제2호(배당소득 = 소득세법 제17조제3항의 배당소득금액, 배당가산액 포함 — 대법원 2018.5.11. 선고 2015두38337)
+ *    · 시행령 제42조·별표 4(지역가입자 재산보험료부과점수: 재산세 과세표준에서 1억원을 뺀 금액의 등급별 점수)·제44조제2항(점수당 211.5원)
+ *  - 노인장기요양보험법 제9조제1항·시행령 제4조(2026 장기요양보험료율 0.9448% — 건강보험료 × [0.9448/7.19 를 소수점 이하 다섯째자리에서 반올림한 0.1314])
  *  - 국민연금법 제88조·부칙(제20903호, 2025.4.2) 제4조(2026년 9.5% → 매년 +0.5%p → 2031년 12.0%)
- *  - 조세특례제한법 제32조·지방세특례제한법 제57조의2제4항(일반업종 적격 법인전환 상가·토지 취득세 50% 감면 실효 2.7%, 임대업 제외 4.6%)
- *  - 지방세법 제11조·제13조제2항(과밀억제권역 신설법인 부동산 취득 중과 9.4%), 제28조제1항제6호가목·제2항(설립 등록면허세 0.48%/중과 1.44%, 최저 13.5만/40.5만)
- *  - 국고금 관리법 제47조제1항·지방세징수법 제24조(1원 미만 단수 절사 — 모든 나눗셈은 비음수 BigInt 정수 나눗셈으로 0원 오차 보장)
+ *  - 조세특례제한법 제32조·지방세특례제한법 제57조의2제4항(적격 법인전환 사업용 고정자산 취득세 50% 감면 실효 2.7%, 한국표준산업분류상 부동산 임대 및 공급업은 감면 제외 4.6%)
+ *  - 지방세법 제11조·제13조제2항(과밀억제권역 신설법인 부동산 취득 중과 9.4%, 대도시 중과 제외 업종은 표준세율), 제151조제1항제1호 가목·라목,
+ *    농어촌특별세법 제5조제1항제1호·제6호(중과와 50% 감면이 함께 적용되면 실효 5.5%), 제28조제1항제6호가목·제2항(설립 등록면허세 0.48%/중과 1.44%, 최저 13.5만/40.5만)
+ *  - 국고금 관리법 제47조제2항(과세표준 1원 미만 끝수 절사)·제1항(세액 등 국고금 수입 10원 미만 끝수 절사)
+ *    · 모든 나눗셈은 비음수 BigInt 정수 나눗셈으로 1원 미만을 버린다. 세액도 1원 단위로 남기므로 실제 고지세액(10원 미만 절사)과 세목당 최대 9원 차이가 날 수 있다.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
@@ -25,8 +30,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const AS_OF_DATE = "2026-12-20";
-  const ENGINE_VERSION = "2026.12.20-wave3";
+  const AS_OF_DATE = "2026-12-26";
+  const ENGINE_VERSION = "2026.12.26-lawfix";
   const MAX_SIM_KRW = 1_000_000_000_000_000n; // 1,000조 원 (합산 시 안전 정수 범위 별도 검사)
   const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -40,7 +45,10 @@
     EARNED_DEDUCTION_CAP: 20_000_000,
     HEALTH_RATE_TOTAL_BPS: 719,          // 7.19%
     HEALTH_RATE_HALF_BPS10: 3595,        // 3.595% (3595 / 100000)
-    LTC_INCOME_RATE_PPM: 9448,           // 0.9448% (9448 / 1000000) => 건보료 × 9448 / 71900
+    LTC_INCOME_RATE_PPM: 9448,           // 0.9448% (9448 / 1000000)
+    LTC_TO_HEALTH_RATIO_BP: 1314,        // 건보료 × 0.1314 (9448/71900 을 소수점 이하 다섯째자리에서 반올림, 노인장기요양보험법 §9①)
+    REGIONAL_PROPERTY_BASIC_DEDUCTION: 100_000_000, // 국민건강보험법 시행령 별표 4 제1호 기본공제 1억원
+    REGIONAL_PROPERTY_POINT_WON_X10: 2115,          // 시행령 §44② 재산보험료부과점수당 211.5원
     HEALTH_MONTHLY_HALF_CAP: 4_591_740,  // 직장 본인부담 / 지역 월 상한 근사기준
     PENSION_MONTHLY_INCOME_CAP: 6_590_000,
     REG_TAX_MIN_GENERAL: 135_000,        // 112,500 + 지방교육세 22,500
@@ -51,7 +59,7 @@
     {
       id: "general-it-250m",
       label: "일반 서비스·IT (영업이익 2.5억)",
-      summary: "무부동산 · 대표 급여 8,400만 · 배당성향 30% · 2026~2030 법정 스케줄",
+      summary: "무부동산 · 대표 급여 8,400만 · 배당성향 30% · 2027~2031 법정 스케줄",
       inputs: {
         annualOperatingProfit: 250_000_000,
         annualGrowthRateBps: 500,
@@ -68,7 +76,7 @@
         capitalAmount: 50_000_000,
         setupFee: 2_000_000,
         annualExtraCorpCost: 1_800_000,
-        taxScheduleMode: "2026_2030_phased",
+        taxScheduleMode: "2027_2031_phased",
       },
     },
     {
@@ -91,7 +99,7 @@
         capitalAmount: 300_000_000,
         setupFee: 6_500_000,
         annualExtraCorpCost: 2_400_000,
-        taxScheduleMode: "2026_2030_phased",
+        taxScheduleMode: "2027_2031_phased",
       },
     },
     {
@@ -114,7 +122,7 @@
         capitalAmount: 500_000_000,
         setupFee: 7_000_000,
         annualExtraCorpCost: 3_000_000,
-        taxScheduleMode: "2026_fixed",
+        taxScheduleMode: "2027_2031_phased",
       },
     },
     {
@@ -137,10 +145,74 @@
         capitalAmount: 500_000_000,
         setupFee: 8_000_000,
         annualExtraCorpCost: 3_000_000,
-        taxScheduleMode: "2026_2030_phased",
+        taxScheduleMode: "2027_2031_phased",
       },
     },
   ]);
+
+  const HEALTH_MONTHLY_CAP_BIG = 4_591_740n; // 월별 건강보험료액 상한(직장 본인부담·보수 외 소득월액·지역)
+  const FIN_COMP_THRESHOLD_BIG = 20_000_000n;
+
+  /**
+   * 노인장기요양보험법 제9조제1항: 장기요양보험료 = 건강보험료 × (장기요양보험료율 ÷ 건강보험료율)
+   * 비율은 소수점 이하 다섯째자리에서 반올림한다 — 2026년 0.9448% ÷ 7.19% = 0.131404… → 0.1314
+   */
+  function calcLtcFromHealthBig(health) {
+    return (health * 1314n) / 10000n;
+  }
+
+  /**
+   * 국민건강보험법 시행령 별표 4 제3호 재산등급별 점수 — [재산금액 상한(만원), 점수], 60등급(778,124만원 초과)은 2,341점
+   */
+  const REGIONAL_PROPERTY_GRADES = Object.freeze([
+    [450n, 22n], [900n, 44n], [1350n, 66n], [1800n, 97n], [2250n, 122n], [2700n, 146n], [3150n, 171n], [3600n, 195n], [4050n, 219n], [4500n, 244n],
+    [5020n, 268n], [5590n, 294n], [6220n, 320n], [6930n, 344n], [7710n, 365n], [8590n, 386n], [9570n, 412n], [10700n, 439n], [11900n, 465n], [13300n, 490n],
+    [14800n, 516n], [16400n, 535n], [18300n, 559n], [20400n, 586n], [22700n, 611n], [25300n, 637n], [28100n, 659n], [31300n, 681n], [34900n, 706n], [38800n, 731n],
+    [43200n, 757n], [48100n, 785n], [53600n, 812n], [59700n, 841n], [66500n, 881n], [74000n, 921n], [82400n, 961n], [91800n, 1001n], [103000n, 1041n], [114000n, 1091n],
+    [127000n, 1141n], [142000n, 1191n], [158000n, 1241n], [176000n, 1291n], [196000n, 1341n], [218000n, 1391n], [242000n, 1451n], [270000n, 1511n], [300000n, 1571n], [330000n, 1641n],
+    [363000n, 1711n], [399300n, 1781n], [439230n, 1851n], [483153n, 1921n], [531468n, 1991n], [584615n, 2061n], [643077n, 2131n], [707385n, 2201n], [778124n, 2271n],
+  ]);
+  const REGIONAL_PROPERTY_TOP_POINTS = 2341n;
+
+  /**
+   * 지역가입자 재산보험료부과점수 (별표 4 제1호: 재산세 과세표준 합계에서 기본공제 1억원을 뺀 금액을 등급별로 구분)
+   * 임차주택 보증금·월세(시행령 §42①2호)와 시행령 §42의2③의 추가 공제액은 입력받지 않는다. 1억원 이하는 0점.
+   */
+  function calcRegionalPropertyPointsBig(propertyBase) {
+    const net = propertyBase - 100_000_000n;
+    if (net <= 0n) return 0n;
+    for (const [upperMan, points] of REGIONAL_PROPERTY_GRADES) {
+      if (net <= upperMan * 10_000n) return points;
+    }
+    return REGIONAL_PROPERTY_TOP_POINTS;
+  }
+
+  /** 지역가입자 재산보험료 연액 = 점수 × 211.5원(시행령 §44②) × 12개월 */
+  function calcRegionalPropertyPremiumAnnualBig(propertyBase) {
+    return (calcRegionalPropertyPointsBig(propertyBase) * 2115n * 12n) / 10n;
+  }
+
+  function calcRegionalPropertyPremium(rawBase) {
+    const p = parseStrictBigInt(rawBase, { field: "propertyBase", min: 0n, max: MAX_SAFE_BIG });
+    if (!p.ok) return p;
+    return {
+      ok: true,
+      points: toSafeNum(calcRegionalPropertyPointsBig(p.value)),
+      annualPremium: toSafeNum(calcRegionalPropertyPremiumAnnualBig(p.value)),
+    };
+  }
+
+  /**
+   * 직장가입자 보수 외 소득월액보험료 연액(건강+장기요양) — 국민건강보험법 §71①·시행령 §41④(연 2,000만원 초과분)
+   * 배당소득은 소득세법 §17③의 배당소득금액(배당가산액 포함)으로 본다(시행규칙 §44①2호, 대법원 2015두38337).
+   */
+  function calcNonSalaryIncomePremiumBig(totalFin, divGrossUpAmount) {
+    if (totalFin <= FIN_COMP_THRESHOLD_BIG) return 0n;
+    const monthlyExcess = (totalFin + divGrossUpAmount - FIN_COMP_THRESHOLD_BIG) / 12n;
+    const rawHealth = (monthlyExcess * 719n) / 10000n;
+    const health = (rawHealth < HEALTH_MONTHLY_CAP_BIG ? rawHealth : HEALTH_MONTHLY_CAP_BIG) * 12n;
+    return health + calcLtcFromHealthBig(health);
+  }
 
   /**
    * 엄격한 정수 입력 파싱 및 검증 (NaN, Infinity, XSS 문자열, 소수, 범위 초과 전면 차단)
@@ -401,8 +473,13 @@
         acqRateBps = 270n; // 2.7% (취득세 2.0% + 지방교육세 0.2% + 농특세 0.5%)
       } else if (acqTaxMode === "general_46") {
         acqRateBps = 460n; // 4.6% (취득세 4.0% + 지방교육세 0.4% + 농특세 0.2%)
+      } else if (acqTaxMode === "overcrowded_relief50_55") {
+        // 5.5%: 과밀억제권역 중과(지방세법 §13②)와 지특법 §57의2④ 50% 감면이 함께 적용되는 경우
+        //  취득세 8.0%×50% = 4.0% + 지방교육세 1.2%×50% = 0.6%(지방세법 §151①1호 라목)
+        //  + 농특세 0.1%(§5①6호: 표준세율 2% 기준 세액 1.0%의 10%) + 0.8%(§5①1호: 감면세액 4.0%의 20%)
+        acqRateBps = 550n;
       } else if (acqTaxMode === "overcrowded_94") {
-        acqRateBps = 940n; // 9.4% (취득세 8.0% + 지방교육세 0.4% + 농특세 1.0%)
+        acqRateBps = 940n; // 9.4% (취득세 8.0% + 지방교육세 1.2% + 농특세 0.2%)
       }
       acqTax = (transferPropertyValue * acqRateBps) / 10000n;
     }
@@ -461,19 +538,19 @@
     }
 
     const acqTaxMode = raw.acqTaxMode === undefined ? (transferPropertyValue > 0n ? "general_46" : "none") : raw.acqTaxMode;
-    if (!["none", "sec32_relief50", "general_46", "overcrowded_94"].includes(acqTaxMode)) {
+    if (!["none", "sec32_relief50", "general_46", "overcrowded_relief50_55", "overcrowded_94"].includes(acqTaxMode)) {
       errors.push("취득세 적용 구분(acqTaxMode)이 올바르지 않습니다.");
     }
 
-    if (bizType === "small_rental" && acqTaxMode === "sec32_relief50" && transferPropertyValue > 0n) {
-      errors.push("부동산임대업은 지방세특례제한법 제57조의2제4항 취득세 50% 감면 대상에서 제외됩니다(4.6% 또는 과밀 9.4% 선택).");
+    if (bizType === "small_rental" && (acqTaxMode === "sec32_relief50" || acqTaxMode === "overcrowded_relief50_55") && transferPropertyValue > 0n) {
+      errors.push("부동산 임대 및 공급업(한국표준산업분류)은 지방세특례제한법 제57조의2제4항 취득세 50% 감면 대상에서 제외됩니다(4.6% 또는 과밀 9.4% 선택).");
     }
 
     if (transferPropertyValue > 0n && acqTaxMode === "none") {
-      errors.push("이전 사업용 부동산 가액이 0원보다 크면 취득세 적용 구분(2.7% / 4.6% / 9.4%)을 선택해야 합니다.");
+      errors.push("이전 사업용 부동산 가액이 0원보다 크면 취득세 적용 구분(2.7% / 4.6% / 5.5% / 9.4%)을 선택해야 합니다.");
     }
 
-    const taxScheduleMode = raw.taxScheduleMode === undefined ? "2026_2030_phased" : raw.taxScheduleMode;
+    const taxScheduleMode = raw.taxScheduleMode === undefined ? "2027_2031_phased" : raw.taxScheduleMode;
     if (!["2026_fixed", "2026_2030_phased", "2027_2031_phased"].includes(taxScheduleMode)) {
       errors.push("세법 연도 스케줄(taxScheduleMode)이 올바르지 않습니다.");
     }
@@ -515,6 +592,8 @@
    */
   function getYearStatutoryRates(taxScheduleMode, yearIndex) {
     const idx = BigInt(yearIndex);
+    // 2026_fixed · 2026_2030_phased 의 2026년 요율(배당가산 10%, 연금 9.5%)은 지난 기준이다:
+    //  배당가산 10%는 2026.12.31 이전에 지급받은 배당에만(소득세법 부칙 제21221호 제14조), 연금 9.5%는 2026년분에만 해당한다.
     if (taxScheduleMode === "2026_fixed") {
       return {
         calendarYear: 2026,
@@ -628,6 +707,27 @@
   }
 
   /**
+   * 유보금 일시 회수 기준: 5년차와 같은 급여·기존 금융소득인 해에 유보금 전액을 한 번에 배당받을 때 늘어나는 부담
+   *  - 소득세·지방소득세: 소득세법 §62 비교과세(2천만원 초과분 종합과세), 배당가산율 11%(§17③, 2027.1.1 이후 지급분)
+   *  - 건강·장기요양보험료: 보수 외 소득월액보험료(국민건강보험법 §71①, 배당가산액 포함)
+   * 15.4%(원천징수 14%+지방소득세 1.4%)는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 최저 부담이다(§14③6호).
+   */
+  function calcRetainedLumpExitBig(params) {
+    const { retained, grossSalary, otherFinancialIncome, personalDeduction, employeeSocialDeduction } = params;
+    if (retained <= 0n) return { incomeTax: 0n, healthLtc: 0n, total: 0n };
+    const common = { grossSalary, otherFinancialIncome, personalDeduction, employeeSocialDeduction, grossUpBps: 1100n };
+    const withDividend = calcCeoPersonalTaxesBig({ ...common, dividend: retained });
+    const withoutDividend = calcCeoPersonalTaxesBig({ ...common, dividend: 0n });
+    let incomeTax = withDividend.totalTax - withoutDividend.totalTax;
+    const withholdingFloor = (retained * 154n) / 1000n;
+    if (incomeTax < withholdingFloor) incomeTax = withholdingFloor; // 원 단위 절사 차이 보정(원천징수 15.4%보다 적을 수 없음)
+    const healthLtc =
+      calcNonSalaryIncomePremiumBig(otherFinancialIncome + retained, withDividend.divGrossUpAmount) -
+      calcNonSalaryIncomePremiumBig(otherFinancialIncome, 0n);
+    return { incomeTax, healthLtc, total: incomeTax + healthLtc };
+  }
+
+  /**
    * 5개년 전체 시뮬레이션 실행 (BigInt 정밀 계산 후 안전 정수 직렬화)
    */
   function simulateCoreBig(v) {
@@ -654,6 +754,7 @@
     let corpCumDividends = 0n;
 
     let paybackYear = null;
+    let lastCeoSocialEmployee = 0n;
     const years = [];
 
     for (let i = 0; i < 5; i += 1) {
@@ -664,7 +765,7 @@
       const rates = getYearStatutoryRates(v.taxScheduleMode, i);
 
       // ---- Path A: 개인사업자 유지 ----
-      // 국민건강보험법 §71①·시행령 §41④(직장 보수외 2천만 초과) 및 §72·시행령 §42①1호(지역 이자·배당 1천만 초과 합산) 대칭 반영
+      // 국민건강보험법 §71①·시행령 §41④(직장 보수외 2천만 초과) 및 §71②·시행규칙 §44① 단서(지역 이자·배당 1천만 초과 시 합산) 대칭 반영
       const mIncBiz = P_t / 12n;
       const solePensionBase = mIncBiz < PENSION_CAP ? mIncBiz : PENSION_CAP;
       const solePension = ((solePensionBase * rates.pensionTotalBps) / 10000n) * 12n;
@@ -678,31 +779,34 @@
         const soleHealthMonthCap = HEALTH_HALF_CAP * 2n;
         const rawSoleHealthM = (mIncBiz * 719n) / 10000n;
         const soleHealthBiz = (rawSoleHealthM < soleHealthMonthCap ? rawSoleHealthM : soleHealthMonthCap) * 12n;
-        const soleLtcBiz = (soleHealthBiz * 9448n) / 71900n;
+        const soleLtcBiz = calcLtcFromHealthBig(soleHealthBiz);
         bizExpenseDed = soleHealthBiz + soleLtcBiz;
 
         if (v.otherFinancialIncome > THRESHOLD) {
           const mExFinSole = (v.otherFinancialIncome - THRESHOLD) / 12n;
           const rawExHSole = (mExFinSole * 719n) / 10000n;
           const exHealthSole = (rawExHSole < HEALTH_HALF_CAP ? rawExHSole : HEALTH_HALF_CAP) * 12n;
-          const exLtcSole = (exHealthSole * 9448n) / 71900n;
+          const exLtcSole = calcLtcFromHealthBig(exHealthSole);
           soleExtraFinSocial = exHealthSole + exLtcSole;
         }
+        // 소득세법 시행령 §55①11의2: 직장가입자로서 부담하는 사용자 본인의 보험료는 보수 외 소득월액보험료까지 전액 필요경비(서면법규과-182, 2013.2.18)
+        bizExpenseDed += soleExtraFinSocial;
         soleHealth = soleHealthBiz;
         soleLtc = soleLtcBiz;
       } else {
-        // 지역가입자: 사업소득 귀속분(필요경비 산입 한도)과 금융소득(>1,000만원 시 합산, 시행령 §42①1호) 증분 분리
+        // 지역가입자: 사업소득만 있을 때의 보험료와 금융소득(>1,000만원 시 합산, 시행규칙 §44① 단서) 때문에 늘어난 보험료를 나눠 표시
+        // 재산보험료는 시행령 별표 4 등급표(기본공제 1억원)·점수당 211.5원으로 계산
         const rawBizHealthM = (mIncBiz * 719n) / 10000n;
         const soleHealthIncomeBiz = (rawBizHealthM < HEALTH_HALF_CAP ? rawBizHealthM : HEALTH_HALF_CAP) * 12n;
         let soleHealthPropBiz = 0n;
         if (v.regionalPropertyBase > 0n) {
-          const rawPropAnnual = (v.regionalPropertyBase * 14n) / 10000n;
+          const rawPropAnnual = calcRegionalPropertyPremiumAnnualBig(v.regionalPropertyBase);
           const remCapBiz = HEALTH_HALF_CAP * 12n > soleHealthIncomeBiz ? HEALTH_HALF_CAP * 12n - soleHealthIncomeBiz : 0n;
           soleHealthPropBiz = rawPropAnnual < remCapBiz ? rawPropAnnual : remCapBiz;
         }
         const soleHealthBizOnly = soleHealthIncomeBiz + soleHealthPropBiz;
-        const soleLtcBizOnly = (soleHealthBizOnly * 9448n) / 71900n;
-        bizExpenseDed = soleHealthBizOnly + soleLtcBizOnly;
+        const soleLtcBizOnly = calcLtcFromHealthBig(soleHealthBizOnly);
+        const bizOnlyHealthAndLtc = soleHealthBizOnly + soleLtcBizOnly;
 
         const regCombinedAnnual = v.otherFinancialIncome > 10_000_000n ? P_t + v.otherFinancialIncome : P_t;
         const mRegTotal = regCombinedAnnual / 12n;
@@ -710,21 +814,23 @@
         const soleHealthIncome = (rawRegHealthM < HEALTH_HALF_CAP ? rawRegHealthM : HEALTH_HALF_CAP) * 12n;
         let soleHealthProp = 0n;
         if (v.regionalPropertyBase > 0n) {
-          const rawPropAnnual = (v.regionalPropertyBase * 14n) / 10000n;
+          const rawPropAnnual = calcRegionalPropertyPremiumAnnualBig(v.regionalPropertyBase);
           const remCap = HEALTH_HALF_CAP * 12n > soleHealthIncome ? HEALTH_HALF_CAP * 12n - soleHealthIncome : 0n;
           soleHealthProp = rawPropAnnual < remCap ? rawPropAnnual : remCap;
         }
         soleHealth = soleHealthIncome + soleHealthProp;
-        soleLtc = (soleHealth * 9448n) / 71900n;
+        soleLtc = calcLtcFromHealthBig(soleHealth);
         const totalRegHealthAndLtc = soleHealth + soleLtc;
-        soleExtraFinSocial = totalRegHealthAndLtc > bizExpenseDed ? totalRegHealthAndLtc - bizExpenseDed : 0n;
+        soleExtraFinSocial = totalRegHealthAndLtc > bizOnlyHealthAndLtc ? totalRegHealthAndLtc - bizOnlyHealthAndLtc : 0n;
+        // 소득세법 시행령 §55①11의3: 지역가입자로서 부담하는 보험료는 소득 종류 구분 없이 전액 필요경비
+        bizExpenseDed = totalRegHealthAndLtc;
       }
 
       const soleSocialTotal = solePension + (
         v.soleHealthType === "workplace" ? soleHealth + soleLtc + soleExtraFinSocial : soleHealth + soleLtc
       );
 
-      // 개인사업자 종합소득세 (사업소득 귀속 건보·장기요양만 필요경비 차감 + 기본공제·국민연금공제)
+      // 개인사업자 종합소득세 (본인 부담 건보·장기요양 전액 필요경비 차감 + 기본공제·국민연금공제)
       const bizIncome = P_t > bizExpenseDed ? P_t - bizExpenseDed : 0n;
       const soleDeductions = personalDeduction + solePension;
       const baseBizOnly = bizIncome > soleDeductions ? bizIncome - soleDeductions : 0n;
@@ -763,7 +869,7 @@
         pensionHalf = ((salPenBase * rates.pensionHalfBps) / 10000n) * 12n;
         const rawSalHealthM = (mSal * 3595n) / 100000n;
         healthHalf = (rawSalHealthM < HEALTH_HALF_CAP ? rawSalHealthM : HEALTH_HALF_CAP) * 12n;
-        ltcHalf = (healthHalf * 9448n) / 71900n;
+        ltcHalf = calcLtcFromHealthBig(healthHalf);
       }
       const corpSocialEmployer = pensionHalf + healthHalf + ltcHalf;
       const ceoSocialEmployee = corpSocialEmployer;
@@ -775,7 +881,10 @@
         lossCarryforward += -corpPreTaxIncome;
         corpTaxBase = 0n;
       } else {
-        lossUsed = lossCarryforward < corpPreTaxIncome ? lossCarryforward : corpPreTaxIncome;
+        // 법인세법 §13① 단서: 이월결손금 공제는 각 사업연도 소득의 80% 한도(중소기업 100%).
+        // 소규모 부동산임대 등 법인은 조특령 §2①5호로 중소기업이 아니므로 80%.
+        const lossLimit = isSmallRental ? (corpPreTaxIncome * 80n) / 100n : corpPreTaxIncome;
+        lossUsed = lossCarryforward < lossLimit ? lossCarryforward : lossLimit;
         lossCarryforward -= lossUsed;
         corpTaxBase = corpPreTaxIncome - lossUsed;
       }
@@ -783,7 +892,7 @@
       const corpTaxObj = calcCorpTaxBig(corpTaxBase, isSmallRental);
       const corpAfterTaxIncome = corpPreTaxIncome - corpTaxObj.totalTax;
 
-      // 상법 제462조 배당가능이익 한도 내에서만 배당 집행
+      // 상법 제462조 배당가능이익 한도 내에서만 배당 집행 (제458조 이익준비금 적립액은 빼지 않는 단순화 — 화면에 고지)
       const cumulativeBeforeDiv = cumRetainedEquity + corpAfterTaxIncome;
       let distributableBase = 0n;
       if (corpAfterTaxIncome > 0n && cumulativeBeforeDiv > 0n) {
@@ -803,15 +912,10 @@
         grossUpBps: rates.grossUpBps,
       });
 
-      let ceoExtraFinSocial = 0n;
+      // 보수 외 소득 = 기존 금융소득 + 배당소득금액(종합과세분 배당가산액 포함, 시행규칙 §44①2호)
       const totalFin = v.otherFinancialIncome + dividend;
-      if (totalFin > THRESHOLD) {
-        const mExFin = (totalFin - THRESHOLD) / 12n;
-        const rawExH = (mExFin * 719n) / 10000n;
-        const exHealth = (rawExH < HEALTH_HALF_CAP ? rawExH : HEALTH_HALF_CAP) * 12n;
-        const exLtc = (exHealth * 9448n) / 71900n;
-        ceoExtraFinSocial = exHealth + exLtc;
-      }
+      const ceoExtraFinSocial = calcNonSalaryIncomePremiumBig(totalFin, ceoTaxObj.divGrossUpAmount);
+      lastCeoSocialEmployee = ceoSocialEmployee;
 
       const corpPersonalNetCash = S + dividend + v.otherFinancialIncome - ceoTaxObj.totalTax - ceoSocialEmployee - ceoExtraFinSocial;
       const yearAllSocial = corpSocialEmployer + ceoSocialEmployee + ceoExtraFinSocial;
@@ -894,6 +998,21 @@
     const corp5YrRetainedAfterExit = cumRetainedEquity - exitTaxOnRetained154;
     const corp5YrTotalWealthAfterExit = corp5YrPersonalCashAfterSetup + corp5YrRetainedAfterExit;
 
+    // 유보금 일시 회수 기준(종합과세 + 보수 외 소득 건보료) — 15.4% 기준과 나란히 제공
+    const lumpExit = calcRetainedLumpExitBig({
+      retained: cumRetainedEquity,
+      grossSalary: v.ceoAnnualSalary,
+      otherFinancialIncome: v.otherFinancialIncome,
+      personalDeduction,
+      employeeSocialDeduction: lastCeoSocialEmployee,
+    });
+    const corp5YrRetainedAfterLumpExit = cumRetainedEquity - lumpExit.total;
+    const corp5YrTotalWealthAfterLumpExit = corp5YrPersonalCashAfterSetup + corp5YrRetainedAfterLumpExit;
+    const advantageAfterLumpExit = corp5YrTotalWealthAfterLumpExit - soleCumNetCash;
+    let verdictLumpExit = "even";
+    if (advantageAfterLumpExit > 0n) verdictLumpExit = "corp_better";
+    else if (advantageAfterLumpExit < 0n) verdictLumpExit = "sole_better";
+
     const advantageNominal = corp5YrTotalWealthNominal - soleCumNetCash;
     const advantageAfterExit = corp5YrTotalWealthAfterExit - soleCumNetCash;
     const totalBurdenSole = soleCumTaxes + soleCumSocial;
@@ -932,6 +1051,13 @@
         corp5YrTotalBurdenWithSetup: toSafeNum(totalBurdenCorp),
         advantageNominal: toSafeNum(advantageNominal),
         advantageAfterExit: toSafeNum(advantageAfterExit),
+        verdictLumpExit,
+        corp5YrRetainedLumpExitTax: toSafeNum(lumpExit.incomeTax),
+        corp5YrRetainedLumpExitHealth: toSafeNum(lumpExit.healthLtc),
+        corp5YrRetainedLumpExitTotal: toSafeNum(lumpExit.total),
+        corp5YrRetainedAfterLumpExit: toSafeNum(corp5YrRetainedAfterLumpExit),
+        corp5YrTotalWealthAfterLumpExit: toSafeNum(corp5YrTotalWealthAfterLumpExit),
+        advantageAfterLumpExit: toSafeNum(advantageAfterLumpExit),
       },
       years,
     };
@@ -957,6 +1083,7 @@
         retainedEquity5Yr: sim.summary.corp5YrRetainedEquity,
         totalWealthAfterExit5Yr: sim.summary.corp5YrTotalWealthAfterExit,
         advantageAfterExit5Yr: sim.summary.advantageAfterExit,
+        advantageAfterLumpExit5Yr: sim.summary.advantageAfterLumpExit,
       };
     });
   }
@@ -1012,6 +1139,7 @@
     calcCorpTax,
     calcEarnedIncomeDeduction,
     calcEarnedIncomeTaxCredit,
+    calcRegionalPropertyPremium,
     simulateCorpConversion,
   });
 });
