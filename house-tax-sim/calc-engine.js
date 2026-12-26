@@ -2,13 +2,20 @@
  * 재무해결사 — 다주택 양도·증여·부담부증여 3세목 통합 시뮬레이터 계산 엔진
  * Standalone Pure ES Module (Browser & Node.js 100% 호환, 외부 의존성 0)
  *
- * 법령 기준일: 2026-12-20 (국가법령정보센터 현행 시행 법령 기준)
+ * 법령 기준일: 2026-12-26 (국가법령정보센터 현행 시행 법령 기준)
  *  - 지방세법 §7⑪⑫, §10조의2, §11①2호·8호, §13조의2①·②, §103조의3, §151①1호
  *  - 지방세법 시행령 §28조의3, §28조의4, §28조의5(2026.9.30 개정·10.1 시행 일시적 2주택 2년/3년), §28조의6
- *  - 농어촌특별세법 §5①6호 및 같은 법 시행령 §4④ (국민주택규모 85㎡ 이하 비과세)
- *  - 소득세법 §55①, §88①, §89①3호, §95②(표1·표2), §97, §103①, §104①·⑦
- *  - 소득세법 시행령 §154①, §155①(2026.9.30 개정·10.1 시행), §159①, §159조의4, §160①, §167조의3, §167조의10(2026.5.9 중과 유예 만료)
+ *  - 농어촌특별세법 §4 11호 및 같은 법 시행령 §4⑤ (국민주택규모 85㎡ 이하 비과세), §5①6호 (85㎡ 초과 세율)
+ *  - 소득세법 §55①, §88 1호(부담부증여 채무액 양도)·6호(1세대), §89①3호, §95②(표1·표2), §97, §103①, §104①·⑦
+ *  - 소득세법 시행령 §154①, §155①(2026.9.30 개정·10.1 시행), §159①, §159조의4, §160①, §167조의3, §167조의10(2026.5.9 중과 유예 만료, ①15호 일시적 2주택은 §154① 요건 충족 주택만 중과 제외)
  *  - 상속세 및 증여세법 §26, §44, §47①③, §53, §53조의2(혼인·출산 1억), §55②(과세최저한 50만원), §56, §69②(신고세액공제 3%)
+ *
+ * 시행 예정 개정(법률 제22151호, 2026.12.22 공포) — 계산에는 반영하지 않고 경고·유의사항으로만 안내한다:
+ *  - 소득세법 §104⑧(2027.1.1 시행): 조정대상지역 다주택 중 대통령령으로 정하는 주택은 2027년 양도분 +5%p(3주택 이상 +10%p),
+ *    2028년 양도분 +10%p(+15%p). 부칙 §14②: 2026.5.10~12.31 양도분도 2027.1.1 이후 예정·확정신고하면 +5%p(+10%p).
+ *    대상 주택을 정하는 시행령은 2026-12-26 현재 공포 전. 보유 2년 미만 비교과세 근거는 §104⑦ 후단 → §104⑨.
+ *  - 소득세법 §103① 단서(2027.1.1 이후 양도): 장기거주주택(1세대 1주택·거주 10년 이상·양도가액 30억 이하·특수관계인 양도 제외) 기본공제 2,500만 원.
+ *  - 소득세법 §95(2028.1.1 이후 양도): 장기보유특별공제 → 장기거주 소득공제(2029년부터 거주기간만 반영).
  *
  * 정밀도 규칙:
  *  - 모든 금액 연산은 IEEE-754 부동소수점 오차를 원천 배제하기 위해 BigInt 정확 유리수 연산으로 수행한다.
@@ -16,15 +23,19 @@
  *    (실제 고지·자진납부서상의 세목별 10원 미만 절사는 국고금 관리법 §47①·지방세기본법 §59 고지 참조)
  */
 
-export const ENGINE_VERSION = "2026.12.20-v1";
-export const AS_OF_DATE = "2026-12-20";
+export const ENGINE_VERSION = "2026.12.26-v1";
+export const AS_OF_DATE = "2026-12-26";
 export const MAX_SAFE_KRW = Number.MAX_SAFE_INTEGER; // 9,007,199,254,740,991
 
 export const HIGH_PRICE_HOME_THRESHOLD = 1_200_000_000; // 소득세법 §89①3호 12억 원
-export const CGT_BASIC_DEDUCTION = 2_500_000; // 소득세법 §103① 250만 원
+export const CGT_BASIC_DEDUCTION = 2_500_000; // 소득세법 §103① 250만 원 (2027.1.1 이후 양도하는 장기거주주택은 단서에 따라 2,500만 원 — 계산 미반영, 안내만)
+export const LONG_RESIDENCE_BASIC_DEDUCTION_2027 = 25_000_000; // 소득세법 §103① 단서(2026.12.22 개정, 2027.1.1 이후 양도분)
+export const LONG_RESIDENCE_MIN_YEARS_2027 = 10; // 같은 단서: 보유기간 중 거주기간 10년 이상
+export const LONG_RESIDENCE_MAX_PRICE_2027 = 3_000_000_000; // 같은 단서: 양도가액 30억 원 이하
 export const GIFT_TAX_MIN_BASE = 500_000; // 상증세법 §55② 과세최저한 50만 원 미만 미부과
 export const MARRIAGE_CHILDBIRTH_DEDUCTION = 100_000_000; // 상증세법 §53조의2 1억 원
 export const REGULATED_GIFT_ACQ_ASSESSED_THRESHOLD = 300_000_000; // 지방세법 시행령 §28조의6① 시가표준액 3억 원
+export const GIFT_ACQ_BASE_CHOICE_ASSESSED_MAX = 100_000_000; // 지방세법 §10조의2②2호·시행령 §14조의2 시가표준액 1억 원 이하: 시가인정액·시가표준액 중 선택
 
 export const RELATIONSHIP_SPECS = Object.freeze({
   spouse: {
@@ -300,6 +311,12 @@ export function validateHouseTaxInput(raw) {
     }
   }
 
+  // 선택 입력: 받는 사람이 양도·증여자와 같은 세대인지 (소득세법 §88 6호).
+  // 없으면 '별도 세대'로 보되, 미성년 자녀는 따로 1세대를 구성할 수 없으므로(같은 법 시행령 §152조의3 3호 단서) '같은 세대'로 본다.
+  if (raw.recipientSameHousehold !== undefined && typeof raw.recipientSameHousehold !== "boolean") {
+    errors.push("받는 사람 같은 세대 여부: 예/아니오(boolean) 값이어야 합니다.");
+  }
+
   if (errors.length > 0) {
     return { valid: false, errorCode: "INVALID_TYPE_OR_RANGE", errors };
   }
@@ -348,6 +365,10 @@ export function validateHouseTaxInput(raw) {
       over85Sqm: raw.over85Sqm,
       donorHomes: raw.donorHomes + 0,
       donorTempTwoHome: raw.donorTempTwoHome,
+      recipientSameHousehold:
+        raw.recipientSameHousehold === undefined
+          ? raw.relationship === "lineal_ascendant_minor"
+          : raw.recipientSameHousehold,
       cgtHeavyExempt: raw.cgtHeavyExempt,
       holdingYears: raw.holdingYears + 0,
       residenceYears: raw.residenceYears + 0,
@@ -380,6 +401,26 @@ function calcProgressiveBig(taxBaseBig, brackets) {
 }
 
 /**
+ * 받는 사람이 양도·증여자와 같은 1세대인지 (소득세법 §88 6호).
+ * 배우자는 생계를 달리해도 항상 같은 세대이고, 친족 외 타인은 1세대(가족단위)에 들어갈 수 없으므로 입력을 무시한다.
+ * 미성년 자녀는 입력이 없으면 같은 세대다(정규화 단계). 조부모가 따로 사는 손자녀에게 넘기는 경우처럼
+ * 양도·증여자와 세대가 다를 때만 '별도 세대'를 명시해서 넘긴다.
+ */
+function isSameHouseholdTransfer(inp) {
+  if (inp.relationship === "spouse") return true;
+  if (inp.relationship === "non_relative") return false;
+  return inp.recipientSameHousehold === true;
+}
+
+/**
+ * 양도자 일시적 2주택 특례(소득세법 시행령 §155①)를 계산에 쓸 수 있는지.
+ * 종전주택을 같은 세대원에게 양도·부담부증여하면 특례가 적용되지 않는다(국세청 서면인터넷방문상담5팀-1191, 2007.4.11.).
+ */
+function isDonorTempTwoHomeEffective(inp) {
+  return !isSameHouseholdTransfer(inp) && inp.donorHomes === 2 && inp.donorTempTwoHome;
+}
+
+/**
  * 양도소득세 + 개인지방소득세(10%) 계산
  * @param {object} inp 정규화된 입력
  * @param {boolean} isFullSale true=일반양도(전체 시가), false=부담부증여(인정 채무액 안분)
@@ -390,12 +431,15 @@ function computeCgt(inp, isFullSale, effectiveDebtBig) {
   const acqBig = BigInt(inp.acqPrice);
   const expBig = BigInt(inp.expenses);
 
-  const isSpouse = inp.relationship === "spouse";
-  const effectiveDonorTempTwoHome = !isSpouse && inp.donorHomes === 2 && inp.donorTempTwoHome;
+  const effectiveDonorTempTwoHome = isDonorTempTwoHomeEffective(inp);
   const treatedAsOneHome = inp.donorHomes === 1 || effectiveDonorTempTwoHome;
   const oneHomeExempt =
     treatedAsOneHome && inp.holdingYears >= 2 && (!inp.regulatedAtAcq || inp.residenceYears >= 2);
-  const heavyApplied = inp.regulatedZone && !treatedAsOneHome && inp.donorHomes >= 2 && !inp.cgtHeavyExempt;
+  // 소득세법 시행령 §167조의10①15호: 일시적 2주택은 §154① 요건(보유 2년, 취득 당시 조정대상지역이면 거주 2년)을
+  // 모두 채운 주택만 중과에서 빠진다(종전주택을 따로 빼 주던 같은 항 8호는 2023.2.28 삭제).
+  const heavyExcludedAsOneHome = inp.donorHomes === 1 || (effectiveDonorTempTwoHome && oneHomeExempt);
+  const heavyApplied =
+    inp.regulatedZone && !heavyExcludedAsOneHome && inp.donorHomes >= 2 && !inp.cgtHeavyExempt;
   const heavyAddRatePct = heavyApplied ? (inp.donorHomes >= 3 ? 30 : 20) : 0;
 
   let ltRatePct = 0;
@@ -673,7 +717,7 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       level: "danger",
       tag: "양도중과",
       title: `조정대상지역 다주택 양도세 중과 (+${cgtSale.heavyAddRatePct}%p · 장특공 0%, 소득세법 §104⑦)`,
-      body: "다주택자 양도세 중과 한시 배제가 2026년 5월 9일 종료됨에 따라, 조정대상지역 내 다주택 양도(및 부담부증여 채무분)에 기본세율 가산(+20%p/+30%p)과 장기보유특별공제 배제가 적용되었습니다.",
+      body: "다주택자 양도세 중과 한시 배제가 2026년 5월 9일 종료됨에 따라, 조정대상지역 내 다주택 양도(및 부담부증여 채무분)에 기본세율 가산(+20%p/+30%p)과 장기보유특별공제 배제가 적용되었습니다. 2027.1.1 이후 양도분(2026.5.10~12.31 양도분 중 2027.1.1 이후 신고분 포함)은 시행령이 정하는 주택이면 가산세율이 +5%p(3주택 이상 +10%p), 2028년 양도분은 +10%p(+15%p)로 낮아집니다(소득세법 제104조제8항, 2026.12.22 개정). 대상 주택 범위는 시행령 확정 뒤 반영하며, 지방소득세는 지방세법 개정 확인 뒤 반영합니다.",
     });
   }
 
@@ -682,7 +726,11 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       level: "danger",
       tag: "단기보유",
       title: `보유 2년 미만 주택 단기양도세율(${cgtSale.shortTermRatePct}%) 비교과세 (소득세법 §104①2·3호)`,
-      body: "보유 1년 미만 70%, 1년 이상 2년 미만 60% 세율로 계산한 산출세액과 기본세율(중과 포함) 산출세액 중 큰 금액을 적용했습니다.",
+      body: `보유 1년 미만 70%, 1년 이상 2년 미만 60% 세율로 계산한 산출세액과 기본세율(중과 포함) 산출세액 중 큰 금액을 적용했습니다.${
+        cgtSale.heavyApplied
+          ? " 중과 주택의 비교과세 근거는 소득세법 제104조제7항 후단이며 2027.1.1부터 같은 조 제9항으로 옮겨 갑니다."
+          : ""
+      }`,
     });
   }
 
@@ -691,7 +739,7 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       level: "danger",
       tag: "증여취득중과",
       title: `조정대상지역 공시가격 3억 이상 증여취득세 12% 중과 (실효 ${(Number(rates.freeTotalBp5) / 1000).toFixed(1)}%, 지방세법 §13조의2②)`,
-      body: "다주택 세대(또는 가족 외 수증자)가 조정대상지역 내 시가표준액 3억 원 이상 주택을 증여하면 무상취득분 본세 12% 중과세율이 적용됩니다.",
+      body: "조정대상지역 내 시가표준액 3억 원 이상 주택을 증여받으면 무상취득분 본세 12% 중과세율이 적용됩니다. 1세대 1주택자가 배우자·직계존비속에게 증여하는 경우만 제외됩니다(지방세법 시행령 §28조의6②1호).",
     });
   }
 
@@ -705,27 +753,85 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
   }
 
   const isSpouse = inp.relationship === "spouse";
-  const effectiveDonorTempTwoHome = !isSpouse && inp.donorHomes === 2 && inp.donorTempTwoHome;
+  const isMinorChild = inp.relationship === "lineal_ascendant_minor";
+  const effectiveDonorTempTwoHome = isDonorTempTwoHomeEffective(inp);
+  const donorTempTwoHomeSelected = inp.donorHomes === 2 && inp.donorTempTwoHome;
 
   if (isSpouse && (inp.donorTempTwoHome || inp.acquirerTempTwoHome)) {
     warnings.push({
       level: "warn",
       tag: "특례배제",
-      title: "배우자 간 동일 1세대 내 이전 — 일시적 2주택 양도세·취득세 특례 미적용 (소득세법 시행령 §154⑥·§155①, 지방세법 시행령 §28조의3①·§28조의5①)",
+      title: "배우자 간 동일 1세대 내 이전 — 일시적 2주택 양도세·취득세 특례 미적용 (소득세법 §88 6호·같은 법 시행령 §155①, 지방세법 시행령 §28조의3①·§28조의5①)",
       body: "배우자는 주소 분리 여부와 무관하게 항상 동일 1세대이므로, 배우자에게 양도·부담부증여하더라도 세대의 2주택 상태가 해소되지 않으며 배우자 취득 또한 외부 추가 취득이 아니므로 일시적 2주택 양도세·취득세 특례를 모두 배제하고 계산했습니다.",
     });
   }
 
+  if (!isSpouse && donorTempTwoHomeSelected && isSameHouseholdTransfer(inp)) {
+    // 미성년 자녀의 취득세 주택 수 합산은 아래 '미성년세대' 경고가 안내한다
+    const remainingHomes = Math.max(0, inp.donorHomes - 1);
+    const acqHomeCountNote =
+      !isMinorChild && inp.acquirerPriorHomes < remainingHomes
+        ? ` 취득세 주택 수도 취득자의 1세대(원칙적으로 세대별 주민등록표에 함께 적힌 가족) 기준으로 세므로, 취득자 기존 주택 수에 양도자 세대가 계속 보유하는 ${remainingHomes}주택을 넣었는지 확인해 주세요(지방세법 시행령 §28조의3①·§28조의4).`
+        : "";
+    const minorNote = isMinorChild
+      ? " 미성년 자녀는 따로 1세대를 구성할 수 없어 같은 세대로 보았습니다(소득세법 시행령 §152조의3). 조부모가 따로 사는 손자녀에게 넘기는 경우처럼 양도·증여자와 세대가 다르면 '별도 세대'를 선택해 다시 계산해 주세요."
+      : "";
+    warnings.push({
+      level: "warn",
+      tag: "특례배제",
+      title: "같은 세대원에게 이전 — 일시적 2주택 양도세 특례 미적용 (소득세법 §88 6호·같은 법 시행령 §155①)",
+      body: `종전주택을 같은 세대원에게 양도·부담부증여하면 세대의 2주택 상태가 그대로이므로 일시적 2주택 비과세 특례가 적용되지 않습니다(국세청 서면인터넷방문상담5팀-1191, 2007.4.11.). 일반 2주택으로 보아 양도세를 계산했습니다.${minorNote}${acqHomeCountNote}`,
+    });
+  }
+
+  if (effectiveDonorTempTwoHome && inp.relationship !== "non_relative") {
+    warnings.push({
+      level: "warn",
+      tag: "세대확인",
+      title: "받는 사람이 별도 세대일 때만 일시적 2주택 양도세 특례 적용 (소득세법 §88 6호·같은 법 시행령 §155①)",
+      body: isMinorChild
+        ? "받는 미성년 자녀가 양도·증여자와 별도 세대라고 보고 계산했습니다. 미성년자는 따로 1세대를 구성할 수 없어 부모와 같은 세대이므로(소득세법 시행령 §152조의3), 조부모가 따로 사는 손자녀에게 넘기는 경우처럼 양도·증여자와 세대가 다를 때만 해당합니다. 부모가 함께 사는 자녀에게 넘기는 경우에는 '같은 세대'를 선택해 다시 계산해 주세요."
+        : "받는 사람이 양도·증여자와 별도 세대라고 보고 계산했습니다. 같은 주소에서 생계를 같이하는 자녀·부모·형제자매 등 같은 세대원에게 넘기면 일시적 2주택 비과세가 적용되지 않으니, 그런 경우 '같은 세대'를 선택해 다시 계산해 주세요.",
+    });
+  }
+
+  if (effectiveDonorTempTwoHome && !cgtSale.oneHomeExempt) {
+    warnings.push({
+      level: "danger",
+      tag: "특례요건",
+      title: "일시적 2주택 선택 — 1세대 1주택 비과세 요건 미충족 (소득세법 시행령 §154①·§167조의10①15호)",
+      body: `보유 2년(취득 당시 조정대상지역이면 보유기간 중 거주 2년 포함) 요건을 채우지 못해 양도세 비과세를 적용하지 않았습니다. 일시적 2주택은 이 요건을 모두 채운 주택만 다주택 중과에서 빠지므로 ${
+        cgtSale.heavyApplied
+          ? `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p · 장기보유특별공제 배제)로 계산했습니다.`
+          : "일반 2주택과 같은 방식으로 계산했습니다."
+      }`,
+    });
+  }
+
   if (rates.effectiveAcquirerTempTwoHome || effectiveDonorTempTwoHome) {
-    const bothRegulated = inp.regulatedZone && inp.priorHomeRegulated;
-    const years = bothRegulated ? 2 : 3;
+    // 2년/3년은 '신규 주택 취득일 현재' 종전·신규 주택의 조정대상지역 여부로 갈린다(소득세법 시행령 §155①1호).
+    // 취득자 쪽은 이 주택이 신규 주택이라 입력(현재 지역·종전주택 지역)으로 가늠할 수 있지만,
+    // 양도자 쪽은 이 주택이 종전주택이고 신규 주택의 취득일·소재지를 입력받지 않으므로 연수를 단정하지 않는다.
+    const sides = [];
+    if (rates.effectiveAcquirerTempTwoHome) {
+      sides.push(
+        inp.priorHomeRegulated
+          ? "취득자 쪽은 입력대로라면 종전주택과 이 주택(신규 주택)이 모두 조정대상지역이어서 2년입니다."
+          : "취득자 쪽은 입력대로라면 종전주택이 비조정지역이어서 3년입니다."
+      );
+    }
+    if (effectiveDonorTempTwoHome) {
+      sides.push(
+        "양도자 쪽은 이 주택이 종전주택이므로, 양도자가 신규 주택을 취득한 날의 두 주택 소재지로 직접 확인해야 합니다."
+      );
+    }
     warnings.push({
       level: "warn",
       tag: "처분기한",
-      title: `일시적 2주택 종전주택 처분기한 ${years}년 확인 (2026.10.1 시행 개정 시행령 반영)`,
-      body: bothRegulated
-        ? "종전주택과 신규주택이 모두 조정대상지역에 소재하므로 신규 취득일부터 2년 이내에 종전주택을 처분해야 합니다(지방세법 시행령 §28조의5① · 소득세법 시행령 §155①1호, 경과조치 계약분 제외)."
-        : "종전주택과 신규주택 중 어느 하나 이상이 비조정지역이므로 신규 취득일부터 3년 이내에 종전주택을 처분해야 특례가 유지됩니다.",
+      title: "일시적 2주택 종전주택 처분기한 2년·3년 확인 (소득세법 시행령 §155① · 지방세법 시행령 §28조의5①)",
+      body: `처분기한은 종전주택과 신규 주택이 모두 조정대상지역이면 2년, 그 밖에는 3년이고(양도세는 신규 주택 취득일 현재 기준), 양도자 쪽과 취득자 쪽을 따로 판정합니다. ${sides.join(
+        " "
+      )} 양도세는 조정대상지역 공고일 이전에 신규 주택을 취득했거나 계약하고 계약금을 지급한 경우와 2026.8.3 이전 취득·계약금 지급분이, 취득세는 2026.8.26 이전 계약·계약금 지급분이 3년입니다.`,
     });
   }
 
@@ -765,6 +871,37 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       tag: "세율기준",
       title: "부담부증여 유상분 주택 취득세율 구간 판정 기준 (조심 2023지4991)",
       body: "부담부증여 채무인수분(유상분)의 1~3% 주택 유상거래 세율은 조세심판원 보수 기준(조심 2023지4991)에 따라 채무액 단독이 아닌 전체 주택 시가를 기준으로 산정했습니다.",
+    });
+  }
+
+  // 시가표준액이 시가보다 낮을 때만 선택의 실익이 있다
+  if (
+    inp.assessedValue > 0 &&
+    inp.assessedValue <= GIFT_ACQ_BASE_CHOICE_ASSESSED_MAX &&
+    inp.assessedValue < inp.marketPrice
+  ) {
+    warnings.push({
+      level: "info",
+      tag: "과세표준",
+      title: "시가표준액 1억 원 이하 주택 증여 — 취득세 과세표준 선택 가능 (지방세법 §10조의2②2호)",
+      body: "시가표준액이 1억 원 이하인 주택을 증여받으면 시가인정액과 시가표준액 중 납세자가 정하는 가액이 취득세 과세표준입니다(지방세법 시행령 §14조의2). 이 계산은 시가(시가인정액)를 기준으로 했으므로, 시가표준액으로 신고하면 단순증여(B안) 취득세가 이보다 적습니다. 부담부증여(C안) 무상분은 신고 전에 따로 확인하세요.",
+    });
+  }
+
+  // 일시적 2주택이 단서의 '대통령령으로 정하는 1세대 1주택'에 드는지는 시행령 확정 전이라 1주택자에게만 안내한다
+  if (
+    inp.relationship === "non_relative" &&
+    inp.donorHomes === 1 &&
+    cgtSale.oneHomeExempt &&
+    cgtSale.taxBase > 0 &&
+    inp.residenceYears >= LONG_RESIDENCE_MIN_YEARS_2027 &&
+    inp.marketPrice <= LONG_RESIDENCE_MAX_PRICE_2027
+  ) {
+    warnings.push({
+      level: "info",
+      tag: "기본공제",
+      title: "2027.1.1 이후 양도하면 장기거주주택 기본공제 2,500만 원 (소득세법 §103① 단서, 2026.12.22 개정)",
+      body: "1세대 1주택으로 보유기간 중 10년 이상 거주하고 양도가액이 30억 원 이하인 주택을 2027.1.1 이후 특수관계인이 아닌 사람에게 양도하면 양도소득 기본공제가 연 250만 원에서 2,500만 원으로 늘어납니다(250만 원 초과분은 그 주택의 양도소득금액 한도). 이 계산은 250만 원 기준이므로 2027년 이후 양도하면 일반양도(A안) 양도세가 이보다 적습니다. 대상 주택과 특수관계인의 범위는 시행령으로 정합니다.",
     });
   }
 
