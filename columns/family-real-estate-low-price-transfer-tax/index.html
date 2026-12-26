@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>가족 간 부동산 저가양도, 5%·30%와 3억 원 기준이 양도세·증여세·취득세에 미치는 영향 | 재무해결사</title>
+  <meta name="description" content="시가 12억 원 아파트를 부모가 자녀에게 팔 때 네 가지 가격별 세금과 자녀의 향후 취득가액을 비교합니다. 3억 원을 깎으면 저가양수 증여이익은 0원이지만 취득세는 집 전체를 증여로 봅니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/family-real-estate-low-price-transfer-tax/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="가족 간 부동산 저가양도, 5%·30%와 3억 원 기준이 양도세·증여세·취득세에 미치는 영향">
+  <meta property="og:description" content="시가 12억 원 아파트를 부모가 자녀에게 팔 때 네 가지 가격별 세금과 자녀의 향후 취득가액을 비교합니다. 3억 원을 깎으면 저가양수 증여이익은 0원이지만 취득세는 집 전체를 증여로 봅니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/family-real-estate-low-price-transfer-tax/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-20">
+  <meta property="article:modified_time" content="2026-12-26">
+  <meta property="article:section" content="양도·증여·취득세">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="가족 간 부동산 저가양도, 5%·30%와 3억 원 기준이 양도세·증여세·취득세에 미치는 영향">
+  <meta name="twitter:description" content="시가 12억 원 아파트를 부모가 자녀에게 팔 때 네 가지 가격별 세금과 자녀의 향후 취득가액을 비교합니다. 3억 원을 깎으면 저가양수 증여이익은 0원이지만 취득세는 집 전체를 증여로 봅니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.25rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card h3 { margin: 0 0 .45rem; font-size: 1rem; color: var(--ff-green); }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-grid-2 { grid-template-columns: 1fr; }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+      .col-tool-btn { white-space: normal; text-align: center; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.5pt/1.66 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-table-wrap { overflow: visible !important; }
+      .col-table th, .col-table td { font-size: 8.3pt; padding: 4.5pt 5pt; }
+      .col-table td.num, .col-table th.num { white-space: normal; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "가족 간 부동산 저가양도, 5%·30%와 3억 원 기준이 양도세·증여세·취득세에 미치는 영향",
+  "description": "시가 12억 원 아파트를 부모가 자녀에게 팔 때 네 가지 가격별 세금과 자녀의 향후 취득가액을 비교합니다. 3억 원을 깎으면 저가양수 증여이익은 0원이지만 취득세는 집 전체를 증여로 봅니다.",
+  "inLanguage": "ko-KR",
+  "datePublished": "2026-12-20",
+  "dateModified": "2026-12-26",
+  "articleSection": "양도·증여·취득세",
+  "keywords": [
+    "가족간 부동산 저가양도",
+    "특수관계인 저가양수도 30% 3억",
+    "소득세법 제101조 부당행위계산부인 5%",
+    "지방세법 제7조 제11항 저가양수 증여의제",
+    "부모자식간 아파트 매매 세금",
+    "상증세법 제35조 저가양수 증여세"
+  ],
+  "image": "https://finance-fixer.net/og-image.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://finance-fixer.net/columns/family-real-estate-low-price-transfer-tax/"
+  },
+  "author": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://finance-fixer.net/favicon.png"
+    }
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "아파트 공시가격(공동주택가격)이 8억 원이고 최근 같은 동 실거래가가 12억 원입니다. 공시가격인 8억 원에 자녀에게 팔면 시가 매매로 인정되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "두 가격만으로는 판단할 수 없습니다. 세목별 평가기간에 해당 아파트 자체의 매매가·감정가 등으로 인정되는 금액이 있으면 우선 적용합니다. 공시가격이 있는 아파트끼리 비교할 때는 같은 단지에서 전용면적과 공동주택가격 차이가 각각 5% 이내여야 합니다. 후보가 여럿이면 공동주택가격 차이가 가장 작은 주택을 고릅니다. 세 세목에서 모두 12억 원이 시가로 인정된다고 가정해 보겠습니다. 표의 ④안처럼 8억 원에 팔면 부모의 양도차익은 양도가액 12억 원으로 계산합니다. 자녀의 증여재산가액은 1억 원이고 취득세는 집 전체를 무상취득으로 봅니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "시가 6억 원인 아파트를 자녀에게 저가양도할 때도 3억 원까지 싸게 팔면 증여세가 없나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아닙니다. 한 번의 거래라면 시가의 30%와 3억 원 중 적은 금액이 기준입니다(상속세 및 증여세법 시행령 제26조 제2항). 시가 6억 원의 30%는 1억 8,000만 원입니다. 3억 원을 깎으면 차액 중 1억 2,000만 원이 공제 전 증여재산가액입니다. 증여일부터 거슬러 1년 이내에 동일한 거래 등이 있으면 이익별로 차액을 합산합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "형제자매나 사위·며느리에게 부동산을 싸게 팔 때도 부모·자녀 간 거래와 똑같은 부당행위 규정이 적용되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "형제자매와 사위·며느리도 특수관계인입니다(소득세법 시행령 제98조 제1항, 상속세 및 증여세법 시행령 제2조의2 제1항). 양도세 부당행위 기준은 차액이 시가의 5% 이상이거나 3억 원 이상인 경우입니다(소득세법 시행령 제167조 제3항). 저가양수 증여세 기준은 시가의 30%와 3억 원 중 적은 금액입니다(상속세 및 증여세법 시행령 제26조 제2항). 거주자의 기타친족 증여재산공제 한도는 10년간 1,000만 원입니다. 배우자·직계존비속 간 거래를 무상취득으로 보는 규정은 이들에게 적용되지 않습니다. 실제 매매라면 물건과 취득자에 따른 유상세율을 적용하며, 사실상취득가격이 시가인정액보다 5% 이상 또는 3억 원 이상 낮으면 시가인정액으로 과세할 수 있습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "매매계약 체결 후 잔금일 사이에 아파트 시세가 급등하면 어느 날의 시가를 기준으로 저가양도 여부를 판정하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "저가양수 증여세는 원칙적으로 대금을 다 낸 날을 기준으로 봅니다. 그 전에 소유권이전등기를 했다면 등기접수일입니다(상속세 및 증여세법 시행령 제26조 제5항). 양도세는 두 시점을 구분하세요. 국세청은 부모·자녀 간 아파트 거래에서 매매가격이 확정된 계약일에 부당행위에 해당하는지 판단했습니다. 부당행위에 해당해 양도차익을 계산할 때는 양도일 시가를 적용했습니다(적부-국세청-2023-0042)."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "재무해결사",
+      "item": "https://finance-fixer.net/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "인사이트 칼럼",
+      "item": "https://finance-fixer.net/columns/family-real-estate-low-price-transfer-tax/"
+    }
+  ]
+}
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/family-real-estate-low-price-transfer-tax/ · 2026년 12월 26일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>가족 부동산 저가양도 양도·증여·취득세 이중 검증</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">부동산 가족 매매 · 3세목 부당행위 이중 검증</span>
+        <h1>가족 간 부동산 저가양도, 5%·30%와 3억 원 기준이 양도세·증여세·취득세에 미치는 영향</h1>
+        <p class="col-deck">시가 12억 원인 아파트를 자녀에게 9억 원에 팔면 어떻게 될까요? 한 번의 거래에서 차액 3억 원은 저가양수 증여세 기준을 넘지 않지만, 취득세는 집 전체를 증여로 봅니다. 양도세와 유상취득세에는 각각 5% 또는 3억 원 기준이 따로 있습니다. 양도세는 부당행위에 해당하면 시가를 양도가액으로 삼아 양도차익을 계산합니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-26">2026년 12월 26일</time> 현행 법령 기준</span>
+          <span>근거: 소득세법 §95·§97·§101 · 시행령 §163①⑩·§167③④ · 상증세법 §35·§43~§45 · 시행령 §26② · 지방세법 §7⑪4호 단서·§10조의3②·§11①2호·8호 · 시행령 §11조의3·§18조의2</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p>부모와 자녀가 한 번 거래할 때는 <strong>① 부모의 양도차익</strong>, <strong>② 자녀의 유상·무상취득 여부</strong>, <strong>③ 자녀가 얻은 증여이익</strong>을 따로 확인하세요. 아래는 시가 <strong>12억 원</strong>인 아파트를 2주택자인 부모가 2027년 말까지 양도하는 예입니다. 취득세 감면은 적용하지 않았습니다. <strong>9억 1,000만 원</strong>에 팔면 증여세는 0원입니다. 양도세와 취득세 계산에 각각 12억 원을 적용하면 지방세를 포함한 세금은 <strong>2억 4,839만 1,000원</strong>으로 시가에 팔 때와 같습니다. <strong>8억 원</strong>에 팔면 취득세는 집 전체를 무상취득으로 보고, 총세액은 <strong>2억 5,924만 1,000원</strong>으로 늘어납니다. 할인 폭이 5% 미만인 <strong>11억 4,500만 원</strong>에 팔면 총세액은 <strong>2억 2,397만 1,000원</strong>으로 시가에 팔 때보다 2,442만 원 적습니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-three-nets">왜 ‘30%·3억 할인’만 보고 계약하면 세금 사고가 나는가: 3세목 비대칭 구조</a></li>
+          <li><a href="#sec-worked-math">실전 검산: 시가 12억 원 아파트의 매매가격 4구간별 3세목 합산 세액과 향후 취득가액 비교</a></li>
+          <li><a href="#sec-fund-source">가족 간 매매대금 지급과 자금출처 입증(제44조·제45조)</a></li>
+          <li><a href="#sec-checklist">가족 간 부동산 매매계약서 날인 전 필수 5단계 체크리스트</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-three-nets">
+        <h2>1. 왜 ‘30%·3억 할인’만 보고 계약하면 세금 사고가 나는가: 3세목 비대칭 구조</h2>
+        <p>특수관계인끼리 부동산을 사고팔아도 세목별 요건에 따라 계약금액을 인정할 수 있습니다. 아래는 개인 간 거래를 비교한 표입니다. 법인이 거래 당사자라면 법인세법상 시가와 양도세 부당행위계산·증여세 적용 제외 요건을 따로 확인하세요.</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>세목 및 납세의무자</th>
+                <th>근거 법령 (2026년 12월 26일 현행)</th>
+                <th>부당행위 / 증여과세 발동 기준</th>
+                <th>기준 충족 시 과세 효과</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>① 양도소득세</strong><small>(매도인 · 부모)</small></td>
+                <td>소득세법 §101①<br>시행령 §167③·④·⑤</td>
+                <td>시가 - 거래가액 ≥ <strong>3억 원</strong><br><strong>또는</strong> 시가의 <strong>5% 이상</strong><small>(둘 중 하나만 해당해도 발동)</small></td>
+                <td>부당행위에 해당하면 <strong>시가를 양도가액으로</strong> 삼아 양도차익 계산</td>
+              </tr>
+              <tr>
+                <td><strong>② 증여세</strong><small>(매수인 · 자녀)</small></td>
+                <td>상속세 및 증여세법 §35①<br>시행령 §26②</td>
+                <td>시가 - 대가 ≥ <strong>시가의 30%와 3억 원 중 적은 금액</strong><small>(단일 거래 기준)</small></td>
+                <td><strong>차액 중 기준금액을 넘는 부분</strong>이 증여재산가액입니다. 증여일부터 거슬러 1년 이내에 동일한 거래 등이 있으면 이익별로 차액을 합산합니다.</td>
+              </tr>
+              <tr>
+                <td><strong>③ 취득세 (2단 구조)</strong><small>(매수인 · 자녀 등)</small></td>
+                <td>지방세법 §10조의3②·영 §18조의2<br>지방세법 §7⑪4호 단서·영 §11조의3</td>
+                <td><strong>[1단 유상취득]</strong> 시가인정액과 사실상취득가격의 차액이 <strong>3억 원 이상 또는 5% 이상</strong><br><strong>[2단 배우자·직계존비속]</strong> 시가인정액과 대가의 차액이 <strong>3억 원 이상 또는 30% 이상</strong></td>
+                <td><strong>1단</strong> 물건·취득자별 유상세율 적용, <strong>시가인정액으로 과세 가능</strong><br><strong>2단</strong> 대금 지급을 입증해도 <strong>전체 무상취득</strong></td>
+              </tr>
+              <tr>
+                <td><strong>④ 매수인 향후 양도세</strong><small>(자녀가 추후 제3자 매도 시)</small></td>
+                <td>소득세법 §97①1호<br>시행령 §89①·§163①⑩</td>
+                <td>상증세법 §35에 따라 증여세를 과세받았는지 여부</td>
+                <td>향후 취득가액 = <strong>매매대금 + 취득세·지방교육세 등 인정되는 부대비용 + §35로 과세받은 증여재산가액</strong>(미과세 할인액 제외)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 배우자·직계존비속 간 매매에서 대금 지급을 입증하지 못하면 증여로 추정될 수 있고, 취득세도 무상취득으로 볼 수 있습니다. 실제 세액은 공제와 세율에 따라 달라집니다.</p>
+        <div class="col-warn">
+          <p class="col-warn-title">가족 간 취득세, 유상취득 과세표준과 무상취득 기준을 구분하세요</p>
+          <p>특수관계인 간 유상취득에서 사실상취득가격이 시가인정액보다 <strong>3억 원 이상 또는 시가인정액의 5% 이상</strong> 낮으면 지방자치단체장이 <strong>시가인정액을 과세표준으로 정할 수 있습니다</strong>. 유상취득세율은 일반 주택 1~3%, 중과 대상 주택 8% 또는 12%, 주택·농지 외 일반 부동산 4%입니다. 다만 <strong>배우자 또는 직계존비속</strong>에게 지급한 대가가 시가인정액보다 <strong>3억 원 이상 또는 시가인정액의 30% 이상</strong> 낮으면 대금 지급을 입증해도 <strong>부동산 전체를 무상취득으로 봅니다</strong>. 두 기준 모두 시가인정액을 산정하기 어려우면 시가표준액을 씁니다. 지분이나 주택 부속토지만 사면 각각 전체 지분이나 주택 전체를 산 것으로 환산해 차액을 계산합니다.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-worked-math">
+        <h2>2. 실전 검산: 시가 12억 원 아파트의 매매가격 4구간별 3세목 합산 세액과 향후 취득가액 비교</h2>
+        <p>부모가 비조정대상지역의 전용 84㎡ 아파트를 5년 보유하고 2027년 말까지 양도하는 경우입니다. 부모는 1세대 2주택 일반과세 대상이며 취득가액은 <strong>600,000,000원</strong>입니다. 장기보유특별공제 10%와 양도소득 기본공제 250만 원을 적용했습니다. 자녀는 별도 세대의 무주택 성년 거주자로, 대금 지급과 자금출처를 입증하고 직계존속 증여재산공제 5,000만 원을 전액 쓸 수 있다고 봤습니다. 각 안은 한 번의 거래이며 세목별 시가와 시가인정액은 모두 <strong>1,200,000,000원</strong>으로 가정했습니다. 생애최초 주택 구입 등 취득세 감면은 제외했습니다. ①~③은 요건을 갖추면 감면을 받을 수 있습니다.</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>검산 항목</th>
+                <th class="num">① 12억 원<small>정상 시가 매매(차액 0)</small></th>
+                <th class="num">② 11억 4,500만 원<small>5% 미만 할인(차액 5,500만)</small></th>
+                <th class="num">③ 9억 1,000만 원<small>3억 원 미만 할인(차액 2.9억)</small></th>
+                <th class="num">④ 8억 원<small>초저가 매매(차액 4억)</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>부모 양도세 적용 양도가액<small>소령 §167③ (5%=6,000만 기준)</small></td>
+                <td class="num">1,200,000,000원<small>실거래가</small></td>
+                <td class="num">1,145,000,000원<small>부당행위 미적용(4.58%)</small></td>
+                <td class="num">1,200,000,000원<small>5% 이상 → 시가 경정</small></td>
+                <td class="num">1,200,000,000원<small>5%·3억 이상 → 시가 경정</small></td>
+              </tr>
+              <tr>
+                <td><strong>부모 양도소득세+지방소득세</strong><small>2027년 말까지 양도 · 5년 보유 공제 10%</small></td>
+                <td class="num"><strong>208,791,000원</strong><small>국세 189,810,000+지방 10%</small></td>
+                <td class="num"><strong>186,186,000원</strong><small>국세 169,260,000+지방 10%</small></td>
+                <td class="num"><strong>208,791,000원</strong><small>양도가액 12억 적용</small></td>
+                <td class="num"><strong>208,791,000원</strong><small>양도가액 12억 적용</small></td>
+              </tr>
+              <tr>
+                <td><strong>자녀 증여세(신고공제 3% 반영)</strong><small>상증법 §35 (기준 MIN[3.6억,3억]=3억)</small></td>
+                <td class="num"><strong>0원</strong></td>
+                <td class="num"><strong>0원</strong></td>
+                <td class="num"><strong>0원</strong><small>차액 2.9억 &lt; 3억</small></td>
+                <td class="num"><strong>4,850,000원</strong><small>증여가액 1억 - 공제 5천만</small></td>
+              </tr>
+              <tr>
+                <td><strong>자녀 취득세+지방교육세</strong><small>감면 전 ①~③ 유상 3.3% · ④ 증여의제 3.8%(§7⑪4호 단서)</small></td>
+                <td class="num"><strong>39,600,000원</strong><small>유상 12억 × 3.3%</small></td>
+                <td class="num"><strong>37,785,000원</strong><small>유상 11.45억 × 3.3%</small></td>
+                <td class="num"><strong>39,600,000원</strong><small>유상 · 과표 12억 가정 × 3.3%</small></td>
+                <td class="num"><strong>45,600,000원</strong><small>전체 증여의제 12억 × 3.8%</small></td>
+              </tr>
+              <tr>
+                <td><strong>당기 부모+자녀 3세목 총세액</strong></td>
+                <td class="num"><strong>248,391,000원</strong></td>
+                <td class="num"><strong>223,971,000원</strong><small>① 대비 -24,420,000원 절세</small></td>
+                <td class="num"><strong>248,391,000원</strong><small>① 대비 당기 절세 0원</small></td>
+                <td class="num"><strong>259,241,000원</strong><small>① 대비 +10,850,000원 증가</small></td>
+              </tr>
+              <tr>
+                <td>자녀 향후 양도 시 인정 취득가액<small>소령 §89①·§163①⑩</small></td>
+                <td class="num">1,239,600,000원</td>
+                <td class="num">1,182,785,000원</td>
+                <td class="num">949,600,000원<small>9.1억 + 3,960만</small></td>
+                <td class="num">945,600,000원<small>8억 + 4,560만 + 증여가액 1억</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ ①~③은 유상취득으로 취득세 3%와 지방교육세 0.3%를 적용했습니다. ③은 지방자치단체장이 과세표준을 12억 원으로 정한 경우입니다. ④는 차액이 4억 원이므로 8억 원을 지급해도 집 전체가 무상취득입니다. 취득세 3.5%와 지방교육세 0.3%를 합하면 4,560만 원입니다. 자녀의 취득가액은 표의 취득세와 지방교육세를 실제 납부하고 다른 부대비용은 없다고 보고 계산했습니다. 농어촌특별세가 비과세되는 국민주택규모는 전용 85㎡ 이하입니다. 수도권 밖의 읍·면 중 도시지역이 아닌 곳은 100㎡ 이하입니다. 이 규모를 넘어 농어촌특별세가 붙으면 일반 증여취득의 합계 세율은 4.0%입니다. 조정대상지역의 시가표준액 3억 원 이상 주택은 무상취득 중과 여부를 따로 확인하세요. 2026년 12월 22일 공포된 소득세법 개정으로 이 사례의 주택은 2028년 1월 1일 양도분부터 거주기간에 따라 공제율이 달라집니다. 2028년에는 거주기간별 공제율과 보유기간별 공제율 중 높은 쪽을 적용합니다. 5년 보유하고 거주하지 않았다면 2028년 공제율은 5%입니다.</p>
+        <div class="col-tip">
+          <p class="col-tip-title">‘3억 원 미만 할인(③안 9억 1,000만 원)’은 언제 의미가 있을까요?</p>
+          <p>표처럼 부모가 <strong>2주택 일반과세 대상</strong>이면 ③안의 당기 세금은 ①안과 같습니다. <strong>부모가 1세대 1주택 비과세 요건을 충족</strong>하면 이 사례에서 양도세는 0원입니다. 자녀는 <strong>매매대금 9억 1,000만 원과 취득세·지방교육세 3,960만 원</strong>을 마련해야 합니다. ③안의 취득가액은 ①안보다 2억 9,000만 원 낮습니다. 나중에 자녀가 같은 가격에 팔면 양도차익은 그만큼 커집니다. 자녀도 매도할 때 1세대 1주택 비과세 요건을 갖추고 12억 원 이하에 팔면 이 차이로 인한 양도세 부담은 없습니다.</p>
+        </div>
+        <div class="col-tool-banner">
+          <p>우리 가족 아파트에 대출·전세보증금이 껴 있다면 저가매매와 부담부증여·단순증여 중 어느 쪽이 가장 유리한지 무료 시뮬레이터로 직접 계산해 보세요.</p>
+          <a class="col-tool-btn" href="/tax-check/?tab=burdened-gift&amp;utm_source=column">부담부증여 vs 양도·증여 시뮬레이터 →</a>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-fund-source">
+        <h2>3. 가족 간 매매대금 지급과 자금출처 입증(제44조·제45조)</h2>
+        <p>배우자나 직계존비속에게 넘긴 재산은 상속세 및 증여세법 제44조에 따라 <strong>증여로 추정</strong>합니다. 신고한 소득이나 재산 처분대금 등으로 실제로 대금을 지급한 사실을 입증하면 추정에서 제외됩니다. 법원 경매나 공매 등도 예외입니다. 제45조의 <strong>취득자금 증여 추정</strong>은 소득·재산 등에 비춰 스스로 취득하기 어렵다고 볼 때 적용합니다. 출처를 입증하지 못한 금액이 취득재산 가액의 20%와 2억 원 중 적은 금액보다 작으면 이 추정에서 제외됩니다. 실제 증여 여부와 제44조의 매매대금 지급 입증은 별개입니다.</p>
+        <ul>
+          <li><strong>① 매매대금을 돌려준 경우</strong> 처음부터 지급한 것처럼 꾸몄는지, 실제 매매 후 따로 증여했는지 반환 경위로 판단합니다. 거짓 증빙 등 부정행위로 증여세를 적게 신고했다면 그로 인해 덜 신고한 세액의 40%가 가산세로 부과될 수 있습니다.</li>
+          <li><strong>② 부모가 담보를 제공하거나 대출금을 갚아 준 경우</strong> 부모 부동산을 무상으로 담보로 썼다면 차입금에 적정이자율을 곱한 금액에서 실제 냈거나 낼 이자를 뺍니다. 대출기간이 1년을 넘으면 1년마다 새로 계산합니다. 이 이익이 1,000만 원 이상이면 증여세 대상입니다. 부모와 함께 사는 주택과 그에 딸린 토지를 담보로 쓴 경우는 제외합니다(상증법 제37조). 부모가 원금이나 이자를 대신 갚아 준 이익은 별도로 따집니다.</li>
+          <li><strong>③ 부모가 새로 전세를 얻는 경우</strong> 보증금과 매매대금을 상계했다면 실제 임대차와 상계 내역을 남겨 두세요. 임차인인 부모가 사망하면 돌려받을 보증금은 원칙적으로 상속재산입니다. 기존 세입자에게 보증금을 돌려줄 의무를 부모에게서 자녀가 넘겨받는 경우와 구분하세요.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>4. 가족 간 부동산 매매계약서 날인 전 필수 5단계 체크리스트</h2>
+        <ul class="col-checklist">
+          <li><strong>세목별 시가 평가기간을 확인했습니다.</strong> 양도세는 양도일 전후 각 3개월, 증여세는 증여일 전 6개월부터 후 3개월까지가 원칙입니다. 이 기간에 신고했다면 유사 주택 사례는 신고일까지만 봅니다. 취득세의 유사 주택 사례는 원칙적으로 취득일 전 1년부터 신고·납부기한까지 봅니다. 기한 내 신고했다면 신고일까지입니다.</li>
+          <li><strong>부모의 비과세 여부와 할인 폭을 확인했습니다.</strong> 양도세와 유상취득세의 부당행위 기준에 모두 못 미치려면 각 차액이 해당 시가나 시가인정액의 5% 미만이면서 3억 원 미만이어야 합니다. 부모·자녀 간 매매에서 대금 지급을 입증해 유상취득으로 인정받으려면 차액이 시가인정액의 30% 미만이면서 3억 원 미만이어야 합니다.</li>
+          <li><strong>자녀의 자금출처와 세금 낼 돈을 확인했습니다.</strong> 소득 자료, 신고하거나 과세받은 상속·증여재산 자료, 대출 내역 등을 모아 실제 지급액과 대조하고 취득세 등도 따로 계산했습니다.</li>
+          <li><strong>부담부증여·단순증여 대안과의 3세목 교차 비교:</strong> 전세보증금이나 주담대가 큰 물건이라면 저가양도보다 부담부증여가 3세목 합산 세액에서 더 유리하지 않은지 함께 검산했습니다.</li>
+          <li><strong>대금 이체 내역과 신고기한을 확인했습니다.</strong> 유상취득의 취득세는 원칙적으로 취득일부터 60일 이내에 신고·납부합니다. ④처럼 무상취득으로 보는 경우와 부담부증여는 취득일이 속한 달 말일부터 3개월 이내입니다. 이보다 먼저 등기하면 등기신청서 접수일까지 신고·납부합니다. 양도세 예정신고는 양도일이 속한 달 말일부터 일반 매매는 2개월, 부담부증여의 양도분은 3개월 이내입니다. 저가양수 증여세는 증여일이 속한 달 말일부터 3개월 이내에 신고합니다.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>5. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 아파트 공시가격(공동주택가격)이 8억 원이고 최근 같은 동 실거래가가 12억 원입니다. 공시가격인 8억 원에 자녀에게 팔면 시가 매매로 인정되나요?</h3>
+            <p>두 가격만으로는 판단할 수 없습니다. 세목별 평가기간에 해당 아파트 자체의 매매가·감정가 등으로 인정되는 금액이 있으면 우선 적용합니다. 공시가격이 있는 아파트끼리 비교할 때는 같은 단지에서 전용면적과 공동주택가격 차이가 각각 5% 이내여야 합니다. 후보가 여럿이면 공동주택가격 차이가 가장 작은 주택을 고릅니다. 세 세목에서 모두 12억 원이 시가로 인정된다고 가정해 보겠습니다. 표의 ④안처럼 8억 원에 팔면 부모의 양도차익은 양도가액 12억 원으로 계산합니다. 자녀의 증여재산가액은 1억 원이고 취득세는 집 전체를 무상취득으로 봅니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 시가 6억 원인 아파트를 자녀에게 저가양도할 때도 3억 원까지 싸게 팔면 증여세가 없나요?</h3>
+            <p>아닙니다. 한 번의 거래라면 시가의 30%와 3억 원 중 적은 금액이 기준입니다(상속세 및 증여세법 시행령 제26조 제2항). 시가 6억 원의 30%는 1억 8,000만 원입니다. 3억 원을 깎으면 차액 중 1억 2,000만 원이 공제 전 증여재산가액입니다. 증여일부터 거슬러 1년 이내에 동일한 거래 등이 있으면 이익별로 차액을 합산합니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 형제자매나 사위·며느리에게 부동산을 싸게 팔 때도 부모·자녀 간 거래와 똑같은 부당행위 규정이 적용되나요?</h3>
+            <p>형제자매와 사위·며느리도 특수관계인입니다(소득세법 시행령 제98조 제1항, 상속세 및 증여세법 시행령 제2조의2 제1항). 양도세 부당행위 기준은 차액이 시가의 5% 이상이거나 3억 원 이상인 경우입니다(소득세법 시행령 제167조 제3항). 저가양수 증여세 기준은 시가의 30%와 3억 원 중 적은 금액입니다(상속세 및 증여세법 시행령 제26조 제2항). 거주자의 기타친족 증여재산공제 한도는 10년간 1,000만 원입니다. 배우자·직계존비속 간 거래를 무상취득으로 보는 규정은 이들에게 적용되지 않습니다. 실제 매매라면 물건과 취득자에 따른 유상세율을 적용하며, 사실상취득가격이 시가인정액보다 5% 이상 또는 3억 원 이상 낮으면 시가인정액으로 과세할 수 있습니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 매매계약 체결 후 잔금일 사이에 아파트 시세가 급등하면 어느 날의 시가를 기준으로 저가양도 여부를 판정하나요?</h3>
+            <p>저가양수 증여세는 원칙적으로 대금을 다 낸 날을 기준으로 봅니다. 그 전에 소유권이전등기를 했다면 등기접수일입니다(상속세 및 증여세법 시행령 제26조 제5항). 양도세는 두 시점을 구분하세요. 국세청은 부모·자녀 간 아파트 거래에서 매매가격이 확정된 계약일에 부당행위에 해당하는지 판단했습니다. 부당행위에 해당해 양도차익을 계산할 때는 양도일 시가를 적용했습니다(적부-국세청-2023-0042).</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 및 기준 (2026년 12월 26일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「소득세법」 제92조, 제95조, 제97조, 제98조, 제101조, 제105조 <span>공포 2025-12-23 · 시행 2026-07-01 / 제95조 개정 공포 2026-12-22 · 시행 2028-01-01(법률 제22151호 부칙 제1조·제11조)</span></li>
+          <li>「소득세법 시행령」 제89조, 제98조, 제162조, 제163조 제1항·제10항, 제167조 제3항~제6항 <span>공포 2026-12-01 · 시행 2026-12-03</span></li>
+          <li>「상속세 및 증여세법」 제35조~제37조, 제43조~제45조, 제53조, 제60조, 제68조 <span>공포 2025-10-01 · 시행 2026-01-02</span></li>
+          <li>「상속세 및 증여세법 시행령」 제2조의2, 제26조, 제27조, 제32조의4, 제33조, 제34조, 제49조 <span>공포·시행 2026-10-01</span></li>
+          <li>「지방세법」 제7조 제11항, 제10조의2, 제10조의3, 제11조 제1항 제2호·제7호·제8호, 제13조의2, 제20조, 제151조 <span>공포 2025-12-31 · 시행 2026-07-01</span></li>
+          <li>「지방세법 시행령」 제11조의3, 제14조, 제18조의2, 제28조의6 <span>공포 2026-12-01 · 시행 2026-12-03</span></li>
+          <li>「농어촌특별세법」 제4조 제11호·제5조, 「주택법」 제2조 제6호(국민주택규모) <span>각각 공포·시행 2026-05-12 / 2026-09-08</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/tax-check/?tab=burdened-gift&amp;utm_source=column">부담부증여 vs 단순증여 vs 일반양도 3세목 무료 시뮬레이터</a></li>
+            <li><a href="/audit-check/?track=apt&amp;utm_source=column">회계감사·정산검증 의무 통합 자가진단기</a></li>
+            <li><a href="/columns/burdened-gift-vs-direct-gift/">전세·대출 낀 아파트, 부담부증여가 무조건 유리할까? 3세목 비교와 함정</a></li>
+            <li><a href="/columns/multi-home-acquisition-tax-2026/">2026~2027 다주택·법인·오피스텔 취득세 중과·제외·생애최초 감면 총정리</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>부모·자녀 간 아파트 저가매매와 부담부증여 중 어느 쪽이 유리한지 고민 중이신가요?</h2>
+        <p>재무해결사는 매도인의 비과세·중과 여부, 매수인의 자금출처 소명 가능액, 세목별 인정 기간에 맞는 매매사례가액과 감정평가 활용까지 반영해 저가양도·정상양도·부담부증여·단순증여 4안의 3세목 합산 세액을 계약서 작성 전에 1원 단위로 비교해 드립니다.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%EC%84%B8%EB%AC%B4%20%EC%83%81%EB%8B%B4">가족 부동산 매매·증여 상담 →</a>
+          <div class="col-cta-links">
+            <a href="/tax-check/?tab=burdened-gift&amp;utm_source=column">가족 양도·부담부증여·단순증여 시뮬레이터</a>
+            <span>·</span>
+            <a href="/audit-check/?track=apt&amp;utm_source=column">부동산·법인 회계감사 의무 자가진단기</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 고지:</strong> 이 글은 2026년 12월 26일 현행 법령과 공포된 소득세법 개정 내용을 바탕으로 한 일반 세무 안내입니다. 실제 세액은 양도 시기, 비과세·감면 여부, 조정대상지역 여부, 국민주택규모 초과 여부, 매수인의 주택 수와 자금출처 등에 따라 달라질 수 있습니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>

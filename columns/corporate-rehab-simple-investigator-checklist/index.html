@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>간이회생(회생채권·회생담보권 합계 50억 원 이하) 신청 법인 재무 체크리스트: 간이조사위원 계속기업가치·청산가치 산정과 부인권·가결요건 실무 | 재무해결사</title>
+  <meta name="description" content="법인 간이회생 신청 때 회생채권과 회생담보권의 합계가 50억 원 이하인지 확인하는 방법을 정리했습니다. 제조법인 사례로 계속기업가치와 청산가치, 관계인집회 가결 요건을 살펴보고 부인권 조사에 대비해 확인할 거래와 시기를 짚어 봅니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/corporate-rehab-simple-investigator-checklist/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="간이회생(회생채권·회생담보권 합계 50억 원 이하) 신청 법인 재무 체크리스트: 간이조사위원 계속기업가치·청산가치 산정과 부인권·가결요건 실무">
+  <meta property="og:description" content="법인 간이회생 신청 때 회생채권과 회생담보권의 합계가 50억 원 이하인지 확인하는 방법을 정리했습니다. 제조법인 사례로 계속기업가치와 청산가치, 관계인집회 가결 요건을 살펴보고 부인권 조사에 대비해 확인할 거래와 시기를 짚어 봅니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/corporate-rehab-simple-investigator-checklist/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-20">
+  <meta property="article:modified_time" content="2026-12-26">
+  <meta property="article:section" content="기업회생·재무실사">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="간이회생(회생채권·회생담보권 합계 50억 원 이하) 신청 법인 재무 체크리스트: 간이조사위원 계속기업가치·청산가치 산정과 부인권·가결요건 실무">
+  <meta name="twitter:description" content="법인 간이회생 신청 때 회생채권과 회생담보권의 합계가 50억 원 이하인지 확인하는 방법을 정리했습니다. 제조법인 사례로 계속기업가치와 청산가치, 관계인집회 가결 요건을 살펴보고 부인권 조사에 대비해 확인할 거래와 시기를 짚어 봅니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.25rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card h3 { margin: 0 0 .45rem; font-size: 1rem; color: var(--ff-green); }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-grid-2 { grid-template-columns: 1fr; }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+      .col-tool-btn { white-space: normal; text-align: center; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.5pt/1.66 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-table-wrap { overflow: visible !important; }
+      .col-table th, .col-table td { font-size: 8.3pt; padding: 4.5pt 5pt; }
+      .col-table td.num, .col-table th.num { white-space: normal; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "간이회생(회생채권·회생담보권 합계 50억 원 이하) 신청 법인 재무 체크리스트: 간이조사위원 계속기업가치·청산가치 산정과 부인권·가결요건 실무",
+  "description": "법인 간이회생 신청 때 회생채권과 회생담보권의 합계가 50억 원 이하인지 확인하는 방법을 정리했습니다. 제조법인 사례로 계속기업가치와 청산가치, 관계인집회 가결 요건을 살펴보고 부인권 조사에 대비해 확인할 거래와 시기를 짚어 봅니다.",
+  "inLanguage": "ko-KR",
+  "datePublished": "2026-12-20",
+  "dateModified": "2026-12-26",
+  "articleSection": "기업회생·재무실사",
+  "keywords": [
+    "간이회생 회생채권·회생담보권 합계 50억 원 이하",
+    "간이조사위원 조사보고서",
+    "계속기업가치 청산가치 계산",
+    "간이회생 관계인집회 가결 요건",
+    "채무자회생법 제293조의8",
+    "법인회생 부인권 편파변제"
+  ],
+  "image": "https://finance-fixer.net/og-image.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://finance-fixer.net/columns/corporate-rehab-simple-investigator-checklist/"
+  },
+  "author": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://finance-fixer.net/favicon.png"
+    }
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "법인 총부채 53억 원 중 공익채권이 5억 원이고 회생채권·회생담보권 합계는 48억 원입니다. 간이회생을 신청할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "영업소득자인 법인이 신청 당시 회생채권과 회생담보권을 합쳐 48억 원이라면 50억 원 한도를 충족합니다. 공익채권 5억 원에 어떤 항목을 넣었는지 확인하세요. 근로자의 체불임금·퇴직금은 공익채권입니다. 원천징수하는 세금은 회생절차 개시 당시 납부기한이 아직 오지 않았어야 합니다. 대표자 인정상여에 대한 세금은 실제로 원천징수까지 했어야 합니다(§179①9·10호). 공익채권은 회생계획과 별도로 우선 갚을 자금을 마련해야 합니다(§180)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "간이회생을 신청하면 기존 대표이사가 경영권을 잃고 법원이 보낸 외부 관리인이 회사를 운영하게 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "간이회생에서는 원칙적으로 관리인을 따로 선임하지 않고 법인 대표자를 관리인으로 봅니다(§293조의6). 대표자는 법원의 감독 아래 영업을 계속합니다. 재산 처분이나 자금 차입 등을 법원이 허가 대상으로 정했다면 미리 허가를 받아야 합니다(§61·§81). 재산 유용으로 재정적 파탄에 이른 경우 등에는 법원이 별도 관리인을 선임할 수 있습니다(§74②)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "간이조사위원이 산정한 청산가치가 계속기업가치보다 높게 나오면 무조건 파산해야 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아닙니다. 청산가치가 계속기업가치보다 큰 것이 명백하면 법원은 회생계획 인가결정 전까지 절차를 폐지할 수 있습니다. 다만 법원이 청산이나 영업양도 등을 담은 회생계획안 작성을 허가하면 이 사유로는 폐지할 수 없습니다(§222·§286②). 인가 단계에서는 동의한 채권자를 제외하고 각 채권자의 변제 조건이 청산 때보다 불리하지 않은지 확인합니다(§243①4호)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "간이회생 관계인집회의 가결 특례는 공장에 근저당권을 가진 은행 등 회생담보권자에게도 적용되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "적용되지 않습니다. 의결권 총액의 1/2 초과와 의결권자 과반수 동의로 가결하는 특례는 간이회생 관계인집회의 회생채권자 조에만 적용됩니다(§293조의8). 회생담보권자 조는 일반회생과 같이 의결권 총액의 3/4 이상, 청산형 계획안은 4/5 이상이 동의해야 합니다(§237 제2호)."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "재무해결사",
+      "item": "https://finance-fixer.net/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "인사이트 칼럼",
+      "item": "https://finance-fixer.net/columns/corporate-rehab-simple-investigator-checklist/"
+    }
+  ]
+}
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/corporate-rehab-simple-investigator-checklist/ · 2026년 12월 26일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>법인 간이회생 재무 체크리스트</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">법인 간이회생 실무 · 간이조사위원 재무조사</span>
+        <h1>간이회생(회생채권·회생담보권 합계 50억 원 이하) 신청 법인 재무 체크리스트: 간이조사위원 계속기업가치·청산가치 산정과 부인권·가결요건 실무</h1>
+        <p class="col-deck">법인 총부채가 53억 원이어도 간이회생을 신청할 수 있을까요? 신청 당시 회생채권과 회생담보권을 합쳐 50억 원 이하인지부터 살펴보세요. 제조법인 사례로 계속기업가치와 청산가치, 관계인집회 찬성률을 계산하고 통장에서 살펴볼 거래를 정리했습니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-26">2026년 12월 26일</time> 현행 법령 기준</span>
+          <span>근거: 채무자회생법 §87·§90·§92·§100·§101·§179·§237·§243·§286·§293조의2~§293조의8 등 · 시행령 §4·§15조의3</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p>개시신청 당시 회생채권·회생담보권 합계가 <strong>50억 원 이하</strong>인 영업소득자는 <strong>간이회생절차</strong>를 신청할 수 있습니다. 개인은 신청일 전 5년 이내에 개인회생이나 파산 절차에서 면책을 받았다면 신청할 수 없습니다. 원칙적으로 <strong>채무자 또는 법인 대표자를 관리인으로 봅니다</strong>(§293조의6). 간이회생 관계인집회에서 회생채권자 조는 찬성 의결권이 총액의 2/3 이상이면 가결됩니다. 찬성 의결권이 <strong>총액의 1/2을 넘고 의결권자의 과반수가 찬성</strong>해도 가결됩니다(§293조의8). <strong>청산가치와 계속기업가치</strong>를 비교하고, 개별 거래가 <strong>부인권(§100·§101)</strong> 행사 대상인지도 따로 살펴보세요.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-simple-vs-general">일반회생과 간이회생의 네 가지 차이</a></li>
+          <li><a href="#sec-gcv-vs-lv">제조법인 사례로 계산하는 청산가치·계속기업가치와 가결 요건</a></li>
+          <li><a href="#sec-avoidance-power">통장에서 확인할 부인권 관련 거래 네 가지(제100조·제101조)</a></li>
+          <li><a href="#sec-checklist">간이회생 개시신청 및 간이조사위원 실사 대비 대표이사 5대 준비 서류</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-simple-vs-general">
+        <h2>1. 일반회생과 간이회생의 네 가지 차이</h2>
+        <p>「채무자 회생 및 파산에 관한 법률」(이하 ‘채무자회생법’) 제2편 제9장(제293조의2~제293조의8)은 <strong>소액영업소득자</strong>를 위한 간이회생절차를 두고 있습니다. 앞으로 사업소득·임대소득 등을 계속해서 또는 반복해 얻을 가능성이 있는 법인이나 개인이 대상입니다. <strong>회생절차 개시신청 당시 회생채권과 회생담보권의 합계가 50억 원 이하</strong>여야 합니다(§293조의2·시행령 §15조의3). 개인은 신청일 전 5년 이내에 개인회생이나 파산 절차에서 면책을 받은 적이 없어야 합니다(§293조의4①).</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>비교 항목</th>
+                <th>간이회생절차 (소액영업소득자)<small>채무자회생법 §293조의2~§293조의8 · 영 §15조의3</small></th>
+                <th>일반 회생절차<small>채무자회생법 제2편 일반 규정</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>채무 규모 상한</strong></td>
+                <td>개시신청 당시 회생채권·회생담보권 합계 <strong>50억 원 이하</strong>. 초과 시 개시 전에는 기각 가능, 개시 후 인가결정 확정 전에는 폐지 의무(§293조의5)</td>
+                <td>채무 상한 없음 (50억 원 초과 법인 포함)</td>
+              </tr>
+              <tr>
+                <td><strong>관리인 선임</strong></td>
+                <td><strong>원칙적으로 선임하지 않음</strong>. 채무자 또는 법인 대표자를 관리인으로 봄(§74② 사유가 있으면 선임 가능, §293조의6)</td>
+                <td>원칙적으로 채무자 또는 법인 대표자를 선임. 개인·중소기업 등은 선임 생략 가능. 이때도 채무자 또는 대표자를 관리인으로 봄(§74)</td>
+              </tr>
+              <tr>
+                <td><strong>조사위원 제도</strong></td>
+                <td>법원이 공인회계사 등을 <strong>간이조사위원</strong>으로 선임할 수 있음. 대법원규칙에 따라 <strong>간이한 방법</strong>으로 조사 가능(§293조의7·§601①)</td>
+                <td>법원이 필요하다고 판단하면 조사위원을 선임할 수 있음(§87①)</td>
+              </tr>
+              <tr>
+                <td><strong>회생채권자 조 가결요건</strong></td>
+                <td>① 의결권 총액 <strong>2/3 이상</strong> 동의 <strong>또는</strong><br>② 관계인집회에서 총액 <strong>1/2 초과 + 의결권자 과반수</strong> 동의(§293조의8). 서면결의는 ① 적용(§240⑤)</td>
+                <td>의결권 총액 <strong>2/3 이상</strong> 동의 필수(§237 1호)</td>
+              </tr>
+              <tr>
+                <td><strong>회생담보권자 조 가결요건</strong></td>
+                <td>일반회생과 동일: 계속사업 계획안은 의결권 총액 <strong>3/4 이상</strong>(청산형은 4/5 이상, §237 2호)</td>
+                <td>계속사업 계획안 의결권 총액 <strong>3/4 이상</strong>(청산형 4/5 이상, §237 2호)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 간이회생 요건에 맞지 않을 때 일반회생을 신청할지도 신청서에 밝혀야 합니다. 개시 전에 한도 초과가 드러나면 법원은 간이회생 신청을 기각할 수 있습니다. 일반회생 신청 의사를 밝혔다면 일반회생 개시 또는 기각도 함께 결정할 수 있습니다(§293조의4②·③, §293조의5②).</p>
+        <div class="col-warn">
+          <p class="col-warn-title">가장 위험한 착오: 우발채무·연대보증·미확정 조세채권 누락으로 인한 ‘50억 원 초과’ 중도 폐지</p>
+          <p>신청서에 차입금과 매입채무를 합쳐 47억 원으로 적었어도 보증채무 등을 빠뜨렸을 수 있습니다. 개시 후 회생계획 인가결정이 확정되기 전에 신청 당시 회생채권·회생담보권 합계가 <strong>50억 원을 넘었다</strong>는 사실이 밝혀지면 법원은 <strong>간이회생절차를 폐지</strong>해야 합니다. 이때 법원은 채권자 전체의 이익과 채무자의 회생 가능성을 고려해 일반회생으로 절차를 이어 갈 수 있습니다(§293조의5③④). 신청 전에 채권자목록과 추가 비용 부담을 점검하세요.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-gcv-vs-lv">
+        <h2>2. 제조법인 사례로 계산하는 청산가치·계속기업가치와 가결 요건</h2>
+        <p>관리인은 취임 후 지체 없이 모든 재산을 회생절차 개시 당시의 가치로 평가해야 합니다(§90). 법원은 간이조사위원에게 재산평가와 함께 사업을 계속할 때의 가치(<strong>계속기업가치</strong>)와 지금 청산할 때의 가치(<strong>청산가치</strong>)를 비교하도록 맡길 수 있습니다(§87③④·§293조의7). 청산가치 보장 여부는 각 채권자가 받을 변제 조건을 따로 비교해 판단합니다.</p>
+        <p>중소 제조법인의 회생담보권은 공장 근저당으로 담보된 <strong>13억 원</strong>, 무담보 회생채권은 <strong>25억 원</strong>으로 가정합니다. 합계 <strong>38억 원</strong>으로 50억 원 한도 안에 듭니다. 장부가액 31억 원인 자산을 지금 청산하면 얼마를 회수할 수 있을까요? 계속기업가치는 향후 10년간 영업현금흐름을 연 10%로 할인한 금액에 비영업자산 처분가치를 더해 계산합니다.</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>자산 / 현금흐름 항목</th>
+                <th class="num">장부가액 / 추정 기초</th>
+                <th class="num">청산가치 산정액<small>(급매·경매 회수율 반영)</small></th>
+                <th class="num">계속기업가치 산정액<small>(연 10.0% 할인 현가)</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>현금및현금성자산</td>
+                <td class="num">120,000,000원</td>
+                <td class="num">120,000,000원<small>회수율 100%</small></td>
+                <td class="num">영업 운전자본 투입 반영</td>
+              </tr>
+              <tr>
+                <td>매출채권(연령분석 반영)</td>
+                <td class="num">600,000,000원</td>
+                <td class="num">390,000,000원<small>회수율 65%</small></td>
+                <td class="num">영업 현금흐름 내 회수 반영</td>
+              </tr>
+              <tr>
+                <td>재고자산(원재료·재공품·제품)</td>
+                <td class="num">480,000,000원</td>
+                <td class="num">192,000,000원<small>급매 회수율 40%</small></td>
+                <td class="num">영업 현금흐름 내 생산 투입</td>
+              </tr>
+              <tr>
+                <td>공장 토지·건물(담보 목적물)</td>
+                <td class="num">1,500,000,000원<small>(감정가 16억 원)</small></td>
+                <td class="num">1,200,000,000원<small>감정가 × 낙찰가율 75%</small></td>
+                <td class="num">계속 영업 사용 설비</td>
+              </tr>
+              <tr>
+                <td>기계장치·차량운반구</td>
+                <td class="num">400,000,000원</td>
+                <td class="num">140,000,000원<small>회수율 35%</small></td>
+                <td class="num">계속 영업 사용 설비</td>
+              </tr>
+              <tr>
+                <td>1~5차년도 세후 영업현금흐름(FCF)</td>
+                <td class="num">연 2.8억 → 3.1억 → 3.4억 → 3.6억 → 3.8억</td>
+                <td class="num">0원<small>(즉시 영업 중단)</small></td>
+                <td class="num">1,248,025,781원<small>각 연도 현가 합계</small></td>
+              </tr>
+              <tr>
+                <td>6~10차년도 안정기 FCF + 비영업자산</td>
+                <td class="num">6~10년 연 3.8억 현가(894,436,527원) + 비영업자산 처분(8,000만)</td>
+                <td class="num">0원<small>(위 청산자산에 포함)</small></td>
+                <td class="num">974,436,527원<small>현가 8.94억 + 비영업 0.8억</small></td>
+              </tr>
+              <tr>
+                <td><strong>총 기업가치 비교 결론</strong></td>
+                <td class="num">장부 총자산 3,100,000,000원</td>
+                <td class="num"><strong>2,042,000,000원</strong></td>
+                <td class="num"><strong>2,222,462,308원</strong><small>청산가치 대비 +180,462,308원 우위</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 1~10차년도 현가(할인율 10%, 원 단위 반올림): 1년 254,545,455 + 2년 256,198,347 + 3년 255,447,032 + 4년 245,884,844 + 5년 235,950,103 + 6년 214,500,093 + 7년 195,000,085 + 8년 177,272,804 + 9년 161,157,095 + 10년 146,506,450 = 2,142,462,308원 (+ 비영업자산 순처분현가 80,000,000원 = 2,222,462,308원).</p>
+        <p>청산가치 2,042,000,000원에서 청산비용·체불임금 등 <strong>242,000,000원</strong>과 공장 담보권자가 먼저 받을 <strong>1,200,000,000원</strong>을 빼면 <strong>600,000,000원</strong>이 남습니다. 무담보 채권 25억 원에 담보 부족액 1억 원을 더한 <strong>2,600,000,000원</strong>에 6억 원을 배당하면 청산배당률은 약 <strong>23.08%</strong>입니다. 회생계획에서는 각 채권자의 변제 조건이 청산 때와 같거나 더 유리해야 합니다. 해당 채권자가 동의하면 예외입니다(§243①4호). 청산 때 예상되는 담보 부족액은 회생절차의 의결권에 자동으로 더해지지 않습니다(§141·§188). 회생채권자 조의 의결권자는 15명이고 의결권 총액은 25억 원으로 확정됐다고 가정합니다. 이 중 <strong>9명(60%)</strong>이 찬성하고 그 의결권이 <strong>14억 5,000만 원(58%)</strong>이면 일반회생 기준인 2/3(최소 1,666,666,667원)에 못 미칩니다. 간이회생 관계인집회에서는 <strong>12억 5,000만 원 초과와 8명 이상 동의</strong>를 모두 충족해 회생채권자 조에서 <strong>가결</strong>됩니다. 회생담보권자 조의 가결 여부는 별도로 판단합니다.</p>
+        <div class="col-tool-banner">
+          <p>우리 법인의 자산·부채·매출·종업원 규모가 외부감사 대상 기준에 해당하는지 30초 만에 함께 점검해 보세요.</p>
+          <a class="col-tool-btn" href="/audit-check/?track=oegam&amp;utm_source=column">법인 외부감사 의무 자가진단 →</a>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-avoidance-power">
+        <h2>3. 통장에서 확인할 부인권 관련 거래 네 가지(제100조·제101조)</h2>
+        <p>이사의 재산 유용이나 은닉으로 회사가 재정적 파탄에 이른 경우 등에는 법원이 별도 관리인을 선임할 수 있습니다(§74②·§293조의6). 관리인은 개시 후 법정 요건을 갖춘 거래에 대해 부인권을 행사해 원상회복을 구할 수 있습니다(§100·§108). 법원이 간이조사위원에게 이런 거래의 조사를 맡길 수 있으니 통장 내역과 특수관계인 원장을 준비해 두세요.</p>
+        <ul>
+          <li><strong>① 고의 사해행위(법 §100①1호):</strong> 채무자가 회생채권자·회생담보권자를 해하는 것을 알고 한 재산 처분·염가 매각(수익자가 선의인 경우 제외).</li>
+          <li><strong>② 지급정지 등 이후의 거래(§100①2호)</strong> 지급정지·회생절차 개시신청·파산신청을 ‘지급정지 등’이라 합니다. 그 뒤 채권자에게 손해를 끼친 행위, 담보 제공, 변제 등 채무를 없앤 행위가 대상입니다. 이익을 받은 사람이 당시 지급정지 등이 있었거나 채권자에게 손해가 된다는 사실을 알았어야 합니다. 임원 등 법정 특수관계인은 두 사실을 모두 알았다고 추정합니다(§101①).</li>
+          <li><strong>③ 의무에 없는 담보 제공·조기 변제 등(§100①3호)</strong> 지급정지 등 이후 또는 그 전 60일 이내에 담보를 제공하거나 채무를 없앤 거래를 봅니다. 그럴 의무가 없었거나 정해진 방법·시기와 달랐던 경우가 대상입니다. 채권자가 당시 다른 채권자와의 평등을 해친다는 점을 몰랐다면 제외합니다. 지급정지 등 이후의 거래라면 지급정지 등이 있었다는 사실도 몰랐어야 합니다. 상대방이 법정 특수관계인이면 60일이 1년으로 늘고, 평등을 해친다는 점을 알았다고 추정합니다(§101②).</li>
+          <li><strong>④ 무상으로 재산을 넘긴 경우 등(§100①4호)</strong> 지급정지 등 이후 또는 그 전 6개월 이내의 무상행위가 대상입니다. 상대방이 법정 특수관계인이면 6개월이 1년으로 늘어납니다(§101③). 대표이사 가지급금은 장부에서 대손 처리했어도 실제로 갚을 의무를 면제했는지 확인하세요. 헐값에 판 자산은 무상으로 넘긴 것과 같다고 볼 수 있어야 이 항목에 해당합니다.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>4. 간이회생 개시신청 및 간이조사위원 실사 대비 대표이사 5대 준비 서류</h2>
+        <ul class="col-checklist">
+          <li><strong>50억 원 한도 검증용 완전 채권자목록:</strong> 금융기관 차입금·상거래 매입채무뿐 아니라 보증채무, 리스부채, 미지급 세금·4대보험(공익채권 vs 회생채권 구분), 임원 가수금을 빠짐없이 집계해 회생채권·회생담보권 합계가 50억 원 이하인지 검증했습니다.</li>
+          <li><strong>최근 3개년 비교 재무제표 및 계정별 원장·세무조정계산서:</strong> 매출 급감이나 원가율 급등의 원인을 일시적 외부 요인(원자재·거래처 부도)과 구조적 적자 품목으로 분리 소명할 손익 자료를 정리했습니다.</li>
+          <li><strong>계좌 거래내역과 특수관계인 원장</strong> 지급정지 등 이후의 거래와 그 전 60일간의 조기 변제·담보 제공, 그 전 6개월간의 무상거래를 점검했습니다. 임원 등 법정 특수관계인과의 거래는 두 경우 모두 1년 전까지 거슬러 확인했습니다.</li>
+          <li><strong>수주잔고·납품계약서 기반 월별 현금흐름 추정 근거:</strong> 희망 섞인 매출 성장률이 아니라 현재 진행 중인 발주서·거래처 단가표·고정비 절감 계획(임차료·불채산 라인 축소)에 기반한 보수적 영업현금흐름 근거를 갖추었습니다.</li>
+          <li><strong>주요 채권자와의 사전 협의</strong> 회생채권자 조는 의결권 총액의 2/3 이상 동의 여부를 계산했습니다. 간이회생 관계인집회에서는 총액의 1/2 초과와 의결권자 과반수 동의로도 가결되는지 확인했습니다. 회생담보권자 조는 계속사업형 3/4 이상, 청산형 4/5 이상을 기준으로 계산했습니다.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>5. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 법인 총부채 53억 원 중 공익채권이 5억 원이고 회생채권·회생담보권 합계는 48억 원입니다. 간이회생을 신청할 수 있나요?</h3>
+            <p>영업소득자인 법인이 신청 당시 회생채권과 회생담보권을 합쳐 48억 원이라면 50억 원 한도를 충족합니다. 공익채권 5억 원에 어떤 항목을 넣었는지 확인하세요. 근로자의 체불임금·퇴직금은 공익채권입니다. 원천징수하는 세금은 회생절차 개시 당시 납부기한이 아직 오지 않았어야 합니다. 대표자 인정상여에 대한 세금은 실제로 원천징수까지 했어야 합니다(§179①9·10호). 공익채권은 회생계획과 별도로 우선 갚을 자금을 마련해야 합니다(§180).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 간이회생을 신청하면 기존 대표이사가 경영권을 잃고 법원이 보낸 외부 관리인이 회사를 운영하게 되나요?</h3>
+            <p>간이회생에서는 원칙적으로 관리인을 따로 선임하지 않고 법인 대표자를 관리인으로 봅니다(§293조의6). 대표자는 법원의 감독 아래 영업을 계속합니다. 재산 처분이나 자금 차입 등을 법원이 허가 대상으로 정했다면 미리 허가를 받아야 합니다(§61·§81). 재산 유용으로 재정적 파탄에 이른 경우 등에는 법원이 별도 관리인을 선임할 수 있습니다(§74②).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 간이조사위원이 산정한 청산가치가 계속기업가치보다 높게 나오면 무조건 파산해야 하나요?</h3>
+            <p>아닙니다. 청산가치가 계속기업가치보다 큰 것이 명백하면 법원은 회생계획 인가결정 전까지 절차를 폐지할 수 있습니다. 다만 법원이 청산이나 영업양도 등을 담은 회생계획안 작성을 허가하면 이 사유로는 폐지할 수 없습니다(§222·§286②). 인가 단계에서는 동의한 채권자를 제외하고 각 채권자의 변제 조건이 청산 때보다 불리하지 않은지 확인합니다(§243①4호).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 간이회생 관계인집회의 가결 특례는 공장에 근저당권을 가진 은행 등 회생담보권자에게도 적용되나요?</h3>
+            <p>적용되지 않습니다. 의결권 총액의 1/2 초과와 의결권자 과반수 동의로 가결하는 특례는 간이회생 관계인집회의 회생채권자 조에만 적용됩니다(§293조의8). 회생담보권자 조는 일반회생과 같이 의결권 총액의 3/4 이상, 청산형 계획안은 4/5 이상이 동의해야 합니다(§237 제2호).</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 및 기준 (2026년 12월 26일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「채무자 회생 및 파산에 관한 법률」 제61조, 제74조, 제81조, 제87조, 제90조, 제92조, 제100조, 제101조, 제108조, 제141조, 제179조, 제180조, 제188조, 제222조, 제237조, 제240조, 제243조, 제286조, 제293조의2~제293조의8, 제601조 <span>공포 2026-03-24 · 시행 2026-10-02</span></li>
+          <li>「채무자 회생 및 파산에 관한 법률 시행령」 제4조(특수관계인), 제15조의3(소액영업소득자의 범위) <span>공포·시행 2024-06-11</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/audit-check/?track=oegam&amp;utm_source=column">비상장법인 외부회계감사 의무 4축 기준 무료 자가진단기</a></li>
+            <li><a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인세율·대표자 급여·배당 무료 세무 시뮬레이터</a></li>
+            <li><a href="/columns/ceo-provisional-payment-deemed-interest-disallow/">법인 대표이사 가지급금 4.6% 인정이자·지급이자 손금불산입 계산과 적법 정리 로드맵</a></li>
+            <li><a href="/columns/first-external-audit-thresholds/">자산 120억 미만인데 외감 대상? 비상장법인 외부감사 4축 기준 체크리스트</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>간이회생 신청 전 재무상태 사전 진단이나 계속기업가치·운전자본 검토가 필요하신가요?</h2>
+        <p>재무해결사는 법인 결산·현금흐름 모델링 및 간이회생 재무조사 실무 경험을 바탕으로 신청 전 회생채권·회생담보권 합계 50억 원 한도 검증, 자산별 청산가치 시뮬레이션, 특수관계인 가지급금·편파변제 리스크 사전 정리를 지원합니다.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0">기업 재무실사·회생 자문 문의 →</a>
+          <div class="col-cta-links">
+            <a href="/audit-check/?track=oegam&amp;utm_source=column">비상장법인 외부감사 의무 자가진단기</a>
+            <span>·</span>
+            <a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인세·대표자 세무 부담 시뮬레이터</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 고지:</strong> 이 글은 2026년 12월 26일 현행 채무자 회생 및 파산에 관한 법률(시행 2026.10.2) 및 같은 법 시행령(시행 2024.6.11) 원문을 기준으로 작성한 일반 재무 실무 안내이며, 관할 회생법원의 실무준칙(할인율·예납금 기준) 및 개별 사건의 담보권 구조에 따라 실제 평가 결과와 법률적 판단이 달라질 수 있습니다. 법률 소송 대리는 변호사의 업무이며, 공인회계사는 재무·회계 실사 및 가치 산정 자문을 수행합니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>

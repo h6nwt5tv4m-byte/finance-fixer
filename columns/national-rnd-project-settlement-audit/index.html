@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>국가연구개발사업(R&amp;D) 연구개발비 사용실적보고와 위탁정산 기준, 연구수당·부가세 불인정과 제재부가금(최대 5배) 실무 | 재무해결사</title>
+  <meta name="description" content="국가연구개발혁신법 제13조가 적용되는 기업 과제의 단계별 보고 기한과 장비 구입·설치 기한을 정리했습니다. 과기정통부고시 제2026-82호에 따른 연구수당 총한도와 개인별 한도, 환급 가능 부가세를 반영해 정부지원금 회수액을 계산했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/national-rnd-project-settlement-audit/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="국가연구개발사업(R&amp;D) 연구개발비 사용실적보고와 위탁정산 기준, 연구수당·부가세 불인정과 제재부가금(최대 5배) 실무">
+  <meta property="og:description" content="기업의 국가R&amp;D 과제와 국고보조사업의 정산 기한을 비교하고, 연구수당 한도 초과액과 환급 가능 부가세가 회수액에 미치는 영향을 계산했습니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/national-rnd-project-settlement-audit/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-20">
+  <meta property="article:modified_time" content="2026-12-26">
+  <meta property="article:section" content="사업비 정산·검증">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="국가연구개발사업(R&amp;D) 연구개발비 사용실적보고와 위탁정산 기준, 연구수당·부가세 불인정과 제재부가금(최대 5배) 실무">
+  <meta name="twitter:description" content="기업의 국가R&amp;D 과제와 국고보조사업의 정산 기한을 비교하고, 연구수당 한도 초과액과 환급 가능 부가세가 회수액에 미치는 영향을 계산했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.25rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card h3 { margin: 0 0 .45rem; font-size: 1rem; color: var(--ff-green); }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-grid-2 { grid-template-columns: 1fr; }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+      .col-tool-btn { white-space: normal; text-align: center; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.5pt/1.66 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-table-wrap { overflow: visible !important; }
+      .col-table th, .col-table td { font-size: 8.3pt; padding: 4.5pt 5pt; }
+      .col-table td.num, .col-table th.num { white-space: normal; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "국가연구개발사업(R&D) 연구개발비 사용실적보고와 위탁정산 기준, 연구수당·부가세 불인정과 제재부가금(최대 5배) 실무",
+  "description": "국가연구개발혁신법 제13조가 적용되는 기업 과제의 단계별 보고 기한과 장비 구입·설치 기한을 정리했습니다. 과기정통부고시 제2026-82호에 따른 연구수당 총한도와 개인별 한도, 환급 가능 부가세를 반영해 정부지원금 회수액을 계산했습니다.",
+  "inLanguage": "ko-KR",
+  "datePublished": "2026-12-20",
+  "dateModified": "2026-12-26",
+  "articleSection": "사업비 정산·검증",
+  "keywords": [
+    "국가연구개발사업 위탁정산",
+    "연구개발비 사용실적보고서 3개월",
+    "연구수당 총한도와 개인별 한도",
+    "국가연구개발혁신법 제재부가금 5배",
+    "연구개발비 부가가치세 불인정",
+    "일반 과제 연구시설·장비 구입·설치 기한"
+  ],
+  "image": "https://finance-fixer.net/og-image.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://finance-fixer.net/columns/national-rnd-project-settlement-audit/"
+  },
+  "author": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://finance-fixer.net/favicon.png"
+    }
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "과세사업자인 중소기업인데 부가가치세 신고 때 실수로 매입세액 공제를 신청하지 않았습니다. 실제로 환급받지 않았으니 연구개발비로 인정받을 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "공제·환급이 가능한 매입세액은 실제로 공제를 놓쳤더라도 연구개발비에서 제외합니다(과기정통부고시 제2026-82호 제21조 제4항 제1호). 이로 인해 납부세액을 많게 신고했거나 환급세액을 적게 신고했다면 원칙적으로 법정신고기한이 지난 후 5년 이내에 경정청구를 할 수 있습니다(국세기본법 제45조의2)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "연구수당과 위탁정산 수수료는 과제 연구개발기간 종료일이 지난 뒤에 지출해도 인정되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네, 인정됩니다. 연구개발비 사용 기준 제22조 제4항 단서에 따라 ① 보고서 발간 및 평가 관련 비용·정산 수수료·공공요금·제세공과금, ② 연구수당, ③ 연구개발기간 종료일 이전에 지출원인행위한 금액은 연구개발기간 종료일 이후라도 시행령 제26조 제1항에 따른 ‘연구개발비 사용실적 보고일(종료 후 3개월 이내)’까지 사용하면 적법하게 인정됩니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "참여연구원이 대표이사 외 2명(총 3명)인 과제에서 핵심 개발을 전담한 수석연구원 1명에게 연구수당 계상액의 80%를 지급해도 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "계상액의 80%는 지급할 수 없습니다. 해당 단계의 참여연구자가 2명 이상이면 한 사람이 받을 수 있는 금액은 해당 기관 연구수당 계상액의 70%까지입니다. 3,000만 원 중 2,400만 원을 지급하면 이 한도를 300만 원 넘습니다. 학생연구자가 아니면 개인별 계상 인건비 총액도 넘을 수 없습니다. 다만 2026년 12월 23일 당시 진행 중인 과제에서 해당 연차 지급 기준을 이미 마련했다면 종전 규정을 따릅니다(사용기준 제26조 제6항·부칙 제2조)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "위탁정산 회계법인의 검토 의견에 이의가 있습니다. 언제, 어떻게 신청하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "먼저 회계법인의 검토 의견과 중앙행정기관 또는 업무를 대행하는 전문기관의 공식 회수 결정 통보를 구분하세요. 연구개발기관의 장은 공식 통보를 받은 날부터 1개월 이내에 별지 제7호 서식으로 중앙행정기관의 장에게 한 번 이의신청할 수 있습니다(사용기준 제83조 제1항·제84조 제1항). 검수 사진이나 인건비 계산표 등 근거 자료도 함께 내는 것이 좋습니다."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "재무해결사",
+      "item": "https://finance-fixer.net/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "인사이트 칼럼",
+      "item": "https://finance-fixer.net/columns/national-rnd-project-settlement-audit/"
+    }
+  ]
+}
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/national-rnd-project-settlement-audit/ · 2026년 12월 26일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>국가R&amp;D 연구개발비 위탁정산·불인정 실무</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">국가연구개발사업(R&amp;D) 정산 · 불인정 및 제재부가금</span>
+        <h1>국가연구개발사업(R&amp;D) 연구개발비 사용실적보고와 위탁정산 기준, 연구수당·부가세 불인정과 제재부가금(최대 5배) 실무</h1>
+        <p class="col-deck">국가연구개발혁신법 제13조가 적용되는 기업 과제는 각 단계가 끝난 날부터 3개월 이내에 사용실적을 보고합니다. 일반 국고보조사업의 보고 기한은 원칙적으로 2개월입니다. 연구장비는 보통 단계 종료 2개월 전까지 구입·설치를 마쳐야 합니다. 연구수당을 지급할 때는 개인별 한도도 확인하세요. 회의 식비는 해당 과제 참여연구자만 참석했는지에 따라 인정 여부가 달라집니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-26">2026년 12월 26일</time> 현행 법령 기준</span>
+          <span>근거: 국가연구개발혁신법 §13·§31·§32 · 시행령 §20·§26 · 국가연구개발사업 연구개발비 사용 기준(과기정통부고시 제2026-82호)</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p>혁신법 제13조가 적용되는 과제는 각 단계 종료일부터 <strong>3개월 이내</strong>에 사용실적보고서를 제출합니다(영 §26①). 일반 기업 과제에서는 <strong>환급 가능한 부가가치세</strong>, <strong>구입·설치 기한을 넘긴 장비비</strong>, <strong>해당 과제 참여연구자만 참석한 회의의 식비</strong>, <strong>총한도나 개인별 한도를 넘긴 연구수당</strong>이 불인정 대상입니다. 아래 <strong>5억 원 과제</strong>의 미집행액 2,500만 원과 불인정액 3,420만 원 중 정부 지분은 75%입니다. 회수 결정 통보를 받은 날부터 원칙적으로 <strong>1개월 이내에 4,440만 원</strong>을 반납합니다. 부정행위에는 <strong>최대 10년의 참여제한과 이미 지급한 정부 연구개발비의 5배 이내 제재부가금</strong>을 함께 부과할 수 있습니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-rnd-vs-bojo">일반 국고보조금(보조금법)과 국가R&amp;D(국가연구개발혁신법)의 6가지 차이</a></li>
+          <li><a href="#sec-top-traps">위탁정산에서 확인하는 불인정 기준 4가지(2026년 고시 기준)</a></li>
+          <li><a href="#sec-worked-math">실전 검산: 총연구개발비 5억 원 영리기업 과제의 4대 불인정 및 정부지원금 회수액 계산</a></li>
+          <li><a href="#sec-sanctions">단순 정산 회수와 부정행위 제재처분(참여제한 10년·제재부가금 5배)의 경계</a></li>
+          <li><a href="#sec-checklist">단계 종료 2개월 전 연구책임자·재무팀 합동 점검 체크리스트</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-rnd-vs-bojo">
+        <h2>1. 일반 국고보조금(보조금법)과 국가R&amp;D(국가연구개발혁신법)의 6가지 차이</h2>
+        <p>일반 국고보조사업은 보조금법에 따라 e나라도움으로 관리합니다. 국가R&amp;D 사업 중 중앙행정기관이 직접 수행하는 사업과 보안과제로 구성된 국방사업 등은 혁신법 제13조 적용 대상에서 빠집니다(법 §3). 제13조가 적용돼도 기본사업 등은 보고서 제출 여부만 확인해 정산할 수 있습니다(영 §26③).</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>구분 항목</th>
+                <th>국가연구개발사업 (R&D)<small>국가연구개발혁신법 · 과기정통부고시 제2026-82호</small></th>
+                <th>일반 국고보조사업 (비교)<small>보조금법 · 국고보조금 통합관리지침(제2026-108호)</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>사용실적보고 기한</strong></td>
+                <td>혁신법 §13 적용 과제는 각 단계 종료일부터 <strong>3개월 이내</strong> 보고서 제출(영 §26①). 중앙행정기관도 같은 기간 내 정산 실시(법 §13⑧)</td>
+                <td>사업 완료일, 폐지 승인을 받은 날 또는 회계연도 종료일부터 <strong>2개월 이내</strong>(지자체 장은 3개월, 보조금법 §27①·영 §12①)</td>
+              </tr>
+              <tr>
+                <td><strong>집행 시스템·입력기한</strong></td>
+                <td>통합이지바로·RCMS 모두 공기업 외 영리기관은 건별지급(§61·§70)<br>일괄지급은 카드대금 이체일(그 밖에는 사용일)부터 <strong>5일 이내</strong>(인건비 등 예외). 건별지급은 증빙을 포함해 카드 결제일부터 대금 이체 전날까지, 그 밖에는 사용 전 입력</td>
+                <td>e나라도움(보조금시스템)<br>전자세금계산서·보조사업비카드 전자 수신 증빙 원칙(통합관리지침 §18)</td>
+              </tr>
+              <tr>
+                <td><strong>연구장비·SW 기한</strong></td>
+                <td>일반 과제는 <strong>단계 종료일에서 달력상 2개월 전까지</strong> 연구시설·장비 구입·설치 또는 임차, 소프트웨어·정액제 클라우드 사용계약 완료(§23⑥·§25⑨⑪)</td>
+                <td>사업기한 내 계약 및 입고·용역 제공 등 이행이 원칙. 중앙관서의 장이 불가피하다고 인정하면 예외(작성지침 §5제3호)</td>
+              </tr>
+              <tr>
+                <td><strong>종료일 후 예외 집행</strong></td>
+                <td>보고서 발간·평가비, <strong>정산 수수료</strong>, 공공요금, 제세공과금, <strong>연구수당</strong>, 종료 전 원인행위분은 <strong>실적보고일까지</strong> 사용 가능(사용기준 §22④)</td>
+                <td>사업기한 내 계약 등 지출원인행위가 원칙. 최종보고서 인쇄비·검증수수료와 중앙관서의 장이 불가피하다고 인정한 경우는 예외(작성지침 §5제8호)</td>
+              </tr>
+              <tr>
+                <td><strong>회수 반납·이의신청</strong></td>
+                <td>회수 결정 통보를 받은 날부터 원칙적으로 <strong>1개월 이내</strong> 반납. 같은 날부터 <strong>1개월 이내 1회</strong> 이의신청 가능(§83①③·§84①)</td>
+                <td>반납기한 내 보조금시스템 반납(다음 연도 내 완료 원칙, 통합관리지침 §26④)</td>
+              </tr>
+              <tr>
+                <td><strong>부정행위 제재 상한</strong></td>
+                <td><strong>10년 이내</strong> 참여제한(연구지원 제외)과 이미 지급한 정부 연구개발비의 <strong>5배 이내 제재부가금</strong> 병과 가능. 용도·기준 위반분은 별도 환수 가능(법 §32·영 §59③)</td>
+                <td>교부결정 취소 횟수에 따라 최장 5년 수행 배제 또는 교부 제한(부정수급 1회·용도 외 사용 2회·기타 법령 등 위반 3회 이상). 교부결정 취소에 따른 반환명령이나 보조금수령자에 대한 반환명령 시 반환 대상액의 <strong>5배 이내 제재부가금</strong>(보조금법 §31의2·§33의2)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 국가연구개발혁신법 제13조 제6항은 2026년 2월 19일 신설돼 8월 20일부터 시행됐습니다. 연구개발기관의 장이 해당 연도 직접비가 부족해 같은 해 간접비 조정을 요청하면 중앙행정기관의 장은 특별한 사유(영 §20⑤)가 없는 한 요청대로 조정해야 합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-top-traps">
+        <h2>2. 위탁정산에서 확인하는 불인정 기준 4가지(2026년 고시 기준)</h2>
+        <p>영리기관이 연구개발비를 집행할 때는 「국가연구개발사업 연구개발비 사용 기준」(과학기술정보통신부고시 제2026-82호, 시행 2026.12.23)에 따라 다음 네 가지를 확인하세요.</p>
+        <div class="col-grid-4">
+          <div class="col-card">
+            <div class="col-card-step">환급 가능 부가세(§21④1호)</div>
+            <div class="col-card-num">전액 계상 금지</div>
+            <p>과세사업자가 실제 부가세 환급을 신청하지 않았더라도 공제·환급 가능한 부가세·관세는 연구개발비 불인정</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">연구수당 한도(§26①·⑥·⑦)</div>
+            <div class="col-card-num">총한도 20%</div>
+            <p>정산에서 인정된 수정인건비의 20% 이내. 해당 단계에 참여연구자가 2명 이상이면 1인당 기관 연구수당 계상액의 70%와 개인별 계상 인건비 총액의 100%를 모두 확인합니다. 학생연구자는 인건비 한도에서 제외됩니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">장비 변경 승인(§73①5호)</div>
+            <div class="col-card-num">3,000만 원↑</div>
+            <p>부가세·부대비 포함 3,000만 원 이상 장비의 계획 외 구입·임차, 계획 변경·취소는 원칙적으로 사전 승인이 필요합니다. 환율 변동 등 불가피한 사유로 계획액이 20% 이내에서 바뀌거나 ZEUS로 무상 이전받는 경우는 예외입니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">회의 식비(§25④·§25의2⑥)</div>
+            <div class="col-card-num">참석자 확인</div>
+            <p>해당 과제 참여연구자만 참석하면 연구활동비로 식비를 쓸 수 없습니다. 연구혁신비 적용 기관은 그 한도와 요건 안에서 가능하지만 영리기관은 제외됩니다(영 별표 2).</p>
+          </div>
+        </div>
+        <p>연구원이 퇴사해 정산에서 인정되는 수정인건비가 줄면 <strong>연구수당 한도</strong>도 낮아집니다. 연구수당은 <strong>수정인건비의 20% 이내</strong>로 편성하며 원칙적으로 단계 시작 때보다 늘릴 수 없습니다. 연구개발비 총액이 늘거나 기관이 추가·변경되면 사전 승인을 받아 협약을 변경한 뒤 증액할 수 있습니다(§26②③). 참여연구자가 2명 이상인 단계에서는 한 사람이 해당 기관 연구수당 계상액의 <strong>70%</strong>까지 받을 수 있습니다. 2026년 12월 23일부터는 학생연구자를 제외하고 해당 과제에 계상한 개인별 인건비 총액도 넘을 수 없습니다. 당시 진행 중인 과제에서 해당 연차의 지급 기준을 이미 마련했다면 종전 규정을 따릅니다(§26⑥·부칙 §2). 연구수당 지급비율이 직접비 사용비율(현물 제외)보다 <strong>20%포인트</strong> 넘게 높으면 고시 산식에 따른 금액도 인정되지 않습니다(§26⑦). 평일 점심값과 환급 가능한 교육비(미신청분 포함)는 연구인력 지원비로 쓸 수 없습니다(§25⑭). 회의 식비에는 위의 참석자 기준이 적용됩니다. 기본사업 등은 정산 회수에서 제외됩니다(영 §26⑤).</p>
+        <div class="col-warn">
+          <p class="col-warn-title">영리기관의 현금 인건비와 연구실운영비 변경 시 사전 승인 범위</p>
+          <p>중소·중견기업은 신규 채용한 참여연구자의 인건비를 현금으로 계상할 수 있습니다. 과제 공고일 전 6개월 이내에 채용한 사람도 포함합니다. 대기업은 중앙행정기관의 장이 필요성을 인정하는 등 별도 요건을 갖춰야 합니다(§65④). 영리기관이 <strong>현금 인건비 총액을 바꾸거나 신규인력분을 줄일 때</strong>는 원칙적으로 중앙행정기관의 장에게 사전 승인을 받아야 합니다. <strong>연구실운영비 총액 증액·품목 변경·특정 품목 수량 증가</strong>도 <strong>사전 승인</strong> 대상입니다. 중앙행정기관의 장이 긴급한 상황 등으로 인정한 예외도 확인하세요(§73①②).</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-worked-math">
+        <h2>3. 실전 검산: 총연구개발비 5억 원 영리기업 과제의 4대 불인정 및 정부지원금 회수액 계산</h2>
+        <p>부가가치세 일반과세자인 중소 제조기업 A사가 1단계(1년) 국가R&amp;D 과제를 총연구개발비 전액 현금 <strong>500,000,000원</strong>(정부지원연구개발비 <strong>375,000,000원 [75.0%]</strong> + 기관부담연구개발비 현금 <strong>125,000,000원 [25.0%]</strong>, 현물 0원)으로 협약했다고 가정합니다. 당초 협약 인건비(수정인건비)는 150,000,000원, 연구수당은 20% 한도인 30,000,000원(참여연구자 3명)으로 편성했습니다. 세 사람 모두 개인별 연구수당 한도를 지켰고, 직접비 사용비율에 따른 추가 불인정액은 없다고 가정합니다. 미집행액과 불인정액 4건에 정부지원 비율 75%를 곱해 회수액을 계산합니다.</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>정산 점검 항목 및 근거 조문</th>
+                <th>협약·집행 내역</th>
+                <th class="num">정산 불인정 / 미집행 잔액</th>
+                <th class="num">정부지원금 회수 귀속(75%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>① 인건비 집행 잔액</strong><small>시행령 §26⑤1호 (직접비 사용 잔액)</small></td>
+                <td>협약 150,000,000원 중 신규 연구원 중도 퇴사로 125,000,000원 적정 집행</td>
+                <td class="num">25,000,000원<small>(미사용 직접비 잔액)</small></td>
+                <td class="num">18,750,000원</td>
+              </tr>
+              <tr>
+                <td><strong>② 환급 가능 부가가치세 혼입</strong><small>사용기준 §21④1호</small></td>
+                <td>시제품 재료·시험비 공급대가 66,000,000원(공급가 6,000만 + 부가세 600만) 전액 카드 집행</td>
+                <td class="num">6,000,000원<small>(환급 가능한 매입세액 불인정)</small></td>
+                <td class="num">4,500,000원</td>
+              </tr>
+              <tr>
+                <td><strong>③ 장비 구입·설치 기한 초과</strong><small>사용기준 §23⑥4호</small></td>
+                <td>일반 분석장비(공급가액 22,000,000원)를 단계 종료 15일 전에 구입·설치 완료</td>
+                <td class="num">22,000,000원<small>(종료 2개월 전 기한 위반)</small></td>
+                <td class="num">16,500,000원</td>
+              </tr>
+              <tr>
+                <td><strong>④ 참여연구자만 참석한 회의 식비</strong><small>사용기준 §25④</small></td>
+                <td>해당 과제 참여연구자 3명만 참석한 저녁 회의 식비를 연구활동비로 12회 집행</td>
+                <td class="num">1,200,000원<small>(참여연구자 단독 식비 금지)</small></td>
+                <td class="num">900,000원</td>
+              </tr>
+              <tr>
+                <td><strong>⑤ 수정인건비 연동 연구수당 초과</strong><small>사용기준 §26⑦1호</small></td>
+                <td>인정 수정인건비 125,000,000원 × 20% = 한도 25,000,000원. 실제 지급액 30,000,000원</td>
+                <td class="num">5,000,000원<small>(총한도 2,500만 초과분 불인정)</small></td>
+                <td class="num">3,750,000원</td>
+              </tr>
+              <tr>
+                <td><strong>합계 (정산 회수 대상 총액)</strong><small>시행령 §26⑤ · 사용기준 §83①③</small></td>
+                <td>현금 계상액 500,000,000원 중 적정 인정액 <strong>440,800,000원</strong> (미집행 2,500만 + 불인정 3,420만)</td>
+                <td class="num"><strong>59,200,000원</strong></td>
+                <td class="num"><strong>44,400,000원</strong><small>회수 결정 통보를 받은 날부터 1개월 내 반납</small></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 정부지원금 이자는 별도로 정산합니다(영 §20③). ⑤에서 총지급액이 2,500만 원 이내여도 한 사람에게 2,400만 원을 지급하면 계상액 3,000만 원의 70%인 2,100만 원을 300만 원 초과합니다. 개인별 인건비 한도가 적용되고 그 한도가 2,100만 원보다 낮으면 초과액은 더 큽니다. 직접비 집행비율이 50% 이하이고 간접비 집행비율이 그보다 높으면 간접비 총액에 두 비율의 차이를 곱한 금액도 회수액 산정에 포함합니다(영 §26⑤3호).</p>
+        <div class="col-tool-banner">
+          <p>보조금·출연금·공공재원 수령 기관의 법정 정산검증 및 특정사업자 회계감사 해당 여부를 즉시 진단해 보세요.</p>
+          <a class="col-tool-btn" href="/audit-check/?track=subsidy&amp;utm_source=column">보조금·지원금 감사 의무 진단 →</a>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-sanctions">
+        <h2>4. 단순 정산 회수와 부정행위 제재처분(참여제한 10년·제재부가금 5배)의 경계</h2>
+        <p>위 사례의 회수금 4,440만 원은 회수 결정 통보를 받은 날부터 원칙적으로 1개월 이내에 반납합니다. 이의가 있으면 같은 날부터 <strong>1개월 이내에 한 번</strong> 별지 제7호 서식으로 신청할 수 있습니다(§83·§84). 단순 착오라도 반납만으로 끝난다고 단정할 수 없습니다. 제재 여부는 위반의 중대성과 고의 여부 등을 따져 정합니다. 사소한 부주의나 오류는 감경 사유가 될 수 있습니다(법 §32④·영 별표 6·7). 이미 지출한 연구비를 정당한 사유 없이 돌려받거나 지급한 인건비를 회수해 공동 관리하면 사용용도 위반입니다(사용기준 §33). 연구비 사용용도와 사용기준 위반은 <strong>부정행위</strong>입니다. 검수조서 등 지출 증빙의 위조·변조도 별도 부정행위에 해당합니다(법 §31①2·8호·영 §56①).</p>
+        <p>중앙행정기관의 장은 용도와 기준을 위반해 쓴 정부지원연구개발비만큼 해당 기관으로부터 별도로 <strong>환수</strong>할 수 있습니다(영 §59③). 부정행위의 내용과 책임에 따라 <strong>10년 이내의 국가연구개발활동 참여제한</strong>(연구지원 제외)과 이미 지급한 정부 연구개발비의 <strong>5배 이내 제재부가금</strong>을 <strong>함께 부과</strong>할 수 있습니다(법 §32①~③). 정당한 사유 없이 회수금을 내지 않아도 제재 대상입니다. 부도·폐업·파산이나 이에 준하는 경영 악화 등으로 기한 내 반납이 어렵다고 인정되면 신청에 따라 2년 범위에서 기한 연장이나 분할납부가 가능합니다(§85①). 제재사유가 발생한 과제 또는 국가연구개발활동의 종료일부터 <strong>10년</strong>이 지나면 제재처분을 할 수 없습니다(법 §32⑤).</p>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>5. 단계 종료 2개월 전 연구책임자·재무팀 합동 점검 체크리스트</h2>
+        <ul class="col-checklist">
+          <li><strong>장비·소프트웨어 기한</strong> 일반 과제는 단계 종료 2개월 전까지 연구시설·장비 구입·설치 또는 임차와 소프트웨어·정액제 클라우드 계약을 마쳤습니다. 장비 구축 목적 과제 등 기한 특례와 협약 변경 사전 승인 대상도 확인했습니다. 등록 대상 장비는 자산등재를 마친 뒤 30일 이내에 ZEUS에 등록했습니다(시설·장비 표준지침 §28①).</li>
+          <li><strong>공급가액 기준 집행 대사(부가가치세 제거):</strong> 과세사업자인 영리기관이 연구비카드·계좌이체 내역을 통합이지바로/RCMS에 입력할 때 환급 가능 부가가치세(10%)를 전액 제외하고 공급가액만 청구했는지 대조했습니다.</li>
+          <li><strong>참여연구원 월별 총인건비계상률 100% 및 현물 부담액 확인:</strong> 영리기관 소속 연구원의 월별 총인건비계상률이 100%를 넘지 않았는지(사용기준 §65⑦), 실제 현물 부담액이 고시 산식으로 계산한 금액보다 적어 현금 회수(사용기준 §83①1호)가 발생하지 않는지 점검했습니다. 산식으로 계산할 수 없으면 협약상 현물 부담액과 비교했습니다.</li>
+          <li><strong>연구수당 지급</strong> 인정 예상 수정인건비의 20% 한도와 직접비 사용비율 연동 기준을 확인했습니다. 참여연구자가 2명 이상인 단계는 기관 연구수당 계상액의 70%와 개인별 계상 인건비의 100% 한도, 학생연구자 등 예외를 점검했습니다. 전원에 대한 기여도 평가 등 합리적인 기준에 따라 사용실적 보고일까지 지급했습니다.</li>
+          <li><strong>회의비 증빙과 시스템 입력</strong> 영수증과 함께 내부결재문서나 회의록을 갖췄습니다. 부가세 포함 10만 원 이하는 회의 목적·일시·장소·내용·참석자 명단을 모두 적은 자료로 결재문서나 회의록을 대신할 수 있습니다. 건별지급(공기업이 아닌 영리기관 등)은 카드 결제일부터 대금 이체 전날까지, 그 밖의 지출은 사용 전에 증빙과 함께 입력했습니다.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 과세사업자인 중소기업인데 부가가치세 신고 때 실수로 매입세액 공제를 신청하지 않았습니다. 실제로 환급받지 않았으니 연구개발비로 인정받을 수 있나요?</h3>
+            <p>공제·환급이 가능한 매입세액은 실제로 공제를 놓쳤더라도 연구개발비에서 제외합니다(과기정통부고시 제2026-82호 제21조 제4항 제1호). 이로 인해 납부세액을 많게 신고했거나 환급세액을 적게 신고했다면 원칙적으로 법정신고기한이 지난 후 5년 이내에 경정청구를 할 수 있습니다(국세기본법 제45조의2).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 연구수당과 위탁정산 수수료는 과제 연구개발기간 종료일이 지난 뒤에 지출해도 인정되나요?</h3>
+            <p>네, 인정됩니다. 연구개발비 사용 기준 제22조 제4항 단서에 따라 ① 보고서 발간 및 평가 관련 비용·정산 수수료·공공요금·제세공과금, ② 연구수당, ③ 연구개발기간 종료일 이전에 지출원인행위한 금액은 연구개발기간 종료일 이후라도 시행령 제26조 제1항에 따른 ‘연구개발비 사용실적 보고일(종료 후 3개월 이내)’까지 사용하면 적법하게 인정됩니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 참여연구원이 대표이사 외 2명(총 3명)인 과제에서 핵심 개발을 전담한 수석연구원 1명에게 연구수당 계상액의 80%를 지급해도 되나요?</h3>
+            <p>계상액의 80%는 지급할 수 없습니다. 해당 단계의 참여연구자가 2명 이상이면 한 사람이 받을 수 있는 금액은 해당 기관 연구수당 계상액의 70%까지입니다. 3,000만 원 중 2,400만 원을 지급하면 이 한도를 300만 원 넘습니다. 학생연구자가 아니면 개인별 계상 인건비 총액도 넘을 수 없습니다. 다만 2026년 12월 23일 당시 진행 중인 과제에서 해당 연차 지급 기준을 이미 마련했다면 종전 규정을 따릅니다(사용기준 제26조 제6항·부칙 제2조).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 위탁정산 회계법인의 검토 의견에 이의가 있습니다. 언제, 어떻게 신청하나요?</h3>
+            <p>먼저 회계법인의 검토 의견과 중앙행정기관 또는 업무를 대행하는 전문기관의 공식 회수 결정 통보를 구분하세요. 연구개발기관의 장은 공식 통보를 받은 날부터 1개월 이내에 별지 제7호 서식으로 중앙행정기관의 장에게 한 번 이의신청할 수 있습니다(사용기준 제83조 제1항·제84조 제1항). 검수 사진이나 인건비 계산표 등 근거 자료도 함께 내는 것이 좋습니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 및 기준 (2026년 12월 26일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「국가연구개발혁신법」 제3조, 제13조, 제22조, 제31조, 제32조 <span>시행 2026-10-02</span></li>
+          <li>「국가연구개발혁신법 시행령」 제19조, 제20조, 제26조, 제56조, 제59조, 별표 2, 별표 6, 별표 7 <span>시행 2026-09-11</span></li>
+          <li>「국가연구개발사업 연구개발비 사용 기준」 (과학기술정보통신부고시 제2026-82호) 제21조~제26조, 제33조, 제61조, 제65조, 제70조, 제73조, 제83조~제85조, 부칙 제2조 <span>시행 2026-12-23</span></li>
+          <li>「부가가치세법」 제37조~제39조(납부세액과 매입세액 공제) <span>시행 2026-01-02</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/audit-check/?track=subsidy&amp;utm_source=column">국고·지방보조금 정산검증 및 회계감사 의무 통합 자가진단기</a></li>
+            <li><a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">중소기업 법인세율 및 세무 부담 무료 시뮬레이터</a></li>
+            <li><a href="/columns/national-subsidy-verification-thresholds/">국고보조금 1억 원·지방보조금 3억 원 정산검증과 연간 10억 원 회계감사 기준, 불인정 빈발 항목 7선</a></li>
+            <li><a href="/columns/subsidy-vat-input-tax-disallowance-apportionment/">국고·지방보조금 부가가치세 매입세액 공제·불공제 판정과 겸영사업자 공통매입세액 안분 실무</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>국가연구개발과제(통합이지바로·RCMS) 종료 전 사전 정산점검이나 이의신청 소명이 필요하신가요?</h2>
+        <p>재무해결사는 국방·산업·과기 분야 R&amp;D 연구개발비 위탁정산 및 사용실적보고 사전 대사 경험을 바탕으로 수정인건비·연구수당 한도, 현물 부담 부족액, 장비 구입·설치 또는 임차 기한, 사전 승인 누락 여부를 종료일 전에 1원 단위로 점검해 드립니다.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0">연구개발비 정산·점검 문의 →</a>
+          <div class="col-cta-links">
+            <a href="/audit-check/?track=subsidy&amp;utm_source=column">정부지원금·보조금 정산검증 의무 진단기</a>
+            <span>·</span>
+            <a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인세·세무 부담 무료 시뮬레이터</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 고지:</strong> 이 글은 2026년 12월 26일 현행 국가연구개발혁신법(시행 2026.10.2), 같은 법 시행령(시행 2026.9.11) 및 국가연구개발사업 연구개발비 사용 기준(과학기술정보통신부고시 제2026-82호, 시행 2026.12.23) 원문을 바탕으로 작성한 일반 실무 안내이며, 개별 부처·전문기관 협약 특약 및 기관 유형(영리·비영리·정부출연·대학)에 따라 세부 인정 기준이 달라질 수 있습니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>

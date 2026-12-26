@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>국고·지방보조금 부가가치세 매입세액 공제·불공제 판정과 환급금 반납·겸영사업자 공통매입세액 안분 실무 | 재무해결사</title>
+  <meta name="description" content="국고·지방보조금으로 낸 부가세의 매입세액 공제와 사업비 인정 기준을 구분합니다. 겸영사업자가 면세사업 관련 보조금을 안분 계산에서 빠뜨리면 공제액과 국고 반납액이 얼마나 달라지는지 예시로 비교했습니다.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#f5f2eb">
+  <link rel="canonical" href="https://finance-fixer.net/columns/subsidy-vat-input-tax-disallowance-apportionment/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="재무해결사">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="국고·지방보조금 부가가치세 매입세액 공제·불공제 판정과 환급금 반납·겸영사업자 공통매입세액 안분 실무">
+  <meta property="og:description" content="국고·지방보조금으로 낸 부가세의 매입세액 공제와 사업비 인정 기준을 구분합니다. 겸영사업자가 면세사업 관련 보조금을 안분 계산에서 빠뜨리면 공제액과 국고 반납액이 얼마나 달라지는지 예시로 비교했습니다.">
+  <meta property="og:url" content="https://finance-fixer.net/columns/subsidy-vat-input-tax-disallowance-apportionment/">
+  <meta property="og:image" content="https://finance-fixer.net/og-image.jpg">
+  <meta property="article:published_time" content="2026-12-20">
+  <meta property="article:modified_time" content="2026-12-26">
+  <meta property="article:section" content="사업비 정산·부가가치세">
+  <meta property="article:author" content="재무해결사">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="국고·지방보조금 부가가치세 매입세액 공제·불공제 판정과 환급금 반납·겸영사업자 공통매입세액 안분 실무">
+  <meta name="twitter:description" content="국고·지방보조금으로 낸 부가세의 매입세액 공제와 사업비 인정 기준을 구분합니다. 겸영사업자가 면세사업 관련 보조금을 안분 계산에서 빠뜨리면 공제액과 국고 반납액이 얼마나 달라지는지 예시로 비교했습니다.">
+  <meta name="twitter:image" content="https://finance-fixer.net/og-image.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ff-paper: #f5f2eb; --ff-paper-deep: #ebe5d8; --ff-ink: #1a1a17; --ff-green: #203b30;
+      --ff-soft: #4a4940; --ff-faint: #68645a; --ff-line: #d8d2c4; --ff-brass: #a8843f;
+      --ff-serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+      --ff-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --ff-gutter: clamp(1.25rem, 5vw, 4rem);
+      --ff-column: min(48rem, calc(100% - 2 * var(--ff-gutter)));
+      --ff-start: clamp(2rem, 4.5vw, 3.75rem);
+      --col-sheet: #faf8f3; --col-brass-ink: #7d5f24; --col-warm: #8e3b2c; --col-warm-bg: #f6ece8; --col-green-bg: #e9efe9;
+    }
+    * { box-sizing: border-box; }
+    body.ff-public { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--ff-paper); color: var(--ff-ink); font: 300 1rem/1.85 var(--ff-sans); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+    .ff-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: baseline; justify-content: space-between; gap: 1.5rem; padding: 1.25rem clamp(1.35rem, 5.5vw, 6.25rem); background: var(--ff-paper); border-bottom: 1px solid #c8cbbf; }
+    .ff-wordmark { color: var(--ff-green); text-decoration: none; font: 400 clamp(1.35rem, 2vw, 2rem)/1.15 var(--ff-serif); letter-spacing: -.07em; }
+    .ff-bar nav { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; font-size: .875rem; color: var(--ff-soft); }
+    .ff-bar nav a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .ff-bar nav a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .site-footer { width: var(--ff-column); margin: auto auto 0; padding: .9rem 0 2rem; border-top: 1px solid var(--ff-line); color: var(--ff-faint); font-size: .8125rem; }
+    .site-footer nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1.5rem; }
+    .site-footer nav > div { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+    .site-footer a { color: inherit; text-decoration: none; }
+    .site-footer a:hover { color: var(--ff-green); text-decoration: underline; }
+  </style>
+  <link rel="stylesheet" href="/brand/library.css">
+  <link rel="stylesheet" href="/brand/site-footer.css">
+  <style>
+    .col-print-mast { display: none; }
+    .col-main { width: var(--ff-column); max-width: 48rem; margin: 0 auto; padding: clamp(1.75rem, 4vw, 3.25rem) 0 clamp(3rem, 6vw, 5rem); }
+    .col-crumb { font-size: .8125rem; color: var(--ff-faint); margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .col-crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-crumb a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-head { padding-bottom: 1.75rem; border-bottom: 1px solid var(--ff-line); margin-bottom: 2rem; }
+    .col-kicker { display: inline-block; font-size: .8125rem; font-weight: 500; letter-spacing: .04em; color: var(--ff-green); background: var(--col-green-bg); padding: .15rem .65rem; border-radius: 2px; margin-bottom: .9rem; }
+    body.ff-public main.col-main .col-article h1 { font: 400 clamp(1.6rem, 3.2vw, 2.3rem)/1.38 var(--ff-serif); letter-spacing: -.025em; color: var(--ff-green); margin: 0 0 1rem; }
+    .col-deck { font-size: 1.0625rem; line-height: 1.72; color: var(--ff-soft); margin: 0 0 1.25rem; }
+    .col-meta { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .84375rem; color: var(--ff-faint); font-variant-numeric: tabular-nums; }
+    .col-tldr { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-green); padding: 1.25rem 1.4rem; border-radius: 2px; margin: 0 0 2rem; }
+    .col-tldr-label { font-size: .78125rem; font-weight: 600; letter-spacing: .05em; color: var(--ff-green); text-transform: uppercase; margin: 0 0 .5rem; }
+    .col-tldr p { margin: 0; font-size: .96875rem; line-height: 1.78; color: var(--ff-ink); }
+    .col-tldr strong { font-weight: 600; color: var(--ff-green); }
+    .col-toc { background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.1rem 1.35rem; margin: 0 0 2.5rem; }
+    .col-toc-title { font-family: var(--ff-serif); font-size: .9375rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-toc ol { margin: 0; padding-left: 1.25rem; display: grid; gap: .3rem; font-size: .9rem; color: var(--ff-soft); }
+    .col-toc a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; }
+    .col-toc a:hover { color: var(--ff-green); border-bottom-color: var(--ff-brass); }
+    .col-section { margin-top: 3rem; }
+    body.ff-public main.col-main .col-article h2 { font: 400 1.45rem/1.45 var(--ff-serif); color: var(--ff-green); margin: 0 0 1.1rem; letter-spacing: -.015em; }
+    body.ff-public main.col-main .col-article h2::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--ff-brass); margin-bottom: 1rem; }
+    .col-article h3 { font: 700 1.09375rem/1.5 var(--ff-serif); color: var(--ff-ink); margin: 1.75rem 0 .65rem; }
+    .col-article p { margin: 0 0 1rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article strong { font-weight: 600; color: var(--ff-ink); }
+    .col-article a { color: var(--ff-green); text-decoration: underline; text-decoration-color: rgba(32, 59, 48, .35); text-underline-offset: .22em; }
+    .col-article a:hover { text-decoration-color: var(--ff-brass); }
+    .col-article ul, .col-article ol { margin: 0 0 1.15rem; padding-left: 1.35rem; color: var(--ff-soft); font-weight: 400; }
+    .col-article li { margin-bottom: .45rem; }
+    .col-tool-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .85rem 1.25rem; background: var(--col-green-bg); border: 1px solid rgba(32, 59, 48, .25); border-radius: 2px; padding: 1rem 1.25rem; margin: 1.25rem 0 1.5rem; }
+    .col-tool-banner p { margin: 0; font-size: .925rem; color: var(--ff-ink); flex: 1 1 18rem; }
+    .col-tool-btn { display: inline-block; padding: .5rem 1.05rem; background: var(--ff-green); color: #f5f2eb !important; font-weight: 500; font-size: .875rem; border-radius: 2px; text-decoration: none !important; white-space: nowrap; }
+    .col-tool-btn:hover { background: #284b3d; }
+    .col-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; margin: 1.15rem 0 1.35rem; border: 1px solid var(--ff-line); border-radius: 2px; background: var(--col-sheet); }
+    .col-table { width: 100%; border-collapse: collapse; font-size: .9rem; line-height: 1.62; font-variant-numeric: tabular-nums; }
+    .col-table th, .col-table td { padding: .7rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ff-line); }
+    .col-table thead th { background: var(--ff-paper-deep); color: var(--ff-green); font-weight: 600; font-size: .84375rem; border-bottom: 1.5px solid var(--ff-brass); white-space: normal; line-height: 1.45; }
+    .col-table th small { display: block; font-size: .75rem; font-weight: 400; color: var(--ff-faint); margin-top: .18rem; white-space: normal; }
+    .col-table th:first-child, .col-table td:first-child { min-width: 7.5rem; }
+    .col-table tbody tr:last-child td { border-bottom: 0; }
+    .col-table td.num, .col-table th.num { text-align: right; white-space: nowrap; }
+    .col-table td small { display: block; font-size: .8rem; color: var(--ff-faint); margin-top: .2rem; }
+    .col-table-note { font-size: .8125rem; color: var(--ff-faint); margin: -.85rem 0 1.35rem; }
+    .col-badge { display: inline-block; font-size: .75rem; font-weight: 500; padding: .08rem .48rem; border-radius: 2px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.45; }
+    .col-badge-green { color: var(--ff-green); background: var(--col-green-bg); border-color: rgba(32, 59, 48, .28); }
+    .col-badge-brass { color: var(--col-brass-ink); background: #f4eedf; border-color: rgba(168, 132, 63, .38); }
+    .col-badge-warm { color: var(--col-warm); background: var(--col-warm-bg); border-color: rgba(142, 59, 44, .32); }
+    .col-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin: 1.15rem 0 1.4rem; }
+    .col-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.5rem; }
+    .col-card { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.05rem 1.15rem; }
+    .col-card-step { font-size: .78125rem; font-weight: 600; color: var(--ff-brass); letter-spacing: .04em; margin-bottom: .25rem; }
+    .col-card-num { font: 700 1.25rem/1.28 var(--ff-serif); color: var(--ff-green); margin-bottom: .35rem; font-variant-numeric: tabular-nums; }
+    .col-card h3 { margin: 0 0 .45rem; font-size: 1rem; color: var(--ff-green); }
+    .col-card p { margin: 0; font-size: .89rem; line-height: 1.62; }
+    .col-warn { background: var(--col-warm-bg); border: 1px solid rgba(142, 59, 44, .28); border-left: 3.5px solid var(--col-warm); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-warn-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-warm); margin: 0 0 .4rem; }
+    .col-warn p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-tip { background: var(--col-sheet); border: 1px solid var(--ff-line); border-left: 3.5px solid var(--ff-brass); padding: 1.1rem 1.3rem; border-radius: 2px; margin: 1.15rem 0; }
+    .col-tip-title { font-family: var(--ff-serif); font-weight: 700; font-size: 1rem; color: var(--col-brass-ink); margin: 0 0 .4rem; }
+    .col-tip p { margin: 0; font-size: .9375rem; line-height: 1.72; color: var(--ff-ink); }
+    .col-checklist { list-style: none; padding: 0 !important; margin: 1rem 0 1.4rem; border-top: 1px solid var(--ff-line); }
+    .col-checklist li { position: relative; padding: .85rem 0 .85rem 1.9rem; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-checklist li::before { content: "✓"; position: absolute; left: .2rem; top: .82rem; color: var(--ff-green); font-weight: 600; font-size: .95rem; }
+    .col-faq-list { display: grid; gap: 1rem; margin-top: 1rem; }
+    .col-faq-item { background: var(--col-sheet); border: 1px solid var(--ff-line); border-radius: 2px; padding: 1.15rem 1.3rem; }
+    .col-faq-item h3 { margin: 0 0 .5rem; font-size: 1.03125rem; color: var(--ff-green); line-height: 1.5; }
+    .col-faq-item p { margin: 0; font-size: .9375rem; line-height: 1.75; }
+    .col-refs { list-style: none; padding: 0 !important; margin: .75rem 0 0; border-top: 1px solid var(--ff-line); font-size: .9rem; }
+    .col-refs li { padding: .6rem 0; margin: 0; border-bottom: 1px solid var(--ff-line); color: var(--ff-soft); }
+    .col-refs span { color: var(--ff-faint); font-size: .84375rem; margin-left: .45rem; }
+    .col-related { margin-top: 2.25rem; padding: 1.15rem 1.35rem; background: var(--ff-paper-deep); border: 1px solid var(--ff-line); border-radius: 2px; }
+    .col-related-title { font-family: var(--ff-serif); font-size: .95rem; font-weight: 700; color: var(--ff-green); margin: 0 0 .6rem; }
+    .col-related ul { margin: 0; padding-left: 1.2rem; font-size: .9375rem; }
+    .col-related li { margin-bottom: .35rem; }
+    .col-cta { margin-top: 3rem; padding: 1.75rem 1.85rem; background: var(--ff-green); color: #f5f2eb; border-radius: 2px; }
+    .col-cta h2 { color: #f5f2eb !important; margin: 0 0 .75rem; font-size: 1.3rem; }
+    .col-cta h2::before { background: var(--ff-brass); margin-bottom: .85rem; }
+    .col-cta p { color: rgba(245, 242, 235, .88); margin: 0 0 1.2rem; font-size: .95rem; line-height: 1.75; }
+    .col-cta-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+    .col-cta-btn { display: inline-block; padding: .6rem 1.3rem; background: var(--ff-paper); color: var(--ff-green) !important; font-weight: 600; font-size: .9375rem; border-radius: 2px; text-decoration: none !important; border: 1px solid var(--ff-paper); }
+    .col-cta-btn:hover { background: var(--ff-paper-deep); border-color: var(--ff-brass); }
+    .col-cta-links { font-size: .875rem; color: rgba(245, 242, 235, .82); display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+    .col-cta-links a { color: #f5f2eb !important; font-weight: 500; text-decoration-color: rgba(245, 242, 235, .75); }
+    .col-disclaimer { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ff-line); font-size: .8125rem; line-height: 1.72; color: var(--ff-faint); }
+    .col-disclaimer p { margin: 0 0 .5rem; color: inherit; font-size: inherit; }
+    @media (max-width: 680px) {
+      .col-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .col-grid-2 { grid-template-columns: 1fr; }
+      .col-tldr, .col-cta, .col-toc { padding: 1.1rem 1.15rem; }
+      .col-table th, .col-table td { padding: .55rem .65rem; font-size: .84375rem; }
+      .col-tool-btn { white-space: normal; text-align: center; }
+    }
+    @page { size: A4; margin: 14mm 15mm; }
+    @media print {
+      *, *::before, *::after { box-shadow: none !important; text-shadow: none !important; filter: none !important; }
+      body.ff-public { display: block; background: #fff; color: #1a1a17; font: 300 9.5pt/1.66 "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+      .ff-bar, .site-footer, .col-crumb, .col-toc { display: none !important; }
+      .col-print-mast { display: flex; justify-content: space-between; align-items: baseline; border-top: 2.5pt solid #203b30; border-bottom: .75pt solid #d8d2c4; padding: 6pt 0; margin-bottom: 14pt; font-size: 8.2pt; color: #68645a; }
+      .col-main { width: 100%; max-width: none; margin: 0; padding: 0; }
+      .col-table-wrap { overflow: visible !important; }
+      .col-table th, .col-table td { font-size: 8.3pt; padding: 4.5pt 5pt; }
+      .col-table td.num, .col-table th.num { white-space: normal; }
+      .col-tldr, .col-warn, .col-tip, .col-card, .col-faq-item, .col-cta, .col-tool-banner, .col-checklist li, tr { break-inside: avoid; }
+    }
+  </style>
+
+  <script async src="/ga.js"></script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "국고·지방보조금 부가가치세 매입세액 공제·불공제 판정과 환급금 반납·겸영사업자 공통매입세액 안분 실무",
+  "description": "국고·지방보조금으로 낸 부가세의 매입세액 공제와 사업비 인정 기준을 구분합니다. 겸영사업자가 면세사업 관련 보조금을 안분 계산에서 빠뜨리면 공제액과 국고 반납액이 얼마나 달라지는지 예시로 비교했습니다.",
+  "inLanguage": "ko-KR",
+  "datePublished": "2026-12-20",
+  "dateModified": "2026-12-26",
+  "articleSection": "사업비 정산·부가가치세",
+  "keywords": [
+    "국고보조금 부가가치세 환급금 반납",
+    "보조금 매입세액 공제 불공제",
+    "겸영사업자 공통매입세액 안분 국고보조금",
+    "부가가치세법 시행령 제81조 제1항 단서",
+    "면세사업자 비영리법인 보조금 부가세 인정",
+    "국고보조금 통합관리지침 제26조 부가가치세"
+  ],
+  "image": "https://finance-fixer.net/og-image.jpg",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://finance-fixer.net/columns/subsidy-vat-input-tax-disallowance-apportionment/"
+  },
+  "author": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://finance-fixer.net/contact/#office",
+    "name": "재무해결사",
+    "url": "https://finance-fixer.net/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://finance-fixer.net/favicon.png"
+    }
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "일반과세자로 등록한 비영리 사단법인입니다. 보조사업에 쓴 부가세는 모두 환급 대상이라 사업비로 인정받을 수 없나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아닙니다. 정관상 고유목적사업도 실제 공급 내용에 따라 과세될 수 있습니다. 면세·비과세사업에만 쓴 비용의 매입세액은 전액 불공제됩니다(부가가치세법 제39조 제1항 제7호). 이 부가세는 사업계획과 교부조건, 증빙 요건을 충족하는 범위에서 사업비로 인정받을 수 있습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "부가가치세 환급금을 사업기간 중에 돌려받아서 같은 보조사업의 부족한 재료비에 보태 썼습니다. 정산 때 인정받을 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "재료비에 다시 쓸 내역을 사업계획에 미리 반영했다면 그 계획대로 쓸 수 있습니다. 미리 반영하지 않았다면 집행 전에 계획을 변경하고 원칙적으로 승인을 받아야 합니다. 소관 기관이 정한 경미한 변경은 승인 없이도 가능하므로 교부조건을 확인하세요(보조금법 제23조, 지방보조금법 제14조)."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "과세·면세 겸영사업자인데 올해 면세 매출 비중이 전체의 3%밖에 안 됩니다. 5% 미만이니 보조금으로 산 대형 장비 부가세 1,000만 원도 안분 없이 전액 공제받으면 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "장비를 어디에 쓰는지부터 확인하세요. 일반과세자가 과세사업에만 쓰고 다른 불공제 사유가 없으면 전액 공제할 수 있습니다. 두 사업에 함께 써서 구분할 수 없는 공통매입세액이 1,000만 원이면 면세비율이 5% 미만이어도 소액 예외를 적용할 수 없습니다. 이 예외는 공통매입세액이 500만 원 미만일 때만 적용됩니다. 다른 예외가 없다면 해당 과세기간의 면세비율을 구해 안분하세요. 과세표준에서 제외된 면세사업 관련 보조금은 실제 금액을 반영합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "국고보조금 1억 원 이상 사업의 정산보고서 검증 수수료에 붙은 부가가치세 10%도 보조금 예산에서 지출할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "먼저 사업계획과 교부조건에서 검증수수료의 집행 범위와 시기를 확인하세요. 매입세액을 공제받지 못하는 부분은 지출이 집행기준에 맞으면 사업비에 포함할 수 있습니다. 공제받을 수 있는 부분은 교부조건에 따라 자체 부담하거나 정산 때 반납할 금액을 확인하세요."
+      }
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "재무해결사",
+      "item": "https://finance-fixer.net/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "인사이트 칼럼",
+      "item": "https://finance-fixer.net/columns/subsidy-vat-input-tax-disallowance-apportionment/"
+    }
+  ]
+}
+  </script>
+</head>
+<body class="ff-public col-page">
+  <header class="ff-bar">
+    <a class="ff-wordmark" href="/">재무해결사</a>
+    <nav aria-label="주요 메뉴">
+      <a href="/about/">회사소개</a>
+      <a href="/services/">하는 일</a>
+      <a href="/people/">사람들</a>
+      <a href="/contact/">문의</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </nav>
+  </header>
+
+  <main class="col-main">
+    <div class="col-print-mast">
+      <strong>재무해결사 · 인사이트 칼럼</strong>
+      <span>finance-fixer.net/columns/subsidy-vat-input-tax-disallowance-apportionment/ · 2026년 12월 26일 현행 법령 기준</span>
+    </div>
+
+    <nav class="col-crumb" aria-label="현재 위치">
+      <a href="/">홈</a>
+      <span aria-hidden="true">›</span>
+      <span>인사이트 칼럼</span>
+      <span aria-hidden="true">›</span>
+      <span>국고·지방보조금 부가가치세 환급 반납·공통매입세액 안분</span>
+    </nav>
+
+    <article class="col-article">
+      <header class="col-head">
+        <span class="col-kicker">보조금 정산 · 부가가치세 매입세액 및 겸영 안분</span>
+        <h1>국고·지방보조금 부가가치세 매입세액 공제·불공제 판정과 환급금 반납·겸영사업자 공통매입세액 안분 실무</h1>
+        <p class="col-deck">보조금으로 산 장비의 부가세 10%도 사업비로 인정받을 수 있을까요? 비영리법인도 장비를 어느 사업에 쓰느냐에 따라 답이 달라집니다. 과세사업과 면세사업을 함께하는 경우에는 보조금이 매입세액 공제와 보조금 정산에 어떤 영향을 주는지 예시로 살펴봅니다.</p>
+        <div class="col-meta">
+          <span>작성: 재무해결사 공인회계사</span>
+          <span>법령 기준일: <time datetime="2026-12-26">2026년 12월 26일</time> 현행 법령 기준</span>
+          <span>근거: 부가가치세법 §29⑤4호·§38·§39·§40 · 시행령 §81①② · 국고보조금 통합관리지침(기획예산처 제2026-108호) §18·§26 · 지방보조금 관리기준(행안부 제378호) §19</span>
+        </div>
+      </header>
+
+      <aside class="col-tldr" aria-label="핵심 요약">
+        <p class="col-tldr-label">한눈에 보는 결론</p>
+        <p>보조금으로 물품·용역을 구매했다면 <strong>매입세액을 공제받을 수 있는지</strong> 먼저 확인하세요. 공제받지 못한 부가세는 <strong>사업계획과 교부조건, 증빙 요건</strong>을 충족하는 범위에서 사업비로 인정받을 수 있습니다. 보조사업에서 발생한 부가세 환급금은 <strong>세외수입으로 계상하는 것이 원칙</strong>입니다. 같은 사업에 다시 쓰려면 내역을 사업계획에 미리 반영하거나 계획을 변경해야 합니다. 겸영사업자가 공급가액 비율로 안분할 때는 <strong>부가가치세법 시행령 §81① 단서</strong>에 따라 과세표준에서 제외된 면세사업 관련 국고·공공보조금을 <strong>면세공급가액에 합산</strong>합니다. 아래 유형 C는 공통매입세액 <strong>2,000만 원</strong> 중 면세사업 몫인 <strong>800만 원</strong>을 사업비로 인정하는 예입니다. 공제액 1,200만 원의 70%를 반납한다고 가정하면 국고 반납액은 <strong>840만 원</strong>입니다.</p>
+      </aside>
+
+      <nav class="col-toc" aria-label="목차">
+        <p class="col-toc-title">이 글에서 다루는 내용</p>
+        <ol>
+          <li><a href="#sec-vat-basic-principle">보조금을 받을 때의 과세표준과 쓸 때의 매입세액 공제</a></li>
+          <li><a href="#sec-mixed-trap">과세·면세 겸영사업자의 최대 함정: 부가가치세법 시행령 제81조 제1항 단서</a></li>
+          <li><a href="#sec-worked-math">실전 검산: 총보조사업비 2억 2,000만 원(국고 70% · 자부담 30%)의 사업자 유형별 4안 비교표</a></li>
+          <li><a href="#sec-enara-practice">e나라도움·보탬e 집행 등록과 확정신고 사후정산 실무 포인트</a></li>
+          <li><a href="#sec-checklist">보조사업 정산보고서 검증 제출 전 부가가치세 5단계 체크리스트</a></li>
+          <li><a href="#faq">자주 묻는 질문 (FAQ)</a></li>
+        </ol>
+      </nav>
+
+      <section class="col-section" id="sec-vat-basic-principle">
+        <h2>1. 보조금을 받을 때의 과세표준과 쓸 때의 매입세액 공제</h2>
+        <p>보조금과 부가가치세의 관계는 <strong>‘보조금을 수령하는 단계’</strong>와 <strong>‘보조금으로 경비를 지출하는 단계’</strong> 두 개로 나누어 보아야 헷갈리지 않습니다. 먼저 수령 단계에서는 「부가가치세법」 제29조 제5항 제4호에 따라 <strong>재화 또는 용역의 공급과 직접 관련되지 아니하는 국고보조금과 공공보조금</strong>은 부가가치세 공급가액(과세표준)에 포함하지 않습니다. 이런 보조금 자체에 대해서는 세금계산서를 발급하지 않고 매출세액도 발생하지 않습니다.</p>
+        <p>문제는 지출 단계입니다. 보조금 자체가 과세표준에서 제외되었다고 해서 그 돈으로 사 온 장비나 용역의 매입세액까지 자동으로 불공제되는 것이 아닙니다. 비영리법인의 고유목적사업도 실제 공급 내용에 따라 과세될 수 있습니다. 매입세액 공제 여부를 판단할 때는 <strong>해당 지출이 과세사업과 면세·비과세사업 중 어디에 쓰였는지</strong>부터 살펴봅니다(부가가치세법 §38①·§39①7호).</p>
+        <div class="col-grid-4">
+          <div class="col-card">
+            <div class="col-card-step">일반 과세사업 사용</div>
+            <div class="col-card-num">매입세액 공제</div>
+            <p>공제할 매입세액은 매출세액에서 뺍니다. 매출세액을 초과한 부분이 환급세액입니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">면세·비과세사업 전용</div>
+            <div class="col-card-num">매입세액 불공제</div>
+            <p>해당 매입세액은 공제되지 않습니다(법 §39①7호). 지출이 집행기준에 맞으면 부가세도 사업비로 인정받을 수 있습니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">환급금 재투자 예외</div>
+            <div class="col-card-num">사업계획 반영</div>
+            <p>같은 사업에 쓸 내역을 미리 반영하거나 계획을 변경합니다. 변경 시 원칙적으로 사전 승인을 받습니다.</p>
+          </div>
+          <div class="col-card">
+            <div class="col-card-step">겸영 시 안분 예외</div>
+            <div class="col-card-num">5%·500만 원 기준</div>
+            <p>해당 과세기간의 면세비율이 5% 미만이고 공통매입세액이 500만 원 미만이면 전액 공제합니다. 공통매입세액이 5만 원 미만이면 비율과 관계없이 전액 공제합니다. 시행령 제63조 제3항 제3호에 해당하는 재화도 전액 공제됩니다(제81조 제2항).</p>
+          </div>
+        </div>
+        <p>「국고보조금 통합관리지침」 제26조 제2항과 「지방보조금 관리기준」 제19조 제2항에 따르면 보조사업에서 발생한 부가세 환급금은 <strong>원칙적으로 세외수입으로 계상합니다.</strong> 같은 사업에 재투자할 내역을 사업계획에 미리 반영하거나 계획을 변경하면 그 내역대로 쓸 수 있습니다. 실제 반납액은 교부조건과 재원별 집행 내역을 확인해 계산합니다. 국고보조금의 집행잔액은 원칙적으로 보조금시스템의 재원별 잔액을 기준으로 합니다. 지방보조사업에서 자부담 집행 비율이 계획보다 낮으면 총집행액을 지방보조금과 자부담 비율로 나누어 정산합니다.</p>
+      </section>
+
+      <section class="col-section" id="sec-mixed-trap">
+        <h2>2. 과세·면세 겸영사업자의 최대 함정: 부가가치세법 시행령 제81조 제1항 단서</h2>
+        <p>과세사업과 면세사업을 함께하는 <strong>겸영사업자</strong>는 지출을 실제 사용처별로 먼저 구분합니다. 양쪽에 함께 써서 구분할 수 없는 매입세액이 공통매입세액입니다. 이때는 원칙적으로 공급가액 비율로 나눠 면세사업에 해당하는 불공제액을 계산합니다(부가가치세법 제40조, 시행령 제81조).</p>
+        <div class="col-warn">
+          <p class="col-warn-title">면세사업 관련 보조금을 빠뜨리면 매입세액을 너무 많이 공제할 수 있습니다</p>
+          <p><strong>「부가가치세법 시행령」 제81조 제1항 단서</strong> 괄호 규정은 안분 산식(<code>공통매입세액 × 면세공급가액 ÷ 총공급가액</code>)의 <strong>면세공급가액</strong>을 <em>“면세사업등에 대한 공급가액과 <strong>사업자가 해당 면세사업등과 관련하여 받았으나 법 제29조의 과세표준에 포함되지 아니하는 국고보조금과 공공보조금 및 이와 유사한 금액의 합계액</strong>”</em>으로 명확히 정의하고 있습니다. 따라서 이 보조금은 분자인 면세공급가액과 분모인 총공급가액에 모두 들어갑니다. 이를 빼면 부가세를 적게 신고하거나 환급을 과다하게 신청할 수 있습니다. 잘못 계산한 공제액으로 보조금을 정산하면 반납액도 커질 수 있습니다. 아래 유형 C의 과세매출 3억 원에 세율 10%를 적용하면 매출세액은 3,000만 원입니다. 다른 거래나 세액 조정이 없다면 1,200만 원을 공제한 뒤에도 1,800만 원을 납부합니다.</p>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-worked-math">
+        <h2>3. 실전 검산: 총보조사업비 2억 2,000만 원(국고 70% · 자부담 30%)의 사업자 유형별 4안 비교표</h2>
+        <p>국고보조금 <strong>154,000,000원(70%)</strong>을 교부받고 자기부담금 <strong>66,000,000원(30%)</strong>을 더해 총사업비 <strong>220,000,000원</strong>을 마련했습니다. 전자세금계산서를 받고 전용계좌에서 <strong>공급가액 200,000,000원과 부가세 20,000,000원</strong>을 지급했습니다. 아래는 지출이 집행기준에 맞아 불공제 부가세까지 사업비로 인정하는 예입니다. 환급금 재투자 없이 공제액은 사업비에서 제외하고 그중 70%를 국고에 반납한다고 가정했습니다.</p>
+        <div class="col-table-wrap">
+          <table class="col-table">
+            <thead>
+              <tr>
+                <th>검산 항목</th>
+                <th class="num">유형 A · 전업 과세법인<small>(과세사업 100% 귀속)</small></th>
+                <th class="num">유형 B · 면세·비과세사업<small>(해당 사업에 100% 사용)</small></th>
+                <th class="num">유형 C · 과세·면세 겸영<small>(과세 3억·자체면세 0.46억+보조 1.54억)</small></th>
+                <th class="num">유형 D · 과세법인+승용차 불공제<small>(비영업용 승용차 임차 부가세 150만 포함)</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>지출 공급가액 + 부가가치세</td>
+                <td class="num">200,000,000원<br>+ 20,000,000원</td>
+                <td class="num">200,000,000원<br>+ 20,000,000원</td>
+                <td class="num">200,000,000원<br>+ 20,000,000원(공통)</td>
+                <td class="num">200,000,000원<br>+ 20,000,000원</td>
+              </tr>
+              <tr>
+                <td>세법상 공제할 매입세액<small>부가세법 §38~§40 · 영 §81①</small></td>
+                <td class="num">20,000,000원<small>(100% 매입세액 공제)</small></td>
+                <td class="num">0원<small>(§39①7호 전액 불공제)</small></td>
+                <td class="num">12,000,000원<small>(과세비율 60% 공제)</small></td>
+                <td class="num">18,500,000원<small>(승용차 외 공제분)</small></td>
+              </tr>
+              <tr>
+                <td>세법상 불공제 매입세액<small>(실질 비용 귀속분)</small></td>
+                <td class="num">0원</td>
+                <td class="num">20,000,000원</td>
+                <td class="num">8,000,000원<small>면세(0.46억+1.54억)/5억 = 40%</small></td>
+                <td class="num">1,500,000원<small>(§39①5호 승용차 임차 불공제)</small></td>
+              </tr>
+              <tr>
+                <td><strong>보조사업 정산 인정 집행액</strong></td>
+                <td class="num"><strong>200,000,000원</strong></td>
+                <td class="num"><strong>220,000,000원</strong></td>
+                <td class="num"><strong>208,000,000원</strong></td>
+                <td class="num"><strong>201,500,000원</strong><small>(승인된 사업계획 차량 전제)</small></td>
+              </tr>
+              <tr>
+                <td>사업비에서 제외한 부가세</td>
+                <td class="num">20,000,000원</td>
+                <td class="num">0원</td>
+                <td class="num">12,000,000원</td>
+                <td class="num">18,500,000원</td>
+              </tr>
+              <tr>
+                <td><strong>국고 반납액 예시</strong><small>(제외한 부가세 × 70%)</small></td>
+                <td class="num"><strong>14,000,000원</strong></td>
+                <td class="num"><strong>0원</strong></td>
+                <td class="num"><strong>8,400,000원</strong><small>보조금 합산 누락 오신고 방지</small></td>
+                <td class="num"><strong>12,950,000원</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="col-table-note">※ 유형 C에서 면세사업 관련 보조금 1억 5,400만 원을 빼면 면세비율은 4,600만 원 ÷ 3억 4,600만 원 ≈ 13.2948%가 됩니다. 원 단위로 반올림하면 불공제액은 2,658,960원, 공제액은 정상보다 5,341,040원 많은 17,341,040원입니다. 잘못 계산한 공제액의 70%를 반납하면 12,138,728원으로 표의 8,400,000원보다 3,738,728원 많습니다. 예정신고 때 빠진 매입처별 세금계산서합계표는 확정신고 때 제출할 수 있습니다(부가가치세법 제54조 제3항). 합계표 제출 지연이나 기업업무추진비라는 이유만으로 사업비에서 제외하지 않고 사업계획과 집행기준을 따로 확인합니다.</p>
+        <div class="col-tool-banner">
+          <p>국고 1억·지방 3억 정산보고서 검증 의무와 연 10억 특정사업자 회계감사 해당 여부를 무료 진단기로 즉시 확인해 보세요.</p>
+          <a class="col-tool-btn" href="/audit-check/?track=subsidy&amp;utm_source=column">보조금 정산검증·감사 자가진단 →</a>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-enara-practice">
+        <h2>4. e나라도움·보탬e 집행 등록과 확정신고 사후정산 실무 포인트</h2>
+        <p>e나라도움·보탬e에 집행 내역을 등록하기 전에 교부조건에서 부가세를 어떻게 처리하도록 정했는지 확인하세요.</p>
+        <ul>
+          <li><strong>부가세를 자체 부담하는 경우</strong> 교부조건에 따라 공급가액만 사업비로 집행하는 예입니다. 공급가액 1,000만 원은 사업비로 처리하고 부가세 100만 원은 자체 자금으로 냅니다.</li>
+          <li><strong>겸영사업자의 신고와 정산</strong> 예정신고를 하는 일반과세자는 보통 예정신고기간의 공급가액 비율로 안분하고 확정신고 때 해당 과세기간 전체를 기준으로 정산합니다. 개인 일반과세자와 직전 과세기간 공급가액이 1억 5,000만 원 미만인 법인은 원칙적으로 예정고지 대상입니다. 12월 종료 사업은 제2기 확정신고서와 <strong>‘공제받지 못할 매입세액 명세서’의 ‘공통매입세액 안분 계산 명세’</strong>를 대조하세요. 한쪽이라도 공급가액이 없어 시행령 제81조 제4항에 따라 안분했다면 공급가액이나 사용면적이 확정될 때 ‘공통매입세액의 정산 명세’도 확인하세요.</li>
+          <li><strong>간이과세자와 비영리단체</strong> 간이과세는 개인사업자에게 적용하며 업종별 부가가치율로 납부세액을 계산합니다. 세금계산서합계표 등 법정 증빙을 제출하면 공제 대상 매입분의 공급대가에 0.5%를 곱해 납부세액 한도에서 공제합니다. 겸영 시에는 실제 사용처를 구분하고 공통 매입분은 과세사업 공급대가가 전체 공급대가에서 차지하는 비율로 나눕니다. 고유번호증이 있는 비영리단체는 해당 사업의 과세 여부와 실제 부담액을 따로 확인하세요.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="sec-checklist">
+        <h2>5. 보조사업 정산보고서 검증 제출 전 부가가치세 5단계 체크리스트</h2>
+        <ul class="col-checklist">
+          <li><strong>사업자 유형과 사용처</strong> 사업자등록증과 실제 공급 내용을 살펴보고 각 지출을 과세사업용, 면세·비과세사업용, 공통 사용분으로 구분했습니다.</li>
+          <li><strong>전자세금계산서·카드전표 대조</strong> 국고사업은 원칙적으로 보조금시스템이 전자적으로 받은 증빙으로 공급가액과 세액을 확인했습니다(통합관리지침 제18조). 지방사업은 지방보조금 관리기준 제11조에 따라 결제 방법과 전자세금계산서 사용 여부를 확인했습니다. 교통·통신시설 미비 등 예외에 해당하면 대체 증빙도 살폈습니다.</li>
+          <li><strong>겸영사업자의 보조금 합산</strong> 공급가액 비율로 안분한 경우 별지 제22호서식의 ‘공통매입세액 안분 계산 명세’를 확인했습니다. 과세표준에서 제외된 면세사업 관련 국고·공공보조금이 총공급가액과 면세공급가액 양쪽에 포함됐는지 대조했습니다.</li>
+          <li><strong>환급금 재투자</strong> 같은 사업에 다시 쓴 내역을 사업계획에 미리 반영했거나 계획을 변경했는지 확인했습니다. 변경한 경우 사전 승인 문서나 승인 예외에 해당하는 근거를 확인했습니다.</li>
+          <li><strong>세법상 불공제와 사업비 불인정 구분</strong> 매입세액을 공제받지 못한 지출도 사업계획과 증빙 요건을 따로 확인했습니다. 사업과 무관한 지출이나 증빙이 부족한 지출은 구분해 표시했습니다.</li>
+        </ul>
+      </section>
+
+      <section class="col-section" id="faq">
+        <h2>6. 자주 묻는 질문 (FAQ)</h2>
+        <div class="col-faq-list">
+          <div class="col-faq-item">
+            <h3>Q. 일반과세자로 등록한 비영리 사단법인입니다. 보조사업에 쓴 부가세는 모두 환급 대상이라 사업비로 인정받을 수 없나요?</h3>
+            <p>아닙니다. 정관상 고유목적사업도 실제 공급 내용에 따라 과세될 수 있습니다. 면세·비과세사업에만 쓴 비용의 매입세액은 전액 불공제됩니다(부가가치세법 제39조 제1항 제7호). 이 부가세는 사업계획과 교부조건, 증빙 요건을 충족하는 범위에서 사업비로 인정받을 수 있습니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 부가가치세 환급금을 사업기간 중에 돌려받아서 같은 보조사업의 부족한 재료비에 보태 썼습니다. 정산 때 인정받을 수 있나요?</h3>
+            <p>재료비에 다시 쓸 내역을 사업계획에 미리 반영했다면 그 계획대로 쓸 수 있습니다. 미리 반영하지 않았다면 집행 전에 계획을 변경하고 원칙적으로 승인을 받아야 합니다. 소관 기관이 정한 경미한 변경은 승인 없이도 가능하므로 교부조건을 확인하세요(보조금법 제23조, 지방보조금법 제14조).</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 과세·면세 겸영사업자인데 올해 면세 매출 비중이 전체의 3%밖에 안 됩니다. 5% 미만이니 보조금으로 산 대형 장비 부가세 1,000만 원도 안분 없이 전액 공제받으면 되나요?</h3>
+            <p>장비를 어디에 쓰는지부터 확인하세요. 일반과세자가 과세사업에만 쓰고 다른 불공제 사유가 없으면 전액 공제할 수 있습니다. 두 사업에 함께 써서 구분할 수 없는 공통매입세액이 1,000만 원이면 면세비율이 5% 미만이어도 소액 예외를 적용할 수 없습니다. 이 예외는 공통매입세액이 500만 원 미만일 때만 적용됩니다. 다른 예외가 없다면 해당 과세기간의 면세비율을 구해 안분하세요. 과세표준에서 제외된 면세사업 관련 보조금은 실제 금액을 반영합니다.</p>
+          </div>
+          <div class="col-faq-item">
+            <h3>Q. 국고보조금 1억 원 이상 사업의 정산보고서 검증 수수료에 붙은 부가가치세 10%도 보조금 예산에서 지출할 수 있나요?</h3>
+            <p>먼저 사업계획과 교부조건에서 검증수수료의 집행 범위와 시기를 확인하세요. 매입세액을 공제받지 못하는 부분은 지출이 집행기준에 맞으면 사업비에 포함할 수 있습니다. 공제받을 수 있는 부분은 교부조건에 따라 자체 부담하거나 정산 때 반납할 금액을 확인하세요.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-section" id="sec-refs">
+        <h2>근거 법령 및 기준 (2026년 12월 26일 원문 확인)</h2>
+        <ul class="col-refs">
+          <li>「부가가치세법」 제2조, 제29조 제5항 제4호, 제37조~제40조, 제48조, 제54조, 제63조 <span>공포 2025-10-01 · 시행 2026-01-02</span></li>
+          <li>「부가가치세법 시행령」 제81조·제82조·제90조·제111조(공포 2026-02-27), 같은 법 시행규칙 제54조·제62조 및 별지 제22호서식(공포 2026-03-20) <span>시행 2026-04-01</span></li>
+          <li>「국고보조금 통합관리지침」 (기획예산처공고 제2026-108호) 제18조, 제26조 제2항·제3항 <span>발령·시행 2026-05-20</span></li>
+          <li>「보조사업 실적보고서 및 정산보고서 작성지침」 (기획예산처공고 제2026-51호) 별표 1, 별지 제2호서식 <span>발령 2026-02-27 · 시행 2026-03-04</span></li>
+          <li>「보조사업 정산보고서 검증지침」 (기획재정부공고 제2024-228호) 제3조, 제6조, 제9조, 제13조 <span>발령 2024-10-18 · 시행 2024-10-22</span></li>
+          <li>「지방보조금 관리기준」 (행정안전부예규 제378호) 제11조, 제15조 제6항, 제19조 제2항 <span>발령·시행 2026-08-18</span></li>
+        </ul>
+
+        <div class="col-related">
+          <p class="col-related-title">함께 활용할 수 있는 도구와 글</p>
+          <ul>
+            <li><a href="/audit-check/?track=subsidy&amp;utm_source=column">국고·지방보조금 정산검증 및 10억 회계감사 의무 자가진단기</a></li>
+            <li><a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">법인·개인사업자 세무 부담 무료 시뮬레이터</a></li>
+            <li><a href="/columns/national-subsidy-verification-thresholds/">국고 1억·지방 3억 정산검증과 10억 회계감사 기준, 불인정 빈발 항목 7선</a></li>
+            <li><a href="/columns/local-subsidy-settlement-audit-guide/">지방보조금 정산보고서 검증(3억)·특정사업자 회계감사(10억)·지연 삭감 규정 실무</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="col-cta" aria-label="상담 안내">
+        <h2>e나라도움·보탬e 보조사업 부가가치세 정산이나 1억·3억 정산보고서 검증을 앞두고 계신가요?</h2>
+        <p>재무해결사(법정 검증 수행: 유월공인회계사감사반 제550호)는 정산보고서를 검증할 때 매입세액 공제 여부와 공통매입세액 안분 결과를 사업비 집행 내역과 대조합니다.</p>
+        <div class="col-cta-actions">
+          <a class="col-cta-btn" href="/contact/apply/?topic=%ED%9A%8C%EA%B3%84%EA%B0%90%EC%82%AC%C2%B7%EA%B2%80%ED%86%A0">보조금 정산·검증 문의 →</a>
+          <div class="col-cta-links">
+            <a href="/audit-check/?track=subsidy&amp;utm_source=column">국고·지방보조금 정산검증 의무 자가진단기</a>
+            <span>·</span>
+            <a href="/tax-check/?tab=corp-conversion&amp;utm_source=column">사업자 세무 부담 무료 시뮬레이터</a>
+            <span>·</span>
+            <a href="mailto:info@finance-fixer.net">info@finance-fixer.net</a>
+            <span>·</span>
+            <a href="tel:07086571080">070-8657-1080</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="col-disclaimer">
+        <p><strong>일반 정보 고지:</strong> 이 글은 2026년 12월 26일 현행 부가가치세법(시행 2026.1.2), 같은 법 시행령(시행 2026.4.1), 국고보조금 통합관리지침(기획예산처공고 제2026-108호, 시행 2026.5.20) 및 지방보조금 관리기준(행정안전부예규 제378호, 시행 2026.8.18) 원문을 바탕으로 작성한 일반 실무 안내이며, 개별 교부결정통지서의 부가세 예산 편성 방식(공급가액 편성 vs 공급대가 편성 후 사후반납)에 따라 시스템 입력 절차가 달라질 수 있습니다.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+  <nav aria-label="하단 메뉴">
+    <div>
+      <a href="https://finance-fixer.net/services/">하는 일</a>
+      <a href="https://board.finance-fixer.net/">블로그</a>
+      <a href="https://board.finance-fixer.net/resources">자료실</a>
+    </div>
+    <div>
+      <a href="https://finance-fixer.net/privacy/">개인정보처리방침</a>
+      <a href="https://finance-fixer.net/terms/">이용약관</a>
+    </div>
+  </nav>
+</footer>
+</body>
+</html>
