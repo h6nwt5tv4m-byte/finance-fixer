@@ -697,13 +697,12 @@ export function evaluateSubsidyRisk(rawInput = {}) {
   // 영 §12조의2② 단서 · 통합관리지침 §28① 단서: 공기업·준정부기관 고시 금액, 공공기관·지방공기업 결산서 갈음
   const publicCorpVerifyNote = recipientType === "public_corp" && effectiveNationalProject > 0;
   // 보조금법 §2 4호: 지자체가 국비에 지방비를 더해 교부한 간접보조금은 합계액이 기준 금액이 될 수 있음(판정은 바꾸지 않고 확인 대상으로만 표시)
-  // 지방 칸만으로 이미 지방 검증(3억) 대상이거나 지방 감사(10억)가 실제 의무로 표시되면 합산 확인 안내는 붙이지 않는다.
-  // 지방 감사가 2년 계속 생략·타법 갈음이면(지방보조금법 §18① 단서·② — 지방자치단체의 장에게 내는 보고서) 중앙관서의 장에게 내는
-  // 감사보고서(보조금법 §27조의2①)는 따로 남을 수 있으므로 합산 확인 안내를 그대로 붙인다
-  const natVerifyCombinedCheck = !isLocalGov && !natVerifyRequired && !locVerifyRaw
+  // 국고 기준(보조금법 §27②·§27조의2①)과 지방 기준(지방보조금법 §17②·§18①)은 근거 법과 제출처가 달라 따로 판단한다.
+  // 지방 칸만으로 이미 지방 검증(3억)·지방 감사(10억) 대상이어도 국고 쪽 의무는 따로 남을 수 있으므로 합산 확인 안내를 그대로 붙인다
+  const natVerifyCombinedCheck = !isLocalGov && !natVerifyRequired
     && effectiveNationalProject > 0 && effectiveLocalProject > 0
     && effectiveNationalProject + effectiveLocalProject >= THRESHOLDS.NATIONAL_VERIFY_WON;
-  const natAuditCombinedCheck = !isLocalGov && !natAuditRaw && !locAuditActive
+  const natAuditCombinedCheck = !isLocalGov && !natAuditRaw
     && nationalOrgTotal > 0 && localOrgTotal > 0
     && nationalOrgTotal + localOrgTotal >= THRESHOLDS.SPECIFIC_AUDIT_WON;
 
@@ -1222,6 +1221,9 @@ export function evaluateSubsidyRisk(rawInput = {}) {
     }
     if (natAuditCombinedCheck) {
       combinedParts.push(`같은 회계연도 기관 합산 국비와 지방비 합계(${formatKrw(nationalOrgTotal + localOrgTotal)})는 10억 원 이상이어서 특정사업자 회계감사 대상이 될 수 있습니다(보조금법 제27조의2제1항).`);
+    }
+    if ((natVerifyCombinedCheck && locVerifyRaw) || (natAuditCombinedCheck && locAuditRaw)) {
+      combinedParts.push("지방보조금 기준의 검증·감사 의무가 이미 있어도 국고보조금 기준의 의무는 근거 법이 달라 따로 판단합니다.");
     }
     combinedParts.push("이 진단은 국고 칸 금액만으로 판정했고 합산 여부를 명시한 유권해석은 확인하지 못했으므로, 교부기관에 기준 금액을 확인하세요.");
     alerts.push({

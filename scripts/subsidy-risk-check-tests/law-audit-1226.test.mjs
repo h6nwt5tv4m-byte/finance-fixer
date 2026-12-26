@@ -356,21 +356,39 @@ test("V3(N2) 국비 6억 + 지방 10억(지방 감사 2년 계속 생략): 국�
   assert.match(a.body, /교부기관에 기준 금액을 확인하세요/); // 단정하지 않는다
 });
 
-test("V3(N2) 지방 감사가 타법 갈음이어도 합산 확인을 보여 주고, 지방 감사가 실제 의무이면 종전대로 붙이지 않는다", () => {
+test("V3(N2)·교차리뷰 M4 지방 감사가 타법 갈음이어도, 실제 의무여도 국고 기준의 합산 확인을 보여 준다", () => {
   const sub = run({ nationalProject: 50_000_000, localProject: 50_000_000, nationalOrgTotal: 600_000_000, localOrgTotal: 1_000_000_000, existingAuditStatus: "different_cpa" });
   assert.equal(sub.mandates.natAuditCombinedCheck, true);
   assert.match(mandateCell(sub, 2), /국비\+지방비 합산 시 10억↑\(교부기관 확인\)/);
   assert.equal(mandateCell(sub, 3), "타법 감사보고서 갈음 가능(보조사업 의견 필수)");
-  // 지방 10억 감사가 실제 의무(생략·갈음 아님): 감사 자체가 표시되므로 합산 안내는 붙이지 않는다
+  // 지방 10억 감사가 실제 의무여도 국고 특정사업자 감사(보조금법 §27조의2①)는 근거 법이 달라 따로 남는다
   const act = run({ nationalProject: 50_000_000, localProject: 50_000_000, nationalOrgTotal: 600_000_000, localOrgTotal: 1_000_000_000 });
   assert.equal(act.mandates.locAuditActive, true);
-  assert.equal(act.mandates.natAuditCombinedCheck, false);
-  assert.equal(mandateCell(act, 2), "해당 없음");
+  assert.equal(act.mandates.natAuditCombinedCheck, true);
+  assert.match(mandateCell(act, 2), /국비\+지방비 합산 시 10억↑\(교부기관 확인\)/);
   assert.equal(mandateCell(act, 3), "회계감사 의무 대상");
+  assert.match(alertByTag(act, "국비·지방비 합산 기준").body, /지방보조금 기준의 검증·감사 의무가 이미 있어도 국고보조금 기준의 의무는 근거 법이 달라 따로 판단합니다/);
   // 국고만으로 이미 10억 이상이면 합산 안내 대상이 아니다
   const nat = run({ nationalProject: 50_000_000, localProject: 50_000_000, nationalOrgTotal: 1_000_000_000, localOrgTotal: 1_000_000_000, prior2YrLocalAuditSubmitted: true });
   assert.equal(nat.mandates.natAuditCombinedCheck, false);
   assert.equal(mandateCell(nat, 2), "회계감사 의무 대상");
+});
+
+test("교차리뷰 F6 국비 6천만 + 지방비 3억: 지방 검증이 의무여도 국고 쪽 합산 1억 확인을 함께 보여 준다", () => {
+  const r = run({ nationalProject: 60_000_000, localProject: 300_000_000, nationalOrgTotal: 60_000_000, localOrgTotal: 300_000_000 });
+  assert.equal(r.mandates.locVerifyRequired, true);
+  assert.equal(r.mandates.natVerifyRequired, false); // 국고 칸만으로는 기준 미만
+  assert.equal(r.mandates.natVerifyCombinedCheck, true); // 6천만 + 3억 = 3억 6천만 ≥ 1억
+  assert.match(mandateCell(r, 0), /국비\+지방비 합산 시 1억↑\(교부기관 확인\)/);
+  assert.equal(mandateCell(r, 1), "검증 의무 대상");
+  assert.match(r.view.headline, /국비\+지방비 합산 1억↑ 여부 교부기관 확인/);
+  const a = alertByTag(r, "국비·지방비 합산 기준");
+  assert.match(a.body, /합계\(360,000,000원\)는 1억 원 이상/);
+  assert.match(a.body, /근거 법이 달라 따로 판단합니다/);
+  // 국비가 없는 순수 지방 사업이면 합산할 국고가 없으므로 붙이지 않는다
+  const loc = run({ localProject: 300_000_000, localOrgTotal: 300_000_000 });
+  assert.equal(loc.mandates.natVerifyCombinedCheck, false);
+  assert.equal(alertByTag(loc, "국비·지방비 합산 기준"), undefined);
 });
 
 test("V4 국고 검증(1억↑) + 지방 특정지방보조사업자 감사만 있는 조합: 검증지침 제6조제2호 금지를 단정하지 않고 교부 부처 확인으로 적는다", () => {
