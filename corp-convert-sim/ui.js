@@ -211,6 +211,33 @@
     return td;
   }
 
+  /**
+   * 15.4%로 끝나려면 기존 금융소득까지 합쳐 연 2천만원 이하여야 한다(소득세법 §14③6호).
+   * 기존 금융소득만으로 2천만원 이상이면 나눠 받아도 종합과세·건강보험료 대상이라 '나눠 받으면 15.4%'로 안내하지 않는다.
+   */
+  function splitDividendText(otherFinancialIncome) {
+    const LIMIT = 20_000_000;
+    if (otherFinancialIncome >= LIMIT) {
+      return {
+        blocked: true,
+        phrase: "",
+        metaNote: "기존 금융소득이 연 2천만원 이상이라 나눠 받아도 이보다 더 내는 최저 부담",
+        alertNote: `입력한 기존 금융소득 ${fmtWon(otherFinancialIncome)}만으로 이미 2,000만원 이상이므로, 나눠 받아도 유보금 배당은 종합과세와 건강보험료 대상입니다. `,
+        copyNote: "기존 금융소득이 연 2천만원 이상이라 나눠 받아도 이보다 더 내는 최저 부담 기준",
+      };
+    }
+    const phrase = otherFinancialIncome > 0 ? "기존 금융소득과 합쳐 매년 2천만원 이하로" : "매년 2천만원 이하로";
+    return {
+      blocked: false,
+      phrase,
+      metaNote: `${phrase} 나눠 받을 때의 최저 부담`,
+      alertNote: otherFinancialIncome > 0
+        ? `기존 금융소득을 합친 금액이 기준이므로 나눠 받을 수 있는 배당은 해마다 ${fmtWon(LIMIT - otherFinancialIncome)}까지입니다. `
+        : "",
+      copyNote: `${phrase} 나눠 받는 기준`,
+    };
+  }
+
   function renderResult(res) {
     currentResult = res;
     document.body.classList.add("has-result");
@@ -223,11 +250,16 @@
     const lumpFlips = sum.verdict === "corp_better" && sum.verdictLumpExit !== "corp_better";
     // 유보금이 없거나 한 해에 받아도 2천만원 이하이면 두 기준이 같으므로 일시 회수 문구를 붙이지 않는다
     const lumpCostsMore = sum.corp5YrRetainedLumpExitTotal > sum.corp5YrRetainedExitTax154;
+    const split = splitDividendText(res.inputs.otherFinancialIncome);
     if (lumpFlips) {
-      badge.textContent = "유보금 회수 방식에 따라 달라짐 (나눠 받으면 법인 유리 · 한 번에 받으면 불리)";
+      badge.textContent = split.blocked
+        ? "유보금 회수 부담에 따라 달라짐 (15.4%만 내면 법인 유리 · 한 번에 받으면 불리)"
+        : "유보금 회수 방식에 따라 달라짐 (나눠 받으면 법인 유리 · 한 번에 받으면 불리)";
       badge.className = "verdict-badge tone-neutral";
       $("verdict-headline").textContent =
-        `유보금을 매년 2천만원 이하로 나눠 받으면 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리하지만, 한 해에 모두 받으면 ` +
+        (split.blocked
+          ? `기존 금융소득이 이미 연 2천만원 이상이라 유보금을 나눠 받아도 15.4%로 끝나지 않습니다. 15.4%만 뺀 최저 부담으로는 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리하지만, 한 해에 모두 받으면 `
+          : `유보금을 ${split.phrase} 나눠 받으면 법인전환이 ${fmtWon(sum.advantageAfterExit)} 유리하지만, 한 해에 모두 받으면 `) +
         (sum.verdictLumpExit === "sole_better"
           ? `개인사업자 유지가 ${fmtWon(Math.abs(sum.advantageAfterLumpExit))} 유리합니다.`
           : "개인사업자 유지와 같아집니다.");
@@ -247,7 +279,7 @@
       $("verdict-headline").textContent = "5개년 누적 세후 순자산이 개인사업자 유지와 동일합니다.";
     }
 
-    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · 유보금 15.4% 차감 기준(매년 2천만원 이하로 나눠 받을 때의 최저 부담)`;
+    $("verdict-meta").textContent = `법령 기준일 ${res.asOfDate} · 유보금 15.4% 차감 기준(${split.metaNote})`;
     $("verdict-summary").textContent =
       `개인사업자 5년 세후 순현금 ${fmtWon(sum.sole5YrNetCash)} vs 법인전환 5년 대표 수중순현금(전환비 차감 후) ${fmtWon(sum.corp5YrPersonalCashAfterSetup)} + ` +
       `법인 유보잉여금 ${fmtWon(sum.corp5YrRetainedEquity)}(15.4% 회수세 차감 후 ${fmtWon(sum.corp5YrRetainedAfterExit)}) = 통합 ${fmtWon(sum.corp5YrTotalWealthAfterExit)}.` +
@@ -405,7 +437,7 @@
       alerts.push({
         warn: sum.verdictLumpExit !== sum.verdict,
         title: "유보금 회수 방식별 부담 (15.4%는 최저 부담): ",
-        body: `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). 5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세 ${fmtWon(sum.corp5YrRetainedLumpExitTax)}(§62 종합과세, 배당가산 11%)과 건강·장기요양보험료 ${fmtWon(sum.corp5YrRetainedLumpExitHealth)}이 늘어 15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 큽니다.`,
+        body: `15.4%는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 부담입니다(소득세법 §14③6호). ${split.alertNote}5년 말 유보금 ${fmtWon(sum.corp5YrRetainedEquity)}을 한 해에 모두 배당받으면 소득세·지방소득세 ${fmtWon(sum.corp5YrRetainedLumpExitTax)}(§62 종합과세, 배당가산 11%)과 건강·장기요양보험료 ${fmtWon(sum.corp5YrRetainedLumpExitHealth)}이 늘어 15.4% 기준(${fmtWon(sum.corp5YrRetainedExitTax154)})보다 부담이 큽니다.`,
       });
     }
 
@@ -470,7 +502,7 @@
       `- [A] 개인사업자 5년 세후 순현금: ${fmtWon(s.sole5YrNetCash)}`,
       `- [B] 법인전환 5년 대표 수중순현금(전환비 차감): ${fmtWon(s.corp5YrPersonalCashAfterSetup)}`,
       `- [B] 5년 말 법인 유보순자산: ${fmtWon(s.corp5YrRetainedEquity)} (15.4% 배당회수세 차감 후 ${fmtWon(s.corp5YrRetainedAfterExit)})`,
-      `- [판정] 15.4% 회수세후(매년 2천만원 이하로 나눠 받는 기준) 통합 순자산 차이(B-A): ${fmtSignedWon(s.advantageAfterExit)} (${s.paybackYear ? `${s.paybackYear}년차 전환비 회수` : "5년 내 미회수"})`,
+      `- [판정] 15.4% 회수세후(${splitDividendText(res.inputs.otherFinancialIncome).copyNote}) 통합 순자산 차이(B-A): ${fmtSignedWon(s.advantageAfterExit)} (${s.paybackYear ? `${s.paybackYear}년차 전환비 회수` : "5년 내 미회수"})`,
       `- [참고] 유보금을 한 해에 모두 배당받는 기준(종합과세+건보료 ${fmtWon(s.corp5YrRetainedLumpExitTotal)}) 차이(B-A): ${fmtSignedWon(s.advantageAfterLumpExit)}`,
       `※ 본 결과는 사전 검토용 시뮬레이션이며 세무 신고 확정용이 아닙니다.`,
     ].join("\n");

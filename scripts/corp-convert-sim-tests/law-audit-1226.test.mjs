@@ -210,32 +210,45 @@ test("corp-convert-sim#C15 화면 선택지·기준일이 2027 기준으로 바�
 });
 
 // ───────── C19: 15.4%는 최저 부담, 일시 회수 기준을 함께 보여 준다 ─────────
-function lumpExitExpected({ retained, salary, otherFin, familyCount, ceoSocial }) {
-  // 소득세법 §62 비교과세 + §17③ 배당가산 11%(2027.1.1 이후 지급분) + §56 배당세액공제, 지방소득세 10%
-  const ei = salary - earnedDeduction(salary);
-  const ded = 1_500_000 * familyCount + ceoSocial;
+// 국민건강보험법 §71①·시행령 §41④: (연간 보수 외 소득 − 2,000만원) ÷ 12, 배당은 배당소득금액(가산액 포함)
+function extraPremium(tf, gu) {
+  if (tf <= 20_000_000) return 0;
+  const h = Math.min(healthMonthly(fl((tf + gu - 20_000_000) / 12)), HEALTH_CAP_MONTH) * 12;
+  return h + ltc(h);
+}
+// 대표 개인 세액: 소득세법 §62 비교과세 + §17③ 배당가산 + §56 배당세액공제 + §52① 보험료 공제(보수 외 소득월액보험료 포함, 근로소득금액 한도)
+// + 근로소득이 없으면 §59의4⑨2호 나목 표준세액공제(§61②·시행령 §119조의3②: 원천징수세율분 산출세액 제외), 지방소득세 10%
+function ceoTaxExpected({ salary, dividend, otherFin, familyCount, pension, healthLtc, grossUpPct }) {
+  const tf = otherFin + dividend;
+  const ex = Math.max(tf - 20_000_000, 0);
+  const gu = fl((Math.min(dividend, ex) * grossUpPct) / 100);
+  const extra = extraPremium(tf, gu);
+  const ei0 = salary - earnedDeduction(salary);
+  const ei = ei0 - Math.min(healthLtc + extra, ei0);
+  const ded = 1_500_000 * familyCount + pension;
   const salTax = incomeTax(Math.max(ei - ded, 0));
   const credit = earnedCredit(salary, salTax);
-  const nat = (dividend) => {
-    const tf = otherFin + dividend;
-    if (tf <= 20_000_000) return { nat: Math.max(salTax - credit, 0) + fl(tf * 0.14), gu: 0 };
-    const ex = tf - 20_000_000;
-    const gu = fl((Math.min(dividend, ex) * 11) / 100);
+  let nat;
+  if (tf <= 20_000_000) nat = Math.max(salTax - credit, 0) + fl((tf * 14) / 100);
+  else {
     const t1 = incomeTax(Math.max(ei + ex + gu - ded, 0)) + 2_800_000;
     const t2 = salTax + fl((tf * 14) / 100);
     const dc = Math.min(gu, Math.max(t1 - t2, 0));
-    return { nat: Math.max(Math.max(t1, t2) - dc - credit, 0), gu };
-  };
-  const a = nat(retained), b = nat(0);
-  const incomeTaxIncr = a.nat + fl(a.nat / 10) - (b.nat + fl(b.nat / 10));
-  // 국민건강보험법 §71①·시행령 §41④: (연간 보수 외 소득 − 2,000만원) ÷ 12, 배당은 배당소득금액(가산액 포함)
-  const premium = (tf, gu) => {
-    if (tf <= 20_000_000) return 0;
-    const h = Math.min(healthMonthly(fl((tf + gu - 20_000_000) / 12)), HEALTH_CAP_MONTH) * 12;
-    return h + ltc(h);
-  };
-  const healthIncr = premium(otherFin + retained, a.gu) - premium(otherFin, 0);
-  return { incomeTaxIncr, healthIncr };
+    const std = salary === 0 && t1 > t2 ? Math.min(70_000, fl((t1 * (ex + gu)) / (tf + gu))) : 0;
+    nat = Math.max(Math.max(t1, t2) - dc - credit - std, 0);
+  }
+  return { total: nat + fl(nat / 10), extra };
+}
+// 2031년(5년차) 연금보험료율은 노사 각 6.0%, 기준소득월액 상한 659만원. 건강보험료는 근로자 부담 3.595%
+const pensionHalfAnnual = (salary, bps) => fl((Math.min(fl(salary / 12), 6_590_000) * bps) / 10000) * 12;
+const healthLtcHalfAnnual = (salary) => {
+  const h = Math.min(fl((fl(salary / 12) * 3595) / 100000), HEALTH_CAP_MONTH) * 12;
+  return h + ltc(h);
+};
+function lumpExitExpected({ retained, salary, otherFin, familyCount }) {
+  const common = { salary, otherFin, familyCount, pension: pensionHalfAnnual(salary, 600), healthLtc: healthLtcHalfAnnual(salary), grossUpPct: 11 };
+  const a = ceoTaxExpected({ ...common, dividend: retained }), b = ceoTaxExpected({ ...common, dividend: 0 });
+  return { incomeTaxIncr: a.total - b.total, healthIncr: a.extra - b.extra };
 }
 
 test("corp-convert-sim#C19 유보금 일시 회수 기준 세액·건보료가 소득세법 §62·건보법 §71① 계산과 일치한다", () => {
@@ -247,7 +260,6 @@ test("corp-convert-sim#C19 유보금 일시 회수 기준 세액·건보료가 �
       salary: inp.ceoAnnualSalary,
       otherFin: inp.otherFinancialIncome,
       familyCount: inp.familyDeductionCount,
-      ceoSocial: r.years[4].corp.ceoSocialEmployee,
     });
     assert.equal(s.corp5YrRetainedLumpExitTax, exp.incomeTaxIncr);
     assert.equal(s.corp5YrRetainedLumpExitHealth, exp.healthIncr);
@@ -274,7 +286,7 @@ test("corp-convert-sim#C19 유보금이 2천만원 이하이면 일시 회수 �
 
 test("corp-convert-sim#C19 화면이 '보수적'이라 부르지 않고 두 기준의 판정을 함께 보여 준다", () => {
   assert.ok(!html.includes("보수적") && !uiSrc.includes("보수적"));
-  assert.ok(html.includes("매년 2,000만원 이하로 나눠 받을 때의 최저 부담"));
+  assert.ok(html.includes("기존 금융소득까지 합쳐 매년 2,000만원 이하로 나눠 받을 때의 최저 부담"));
   const ui = loadUi();
   // 프리셋 2(제조·도소매 현물출자): 15.4% 기준은 법인 유리, 일시 회수 기준은 개인 유리 → 배지가 한쪽으로 단정하지 않는다
   const p2 = Engine.PRESETS.find((p) => p.id === "general-prop-500m");
@@ -603,4 +615,70 @@ test("index.html 의 JSON-LD 가 올바른 JSON 이고 고친 스크립트의 ?v
   const faq = data["@graph"].find((g) => g["@type"] === "FAQPage");
   assert.equal(faq.mainEntity.length, 2);
   assert.ok(html.includes("./calc-engine.js?v=20261226a") && html.includes("./ui.js?v=20261226a"));
+});
+
+// ───────── 2026-12-26 교차리뷰 지적 (F1·F7·F8) ─────────
+test("교차리뷰 F1: 배당 때문에 생기는 건강보험료를 대표 근로소득에서 공제한다(소득세법 §52①)", () => {
+  for (const inp of [
+    { ...BASE, taxScheduleMode: "2026_fixed", annualOperatingProfit: 400_000_000, ceoAnnualSalary: 120_000_000, dividendPayoutRatioBps: 5000 },
+    { ...BASE, annualOperatingProfit: 300_000_000, ceoAnnualSalary: 48_000_000, dividendPayoutRatioBps: 10000, otherFinancialIncome: 15_000_000 },
+    { ...BASE, annualOperatingProfit: 200_000_000, ceoAnnualSalary: 6_000_000, dividendPayoutRatioBps: 10000 }, // 보험료가 근로소득금액보다 큰 경우
+  ]) {
+    const y = run(inp).years[0].corp;
+    const fixed = inp.taxScheduleMode === "2026_fixed";
+    const exp = ceoTaxExpected({
+      salary: inp.ceoAnnualSalary, dividend: y.dividend, otherFin: inp.otherFinancialIncome, familyCount: inp.familyDeductionCount,
+      pension: pensionHalfAnnual(inp.ceoAnnualSalary, fixed ? 475 : 500), healthLtc: healthLtcHalfAnnual(inp.ceoAnnualSalary), grossUpPct: fixed ? 10 : 11,
+    });
+    assert.ok(y.dividend > 20_000_000 && exp.extra > 0, "금융소득이 2천만원을 넘는 사례여야 한다");
+    assert.equal(y.ceoExtraFinSocial, exp.extra);
+    assert.equal(y.ceoPersonalTaxTotal, exp.total);
+    // 보험료를 공제하지 않은 세액보다 적다
+    const without = ceoTaxExpected({ salary: inp.ceoAnnualSalary, dividend: y.dividend, otherFin: inp.otherFinancialIncome, familyCount: inp.familyDeductionCount,
+      pension: pensionHalfAnnual(inp.ceoAnnualSalary, fixed ? 475 : 500), healthLtc: healthLtcHalfAnnual(inp.ceoAnnualSalary) - exp.extra, grossUpPct: fixed ? 10 : 11 });
+    assert.ok(y.ceoPersonalTaxTotal <= without.total);
+  }
+});
+
+test("교차리뷰 F1: 급여 1억2천만원·배당 1억원·2026년 요율의 대표 세액은 45,177,678원이다(통합 진단 45,177,653원과 절사 차이뿐)", () => {
+  // 이 파일의 독립 계산으로 금액을 고정한다. 엔진과의 일치는 위 시험이 확인한다
+  const t = ceoTaxExpected({ salary: 120_000_000, dividend: 100_000_000, otherFin: 0, familyCount: 1, pension: pensionHalfAnnual(120_000_000, 475), healthLtc: healthLtcHalfAnnual(120_000_000), grossUpPct: 10 });
+  assert.equal(t.extra, 7_158_585);
+  assert.equal(t.total, 45_177_678);
+});
+
+test("교차리뷰 F8: 급여가 없는 대표는 종합과세되는 배당 세액에서 표준세액공제 7만원을 뺀다", () => {
+  const inp = { ...BASE, taxScheduleMode: "2026_fixed", annualOperatingProfit: 400_000_000, ceoAnnualSalary: 0, dividendPayoutRatioBps: 6000 };
+  const y = run(inp).years[0].corp;
+  const exp = ceoTaxExpected({ salary: 0, dividend: y.dividend, otherFin: 0, familyCount: 1, pension: 0, healthLtc: 0, grossUpPct: 10 });
+  assert.equal(y.ceoPersonalTaxTotal, exp.total);
+  // 배당 2억원·인적공제 150만원: 통합 진단 N1 시험과 같은 43,406,000원
+  assert.equal(ceoTaxExpected({ salary: 0, dividend: 200_000_000, otherFin: 0, familyCount: 1, pension: 0, healthLtc: 0, grossUpPct: 10 }).total, 43_406_000);
+  // 원천징수세율(14%)이 더 큰 구간에서는 표준세액공제가 없다: 배당 3천만원이면 소득세 420만원 + 지방소득세 42만원
+  assert.equal(ceoTaxExpected({ salary: 0, dividend: 30_000_000, otherFin: 0, familyCount: 1, pension: 0, healthLtc: 0, grossUpPct: 10 }).total, 4_620_000);
+  const small = run({ ...inp, annualOperatingProfit: 40_000_000, dividendPayoutRatioBps: 10000 }).years[0].corp;
+  assert.ok(small.dividend > 20_000_000 && small.dividend < 40_000_000);
+  assert.equal(small.ceoPersonalTaxTotal, fl((small.dividend * 14) / 100) + fl(fl((small.dividend * 14) / 100) / 10));
+});
+
+test("교차리뷰 F7: 기존 금융소득이 이미 연 2천만원 이상이면 '나눠 받으면 15.4%'로 안내하지 않는다", () => {
+  const ui = loadUi();
+  const p2 = Engine.PRESETS.find((p) => p.id === "general-prop-500m").inputs;
+  // 기존 금융소득이 없으면 종전 안내 그대로
+  assert.match(ui.calc({ ...p2, otherFinancialIncome: 0 }).headline, /^유보금을 매년 2천만원 이하로 나눠 받으면/);
+  // 1천만원이 있으면 합친 금액이 기준이고 남은 한도를 알려 준다
+  const mid = ui.calc({ ...p2, otherFinancialIncome: 10_000_000 });
+  assert.match(mid.meta, /기존 금융소득과 합쳐 매년 2천만원 이하로 나눠 받을 때의 최저 부담/);
+  assert.ok(mid.alerts.some((a) => a.includes("해마다 10,000,000원까지")));
+  // 2천만원 이상이면 나눠 받기로 15.4%에 끝낼 수 없다
+  for (const other of [20_000_000, 30_000_000]) {
+    const v = ui.calc({ ...p2, otherFinancialIncome: other });
+    const all = [v.badge, v.headline, v.meta, v.summary, ...v.alerts].join(" ");
+    assert.doesNotMatch(all, /나눠 받으면 법인/);
+    assert.doesNotMatch(v.meta, /이하로 나눠 받을 때/);
+    assert.match(v.meta, /나눠 받아도 이보다 더 내는 최저 부담/);
+    assert.ok(v.alerts.some((a) => a.includes("나눠 받아도 유보금 배당은 종합과세와 건강보험료 대상")));
+    const s = run({ ...p2, otherFinancialIncome: other }).summary;
+    if (s.verdict === "corp_better" && s.verdictLumpExit !== "corp_better") assert.match(v.headline, /15\.4%로 끝나지 않습니다/);
+  }
 });

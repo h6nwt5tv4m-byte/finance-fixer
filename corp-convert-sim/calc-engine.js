@@ -635,24 +635,37 @@
       dividend,
       otherFinancialIncome,
       personalDeduction,
-      employeeSocialDeduction,
+      pensionDeduction,
+      healthLtcDeduction,
       grossUpBps,
     } = params;
 
+    const totalFin = otherFinancialIncome + dividend;
+    const THRESHOLD = 20_000_000n;
+    const excessFin = totalFin > THRESHOLD ? totalFin - THRESHOLD : 0n;
+    // 소득세법 시행령 §116조의2: 이자·비배당가산 금융소득을 먼저 2,000만원에 채우고 초과 배당분에만 배당가산
+    const grossUpTargetDiv = dividend < excessFin ? dividend : excessFin;
+    const divGrossUpAmount = (grossUpTargetDiv * grossUpBps) / 10000n;
+    // 보수 외 소득 = 기존 금융소득 + 배당소득금액(종합과세분 배당가산액 포함, 시행규칙 §44①2호)
+    const extraFinSocial = calcNonSalaryIncomePremiumBig(totalFin, divGrossUpAmount);
+
     const earnedDed = calcEarnedIncomeDeductionBig(grossSalary);
     const earnedIncome = grossSalary - earnedDed;
-    const ceoDeductions = personalDeduction + employeeSocialDeduction;
-    const salaryTaxBase = earnedIncome > ceoDeductions ? earnedIncome - ceoDeductions : 0n;
+    // 소득세법 §52①: 근로자 본인이 내는 건강·장기요양보험료(배당 때문에 생기는 보수 외 소득월액보험료 포함, 서면-2015-소득-0953)는
+    // 근로소득금액에서 공제한다. 근로소득금액을 넘는 부분은 다른 소득에서 빼지 않는다(소득세과-3745, 2008.10.16).
+    const healthPaid = healthLtcDeduction + extraFinSocial;
+    const healthDeducted = healthPaid < earnedIncome ? healthPaid : earnedIncome;
+    const earnedAfterHealth = earnedIncome - healthDeducted;
+    // 인적공제·연금보험료공제는 종합소득금액에서 뺀다(§14② · §50 · §51의3)
+    const ceoDeductions = personalDeduction + pensionDeduction;
+    const salaryTaxBase = earnedAfterHealth > ceoDeductions ? earnedAfterHealth - ceoDeductions : 0n;
     const salaryCalcTax = calcIncomeTaxBig(salaryTaxBase).nationalTax;
     const earnedCreditObj = calcEarnedIncomeTaxCreditBig(grossSalary, salaryCalcTax);
     const earnedCredit = earnedCreditObj.credit;
 
-    const totalFin = otherFinancialIncome + dividend;
-    const THRESHOLD = 20_000_000n;
-
     let ceoNatTax = 0n;
-    let divGrossUpAmount = 0n;
     let divTaxCredit = 0n;
+    let standardCredit = 0n;
     let isComprehensiveFin = false;
     let sec62Method = "separate_withholding";
 
@@ -662,12 +675,7 @@
       ceoNatTax = salaryNat + finNat;
     } else {
       isComprehensiveFin = true;
-      const excessFin = totalFin - THRESHOLD;
-      // 소득세법 시행령 §116조의2: 이자·비배당가산 금융소득을 먼저 2,000만원에 채우고 초과 배당분에만 배당가산
-      const grossUpTargetDiv = dividend < excessFin ? dividend : excessFin;
-      divGrossUpAmount = (grossUpTargetDiv * grossUpBps) / 10000n;
-
-      const totalCompIncome1 = earnedIncome + excessFin + divGrossUpAmount;
+      const totalCompIncome1 = earnedAfterHealth + excessFin + divGrossUpAmount;
       const compTaxBase1 = totalCompIncome1 > ceoDeductions ? totalCompIncome1 - ceoDeductions : 0n;
 
       const method1Tax = calcIncomeTaxBig(compTaxBase1).nationalTax + 2_800_000n; // 2,000만 × 14%
@@ -684,7 +692,15 @@
       const creditCap = method1Tax > method2Tax ? method1Tax - method2Tax : 0n;
       divTaxCredit = divGrossUpAmount < creditCap ? divGrossUpAmount : creditCap;
 
-      const totalCredits = earnedCredit + divTaxCredit;
+      // 근로소득이 없는 대표의 표준세액공제 연 7만원(§59의4⑨2호 나목). 원천징수세율을 적용받는 배당·이자의 산출세액에서는 빼지 못하므로
+      // §62 1호가 적용될 때만, 2,000만원분을 비율로 뺀 산출세액 안에서 공제한다(§61② · 시행령 §119조의3②).
+      if (grossSalary === 0n && method1Tax > method2Tax) {
+        const compIncome = totalFin + divGrossUpAmount;
+        const creditable = (method1Tax * (compIncome - THRESHOLD)) / compIncome;
+        standardCredit = creditable < 70_000n ? creditable : 70_000n;
+      }
+
+      const totalCredits = earnedCredit + divTaxCredit + standardCredit;
       ceoNatTax = compCalcTax > totalCredits ? compCalcTax - totalCredits : 0n;
     }
 
@@ -700,6 +716,8 @@
       sec62Method,
       divGrossUpAmount,
       divTaxCredit,
+      standardCredit,
+      extraFinSocial,
       nationalTax: ceoNatTax,
       localTax: ceoLocalTax,
       totalTax: ceoNatTax + ceoLocalTax,
@@ -713,17 +731,17 @@
    * 15.4%(원천징수 14%+지방소득세 1.4%)는 금융소득을 매년 2,000만원 이하로 나눠 받을 때만 끝나는 최저 부담이다(§14③6호).
    */
   function calcRetainedLumpExitBig(params) {
-    const { retained, grossSalary, otherFinancialIncome, personalDeduction, employeeSocialDeduction } = params;
+    const { retained, grossSalary, otherFinancialIncome, personalDeduction, pensionDeduction, healthLtcDeduction } = params;
     if (retained <= 0n) return { incomeTax: 0n, healthLtc: 0n, total: 0n };
-    const common = { grossSalary, otherFinancialIncome, personalDeduction, employeeSocialDeduction, grossUpBps: 1100n };
+    const common = { grossSalary, otherFinancialIncome, personalDeduction, pensionDeduction, healthLtcDeduction, grossUpBps: 1100n };
     const withDividend = calcCeoPersonalTaxesBig({ ...common, dividend: retained });
     const withoutDividend = calcCeoPersonalTaxesBig({ ...common, dividend: 0n });
+    const healthLtc = withDividend.extraFinSocial - withoutDividend.extraFinSocial;
     let incomeTax = withDividend.totalTax - withoutDividend.totalTax;
+    // 보험료가 늘지 않으면 원 단위 절사 차이만 보정한다(원천징수 15.4%보다 적을 수 없음).
+    // 보험료가 늘면 그 공제(§52①)로 근로소득 세액이 줄어 소득세 증가분은 15.4%보다 적을 수 있다.
     const withholdingFloor = (retained * 154n) / 1000n;
-    if (incomeTax < withholdingFloor) incomeTax = withholdingFloor; // 원 단위 절사 차이 보정(원천징수 15.4%보다 적을 수 없음)
-    const healthLtc =
-      calcNonSalaryIncomePremiumBig(otherFinancialIncome + retained, withDividend.divGrossUpAmount) -
-      calcNonSalaryIncomePremiumBig(otherFinancialIncome, 0n);
+    if (healthLtc === 0n && incomeTax < withholdingFloor) incomeTax = withholdingFloor;
     return { incomeTax, healthLtc, total: incomeTax + healthLtc };
   }
 
@@ -754,7 +772,8 @@
     let corpCumDividends = 0n;
 
     let paybackYear = null;
-    let lastCeoSocialEmployee = 0n;
+    let lastPensionHalf = 0n;
+    let lastHealthLtcHalf = 0n;
     const years = [];
 
     for (let i = 0; i < 5; i += 1) {
@@ -908,14 +927,13 @@
         dividend,
         otherFinancialIncome: v.otherFinancialIncome,
         personalDeduction,
-        employeeSocialDeduction: ceoSocialEmployee,
+        pensionDeduction: pensionHalf,
+        healthLtcDeduction: healthHalf + ltcHalf,
         grossUpBps: rates.grossUpBps,
       });
-
-      // 보수 외 소득 = 기존 금융소득 + 배당소득금액(종합과세분 배당가산액 포함, 시행규칙 §44①2호)
-      const totalFin = v.otherFinancialIncome + dividend;
-      const ceoExtraFinSocial = calcNonSalaryIncomePremiumBig(totalFin, ceoTaxObj.divGrossUpAmount);
-      lastCeoSocialEmployee = ceoSocialEmployee;
+      const ceoExtraFinSocial = ceoTaxObj.extraFinSocial;
+      lastPensionHalf = pensionHalf;
+      lastHealthLtcHalf = healthHalf + ltcHalf;
 
       const corpPersonalNetCash = S + dividend + v.otherFinancialIncome - ceoTaxObj.totalTax - ceoSocialEmployee - ceoExtraFinSocial;
       const yearAllSocial = corpSocialEmployer + ceoSocialEmployee + ceoExtraFinSocial;
@@ -1004,7 +1022,8 @@
       grossSalary: v.ceoAnnualSalary,
       otherFinancialIncome: v.otherFinancialIncome,
       personalDeduction,
-      employeeSocialDeduction: lastCeoSocialEmployee,
+      pensionDeduction: lastPensionHalf,
+      healthLtcDeduction: lastHealthLtcHalf,
     });
     const corp5YrRetainedAfterLumpExit = cumRetainedEquity - lumpExit.total;
     const corp5YrTotalWealthAfterLumpExit = corp5YrPersonalCashAfterSetup + corp5YrRetainedAfterLumpExit;
