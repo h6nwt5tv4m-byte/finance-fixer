@@ -293,3 +293,40 @@ test("tax-check-2#N2: 끝수가 없는 사례의 금액은 그대로이고, 세�
   }
   assert.match(ev("burdened-gift", 0).statutes.join("\n"), /국고금 관리법 제47조제1항 · 지방세기본법 제59조\(세목별 세액의 10원 미만 버림\)/);
 });
+
+/* ---------- 2026-12-26 교차리뷰 지적 M1·F5 ---------- */
+test("교차리뷰 M1: 배우자·미성년 자녀에게는 취득세 일시적 2주택(지방세법 시행령 §28조의5)을 적용하지 않는다", () => {
+  // 조정 2주택 예시(12억·채무 4억), 기존 1주택 수증자. 중과 8.4%: 12억 × 8.4% = 100,800,000
+  // 부담부증여: 채무 4억 × 8.4% = 33,600,000 + 증여분 8억 × 12.4% = 99,200,000 → 132,800,000 (house-tax-sim 과 같은 값)
+  const spouse = { relationship: "배우자", doneePriorHomes: 1 };
+  const temp = ev("burdened-gift", 1, { ...spouse, acqPaidHeavyExempt: "일시적2주택" });
+  for (const id of ["acq.sale", "acq.burdened", "total.sale"]) assert.equal(temp.items[id].status, "need_input", id);
+  assert.match(temp.items["acq.sale"].reason, /배우자는 주소가 달라도 항상 같은 1세대/);
+  assert.equal(temp.items["total.simple"].status, "ok"); // 단순증여는 무상취득이라 그대로 계산
+  const heavy = ev("burdened-gift", 1, { ...spouse, acqPaidHeavyExempt: "해당없음" });
+  assert.equal(val(heavy, "acq.sale").total, 100_800_000);
+  assert.equal(val(heavy, "acq.burdened").total, 132_800_000);
+  const minor = ev("burdened-gift", 1, { relationship: "미성년직계비속", doneePriorHomes: 1, acqPaidHeavyExempt: "일시적2주택" });
+  assert.equal(minor.items["acq.sale"].status, "out_of_scope");
+  assert.match(minor.items["acq.sale"].reason, /미성년 자녀는 부모와 항상 같은 1세대/);
+  // 성년 자녀는 별도 세대일 수 있어 그대로 계산하되, 별도 세대 전제를 밝힌다
+  const adult = ev("burdened-gift", 1, { doneePriorHomes: 1, acqPaidHeavyExempt: "일시적2주택" });
+  assert.equal(val(adult, "acq.sale").total, 39_600_000);
+  assert.match(alertText(adult), /받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다/);
+  assert.match(hintOf("acqPaidHeavyExempt"), /배우자나 함께 사는 자녀처럼 주는 사람과 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않습니다/);
+});
+
+test("교차리뷰 F5: 중과 제외 도움말의 일시적 2주택에 보유 2년·거주 2년 요건을 적는다(소득세법 시행령 §167조의10①15호)", () => {
+  const hint = hintOf("heavyTaxExempt");
+  assert.match(hint, /보유 2년, 취득 당시 조정대상지역이면 보유 중 거주 2년까지 모두 채운 경우만/);
+  assert.match(hint, /같은 세대원에게 넘기면 해당하지 않음, 시행령 §167조의10①15호/);
+});
+
+test("2027년 장기거주 1주택 기본공제 2,500만 원은 가족 사이의 이전에는 적용되지 않는다고 유의사항에 적는다", () => {
+  const c = ev("burdened-gift", 0).cautions.find((x) => x.includes("2,500만 원"));
+  assert.ok(c, "주택이면 유의사항이 있어야 한다");
+  assert.match(c, /시행령이 정하는 특수관계인에게 양도하면 제외됩니다\(소득세법 제103조제1항 단서, 2026\.12\.22 개정\)/);
+  assert.match(c, /가족 사이의 이전을 비교하므로 연 250만 원으로 계산합니다/);
+  const land = E.TABS[0].presets.findIndex((p) => p.values.assetType === "상가·토지");
+  if (land >= 0) assert.equal(ev("burdened-gift", land).cautions.find((x) => x.includes("2,500만 원")), undefined);
+});
