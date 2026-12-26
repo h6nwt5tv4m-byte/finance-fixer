@@ -480,3 +480,48 @@ test("house-tax-sim 화면에 있는 선택 칸 id 를 ui.js 가 모두 찾는�
   const grpIds = [...uiSrc.matchAll(/\$\("(grp-[^"]+)"\)/g)].map((m) => m[1]);
   for (const id of new Set(grpIds)) assert.ok(html.includes(`id="${id}"`), id);
 });
+
+// ───────── 2026-12-26 교차리뷰 지적 M3: 단기세율이 채택된 안을 '중과로 계산'이라고 안내하지 않는다 ─────────
+test("교차리뷰 M3 보유 1년 조정 2주택: 두 안 모두 단기세율 60%가 커서 경고도 단기세율로 계산했다고 적는다", () => {
+  // 일반양도 과표 397,500,000 × 60% = 238,500,000 > 중과(위 N3) 212,560,000
+  // 부담부증여 차익 4억 × 4억/10억 = 1.6억 → 과표 157,500,000 × 60% = 94,500,000 > 중과 157,500,000 × 38% − 19,940,000 + 20% = 71,410,000
+  const r = run({ ...n3, holdingYears: 1, residenceYears: 0, debt: 400_000_000 });
+  assert.equal(r.strategies.sale.cgt.nationalTax, 238_500_000);
+  assert.equal(r.strategies.burdened.cgt.nationalTax, 94_500_000);
+  const heavy = warn(r, "양도중과")[0];
+  assert.match(heavy.body, /보유 2년 미만이라 단기세율\(60%\) 세액이 더 큰 경우여서 단기세율 세액을 적용했습니다/);
+  const req = r.warnings.find((w) => /조정대상지역 2주택 중과\(\+20%p\)/.test(w.body));
+  assert.ok(req, "특례 요건 미충족 안내가 있어야 한다");
+  assert.match(req.body, /중과\(\+20%p\) 세액과 단기세율\(60%\) 세액 중 큰 단기세율 세액으로 계산했습니다/);
+  assert.doesNotMatch(allWarnText(r), /장기보유특별공제 배제\)로 계산했습니다/);
+});
+
+test("교차리뷰 M3 3주택·보유 1년에서 안마다 적용 세율이 갈리면 '단기세율이 더 큰 안'만 따로 적는다", () => {
+  // 시가 10억·취득 4억·채무 4억. 일반양도 과표 597,500,000: 중과 72% − 35,940,000 = 394,260,000 > 60% 358,500,000 → 중과
+  // 부담부증여 차익 2.4억 → 과표 237,500,000: 중과 68% − 19,940,000 = 141,560,000 < 60% 142,500,000 → 단기
+  const r = run({ ...n3, donorHomes: 3, donorTempTwoHome: false, holdingYears: 1, residenceYears: 0, acqPrice: 400_000_000, debt: 400_000_000 });
+  assert.equal(r.strategies.sale.cgt.nationalTax, 394_260_000);
+  assert.equal(r.strategies.sale.cgt.shortTermApplied, false);
+  assert.equal(r.strategies.burdened.cgt.nationalTax, 142_500_000);
+  assert.equal(r.strategies.burdened.cgt.shortTermApplied, true);
+  assert.match(warn(r, "양도중과")[0].body, /단기세율\(60%\) 세액이 더 큰 안은 단기세율 세액을 적용했습니다/);
+});
+
+test("교차리뷰 M3 보유 2년 이상이면 중과 안내 문구는 종전과 같다", () => {
+  const r = run(n3);
+  assert.match(warn(r, "양도중과")[0].body, /배제가 적용되었습니다\. 2027\.1\.1 이후 양도분/);
+  assert.match(allWarnText(r), /조정대상지역 2주택 중과\(\+20%p · 장기보유특별공제 배제\)로 계산했습니다/);
+});
+
+// ───────── 2026-12-26 교차리뷰 지적 F2: 같은 세대 안의 이전에는 취득세 일시적 2주택(지방세법 시행령 §28조의5①)이 없다 ─────────
+test("교차리뷰 F2 엔진: 같은 세대이면 배우자가 아니어도 유상취득 8% 중과, 별도 세대이면 일반세율", () => {
+  const i = { ...base, marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000, regulatedZone: true, regulatedAtAcq: true,
+    acquirerPriorHomes: 1, acquirerTempTwoHome: true, relationship: "lineal_ascendant_minor" };
+  const same = run({ ...i, recipientSameHousehold: true });
+  assert.equal(same.strategies.sale.acquisition.totalAcqTax, 67_200_000); // 8억 × 8.4%
+  assert.ok(warn(same, "특례배제").some((w) => /지방세법 시행령 §28조의3·§28조의5①/.test(w.title)));
+  assert.equal(warn(same, "처분기한").length, 0);
+  const separate = run({ ...i, recipientSameHousehold: false });
+  assert.equal(separate.strategies.sale.acquisition.totalAcqTax, 20_504_000); // 8억 × 2.563%
+  assert.ok(!warn(separate, "특례배제").some((w) => /§28조의5①/.test(w.title)));
+});

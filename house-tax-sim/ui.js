@@ -156,8 +156,10 @@ function syncConditionalFields() {
   const showDonorTemp2 = !isSpouse && sv.donorHomes === 2;
   $("grp-donorTempTwoHome").hidden = !showDonorTemp2;
 
-  // 같은 세대원에게 넘기면 일시적 2주택 양도세 특례가 적용되지 않는다(친족 외 타인은 세대 구성원이 될 수 없어 묻지 않는다)
-  const showSameHousehold = showDonorTemp2 && sv.donorTempTwoHome && rel !== "non_relative";
+  const showAcqTemp2 = !isSpouse && sv.regulatedZone && sv.acquirerPriorHomes === 1;
+  // 같은 세대원에게 넘기면 일시적 2주택 양도세·취득세 특례가 적용되지 않는다(친족 외 타인은 세대 구성원이 될 수 없어 묻지 않는다)
+  const showSameHousehold =
+    rel !== "non_relative" && ((showDonorTemp2 && sv.donorTempTwoHome) || (showAcqTemp2 && sv.acquirerTempTwoHome));
   $("grp-recipientSameHousehold").hidden = !showSameHousehold;
 
   // 일시적 2주택은 비과세 요건(보유 2년, 취득 당시 조정대상지역이면 거주 2년)을 채운 경우에만 중과에서 빠진다
@@ -171,7 +173,6 @@ function syncConditionalFields() {
 
   $("grp-marriageDed").hidden = !relSpec.allowsMarriageDeduction;
 
-  const showAcqTemp2 = !isSpouse && sv.regulatedZone && sv.acquirerPriorHomes === 1;
   $("grp-acquirerTempTwoHome").hidden = !showAcqTemp2;
 
   // 종전주택 지역 입력은 취득자 쪽 처분기한 안내에만 쓴다(양도자 쪽은 이 주택이 종전주택)
@@ -294,12 +295,13 @@ function collectFormInput() {
 
   const isSpouse = rel === "spouse";
   const effDonorTemp2 = !isSpouse && sv.donorHomes === 2 ? sv.donorTempTwoHome : false;
-  const effSameHousehold = effDonorTemp2 && rel !== "non_relative" ? sv.recipientSameHousehold : false;
+  const effAcqTemp2 = !isSpouse && sv.regulatedZone && sv.acquirerPriorHomes === 1 ? sv.acquirerTempTwoHome : false;
+  const effSameHousehold =
+    (effDonorTemp2 || effAcqTemp2) && rel !== "non_relative" ? sv.recipientSameHousehold : false;
   const donorTemp2Exempt =
     effDonorTemp2 &&
     !effSameHousehold &&
     meetsOneHomeYearTest(yearValues.holdingYears, yearValues.residenceYears, sv.regulatedAtAcq);
-  const effAcqTemp2 = !isSpouse && sv.regulatedZone && sv.acquirerPriorHomes === 1 ? sv.acquirerTempTwoHome : false;
 
   const payload = {
     marketPrice: moneyValues.marketPrice,

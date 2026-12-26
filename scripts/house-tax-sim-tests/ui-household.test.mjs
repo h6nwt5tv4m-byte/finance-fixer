@@ -213,3 +213,49 @@ test("house-tax-sim#C19(V2) 화면: 같은 세대 성년 자녀 + 취득자 기�
   assert.equal(r.strategies.sale.acquisition.totalAcqTax, 67_200_000);
   assert.doesNotMatch($("result-section").textContent, /양도자 세대가 계속 보유하는 1주택을 넣었는지 확인해 주세요/);
 });
+
+// ───────── 2026-12-26 교차리뷰 지적 F2: 같은 세대 안의 이전에는 취득세 일시적 2주택 특례도 없다 ─────────
+// 8억·85㎡ 이하: 1~3% 구간세율 (2×8억−9억)/300만 = 2.3333% → 소수점 넷째자리 2.33% + 교육세 0.233% = 2.563% → 20,504,000원, 중과 8.4% → 67,200,000원
+test("교차리뷰 F2 화면: 같은 세대 미성년 자녀는 취득자 일시적 2주택을 골라도 8% 중과로 계산한다", () => {
+  fillTempTwoHome("lineal_ascendant_minor");
+  clickSeg("seg-acquirerPriorHomes", 1);
+  clickSeg("seg-acquirerTempTwoHome", true);
+  let r = submit();
+  assert.equal(r.input.acquirerTempTwoHome, true);
+  assert.equal(r.input.recipientSameHousehold, true);
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 67_200_000);
+  assert.equal(r.strategies.burdened.acquisition.totalAcqTax, 87_200_000);
+  assert.match($("result-section").textContent, /같은 세대원에게 이전 — 일시적 2주택 취득세 특례 미적용/);
+  assert.ok(!tags(r).includes("처분기한"));
+  // 양도자 쪽 특례를 고르지 않아도 같은 세대 칸이 보이고 결과가 같다
+  clickSeg("seg-donorTempTwoHome", false);
+  assert.equal($("grp-recipientSameHousehold").hidden, false);
+  r = submit();
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 67_200_000);
+  // 조부모가 따로 사는 손자녀처럼 별도 세대이면 특례를 적용한다
+  clickSeg("seg-recipientSameHousehold", false);
+  r = submit();
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
+  assert.doesNotMatch($("result-section").textContent, /취득세 특례 미적용/);
+});
+
+test("교차리뷰 F2 화면: 성년 자녀는 별도 세대가 기본이라 특례가 그대로이고, 같은 세대를 고르면 빠진다", () => {
+  fillTempTwoHome("lineal_ascendant_adult");
+  clickSeg("seg-donorTempTwoHome", false);
+  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  clickSeg("seg-acquirerPriorHomes", 1);
+  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  clickSeg("seg-acquirerTempTwoHome", true);
+  assert.equal($("grp-recipientSameHousehold").hidden, false);
+  let r = submit();
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
+  clickSeg("seg-recipientSameHousehold", true);
+  r = submit();
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 67_200_000);
+  // 타인에게는 세대를 묻지 않고 특례를 그대로 적용한다
+  setVal("sel-relationship", "non_relative", "change");
+  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  r = submit();
+  assert.equal(r.input.recipientSameHousehold, false);
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
+});

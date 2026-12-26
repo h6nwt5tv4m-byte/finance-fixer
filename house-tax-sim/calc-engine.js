@@ -420,6 +420,11 @@ function isDonorTempTwoHomeEffective(inp) {
   return !isSameHouseholdTransfer(inp) && inp.donorHomes === 2 && inp.donorTempTwoHome;
 }
 
+/** 취득자 일시적 2주택(지방세법 시행령 §28조의5) 선택이 의미를 갖는 입력인지: 조정대상지역에서 1주택자가 2주택째를 취득할 때 */
+function isAcquirerTempTwoHomeSelected(inp) {
+  return inp.regulatedZone && inp.acquirerPriorHomes === 1 && inp.acquirerTempTwoHome;
+}
+
 /**
  * 양도소득세 + 개인지방소득세(10%) 계산
  * @param {object} inp 정규화된 입력
@@ -611,10 +616,10 @@ function computeGiftTax(inp, recognizedDebtBig) {
 function resolveAcqRates(inp) {
   const M = BigInt(inp.marketPrice);
   const relSpec = RELATIONSHIP_SPECS[inp.relationship];
-  const isSpouse = inp.relationship === "spouse";
   const acquirerPostHomes = inp.acquirerPriorHomes + 1;
-  const effectiveAcquirerTempTwoHome =
-    !isSpouse && inp.regulatedZone && inp.acquirerPriorHomes === 1 && inp.acquirerTempTwoHome;
+  // 지방세법 시행령 §28조의5①: 1개를 가진 1세대가 '다른 1주택을 추가로 취득'한 경우만 일시적 2주택이다.
+  // 배우자·같은 세대원에게서 받으면 세대의 주택 수가 그대로여서 추가 취득이 아니다.
+  const effectiveAcquirerTempTwoHome = isAcquirerTempTwoHomeSelected(inp) && !isSameHouseholdTransfer(inp);
 
   let paidBaseBp5;
   let paidEduBp5;
@@ -712,16 +717,25 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
     });
   }
 
+  // 보유 2년 미만이면 단기세율 세액이 중과세율 세액보다 클 때 단기세율로 계산한다. 경고가 실제 적용 세율과 어긋나지 않게 안별로 가른다.
+  const burdenedHasCgt = cgtBurdened.transferValue > 0;
+  const shortTermAny = cgtSale.shortTermApplied || cgtBurdened.shortTermApplied;
+  const shortTermAll = cgtSale.shortTermApplied && (!burdenedHasCgt || cgtBurdened.shortTermApplied);
+
   if (cgtSale.heavyApplied) {
     warnings.push({
       level: "danger",
       tag: "양도중과",
       title: `조정대상지역 다주택 양도세 중과 (+${cgtSale.heavyAddRatePct}%p · 장특공 0%, 소득세법 §104⑦)`,
-      body: "다주택자 양도세 중과 한시 배제가 2026년 5월 9일 종료됨에 따라, 조정대상지역 내 다주택 양도(및 부담부증여 채무분)에 기본세율 가산(+20%p/+30%p)과 장기보유특별공제 배제가 적용되었습니다. 2027.1.1 이후 양도분(2026.5.10~12.31 양도분 중 2027.1.1 이후 신고분 포함)은 시행령이 정하는 주택이면 가산세율이 +5%p(3주택 이상 +10%p), 2028년 양도분은 +10%p(+15%p)로 낮아집니다(소득세법 제104조제8항, 2026.12.22 개정). 대상 주택 범위는 시행령 확정 뒤 반영하며, 지방소득세는 지방세법 개정 확인 뒤 반영합니다.",
+      body: "다주택자 양도세 중과 한시 배제가 2026년 5월 9일 종료됨에 따라, 조정대상지역 내 다주택 양도(및 부담부증여 채무분)에 기본세율 가산(+20%p/+30%p)과 장기보유특별공제 배제가 적용되었습니다." +
+        (shortTermAny
+          ? ` 다만 보유 2년 미만이라 단기세율(${cgtSale.shortTermRatePct}%) 세액이 더 큰 ${shortTermAll ? "경우여서 단기세율 세액을 적용했습니다" : "안은 단기세율 세액을 적용했습니다"}.`
+          : "") +
+        " 2027.1.1 이후 양도분(2026.5.10~12.31 양도분 중 2027.1.1 이후 신고분 포함)은 시행령이 정하는 주택이면 가산세율이 +5%p(3주택 이상 +10%p), 2028년 양도분은 +10%p(+15%p)로 낮아집니다(소득세법 제104조제8항, 2026.12.22 개정). 대상 주택 범위는 시행령 확정 뒤 반영하며, 지방소득세는 지방세법 개정 확인 뒤 반영합니다.",
     });
   }
 
-  if (cgtSale.shortTermApplied || cgtBurdened.shortTermApplied) {
+  if (shortTermAny) {
     warnings.push({
       level: "danger",
       tag: "단기보유",
@@ -784,6 +798,17 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
     });
   }
 
+  if (!isSpouse && isAcquirerTempTwoHomeSelected(inp) && isSameHouseholdTransfer(inp)) {
+    warnings.push({
+      level: "warn",
+      tag: "특례배제",
+      title: "같은 세대원에게 이전 — 일시적 2주택 취득세 특례 미적용 (지방세법 시행령 §28조의3·§28조의5①)",
+      body: `같은 세대 안에서 집을 넘기면 세대의 주택 수가 그대로여서 '다른 주택을 추가로 취득한 경우'가 아닙니다. 유상취득분은 조정대상지역 2주택 중과세율(8%)로 계산했습니다.${
+        isMinorChild ? " 조부모가 따로 사는 손자녀에게 넘기는 경우처럼 세대가 다르면 '별도 세대'를 선택해 다시 계산해 주세요." : ""
+      }`,
+    });
+  }
+
   if (effectiveDonorTempTwoHome && inp.relationship !== "non_relative") {
     warnings.push({
       level: "warn",
@@ -802,7 +827,11 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       title: "일시적 2주택 선택 — 1세대 1주택 비과세 요건 미충족 (소득세법 시행령 §154①·§167조의10①15호)",
       body: `보유 2년(취득 당시 조정대상지역이면 보유기간 중 거주 2년 포함) 요건을 채우지 못해 양도세 비과세를 적용하지 않았습니다. 일시적 2주택은 이 요건을 모두 채운 주택만 다주택 중과에서 빠지므로 ${
         cgtSale.heavyApplied
-          ? `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p · 장기보유특별공제 배제)로 계산했습니다.`
+          ? shortTermAll
+            ? `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p) 세액과 단기세율(${cgtSale.shortTermRatePct}%) 세액 중 큰 단기세율 세액으로 계산했습니다.`
+            : shortTermAny
+              ? `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p · 장기보유특별공제 배제)로 계산하고, 단기세율(${cgtSale.shortTermRatePct}%) 세액이 더 큰 안은 단기세율로 계산했습니다.`
+              : `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p · 장기보유특별공제 배제)로 계산했습니다.`
           : "일반 2주택과 같은 방식으로 계산했습니다."
       }`,
     });
