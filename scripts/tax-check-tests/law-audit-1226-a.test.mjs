@@ -318,7 +318,11 @@ test("교차리뷰 M1: 배우자·미성년 자녀에게는 취득세 일시적 
   assert.match(alertText(adult), /그 기간이 지난 날부터 60일 안에 8% 중과세율과의 차액을 신고·납부/);
   assert.doesNotMatch(alertText(adult), /차액 및 가산세가 추징/);
   // 지방세법 시행령 부칙(제36736호) 제2조제2항: 2026.8.26 이전 계약·계약금 지급분은 종전 규정(3년)
-  assert.match(alertText(adult), /모두 조정대상지역이면 2년, 2026\.8\.26까지 계약하고 계약금을 낸 사실이 증명되면 3년/);
+  assert.match(alertText(adult), /모두 조정대상지역이면 2년\) 이내에 종전 주택을 처분해야 합니다/);
+  assert.match(alertText(adult), /종전 주택을 가진 상태에서 2026\.8\.26까지 신규 주택을 계약하고 계약금을 낸 사실이 증명되면 3년입니다/);
+  // 재검토2 F5·M4: 지방세법 시행령 §28조의5①·② — 입주권·분양권이면 기산점과 처분 대상이 다르다
+  assert.match(alertText(adult), /종전 자산이 입주권·분양권이면 그 권리에 따른 주택을 취득한 날부터 기간을 세고/);
+  assert.match(alertText(adult), /신규 주택을 입주권·분양권으로 취득했으면 신규 주택을 처분해도 됩니다/);
   assert.match(hintOf("acqPaidHeavyExempt"), /배우자나 함께 사는 자녀처럼 주는 사람과 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않습니다/);
 });
 
@@ -330,7 +334,7 @@ test("교차리뷰 F5: 중과 제외 도움말의 일시적 2주택에 보유 2�
 
 // 소득세법 시행령 §154① 단서 5호: 공고일 이전 계약·계약금 지급 + 계약금 지급일 현재 무주택 세대이면 거주기간의 제한을 받지 않는다
 test("재검토 F2: 거주 2년 요건의 예외(공고 전 계약·무주택 세대)를 도움말과 결과에 적고, 그대로 고르면 비과세·중과 제외가 된다", () => {
-  assert.match(hintOf("heavyTaxExempt"), /공고일 이전에 계약하고 계약금을 낸 사실이 증빙으로 확인되고 계약금을 낸 날 무주택 세대였다면 거주 2년은 필요 없음/);
+  assert.match(hintOf("heavyTaxExempt"), /공고일 이전에 계약하고 계약금을 낸 사실이 증빙으로 확인되고 계약금을 낸 날 무주택 세대였거나, 상생임대주택 요건과 양도기한을 갖췄다면 거주 2년은 필요 없음\(시행령 §155조의3①\)/);
   assert.match(hintOf("regulatedAtAcquisition"), /계약금을 낸 날 무주택 세대였다면 거주요건이 없으므로 '아니오'를 고르세요\(소득세법 시행령 §154① 단서 5호\)/);
   // 1주택·보유 5·거주 0·취득 당시 조정: 비과세가 빠진 이유와 예외를 알린다
   const one = { donorHomes: 1, holdingYears: 5, residenceYears: 0, regulatedAtAcquisition: true };
@@ -338,6 +342,7 @@ test("재검토 F2: 거주 2년 요건의 예외(공고 전 계약·무주택 �
   const tag = (r) => r.view.alerts.filter((a) => a.tag === "거주요건");
   assert.equal(tag(short).length, 1);
   assert.match(tag(short)[0].body, /계약금을 낸 날 무주택 세대였다면 거주요건이 없습니다\(같은 항 단서 5호\)/);
+  assert.match(tag(short)[0].body, /상생임대주택 요건과 양도기한을 갖춘 경우에도 거주기간 제한을 받지 않지만\(같은 영 §155조의3①\)/); // 재검토2 F4
   assert.equal(val(short, "xfer.burdened").oneHomeExempt, false);
   const free = ev("burdened-gift", 0, { ...one, regulatedAtAcquisition: false });
   assert.equal(tag(free).length, 0);
