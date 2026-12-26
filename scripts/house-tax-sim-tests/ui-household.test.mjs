@@ -227,13 +227,15 @@ test("교차리뷰 F2 화면: 같은 세대 미성년 자녀는 취득자 일시
   assert.equal(r.strategies.burdened.acquisition.totalAcqTax, 87_200_000);
   assert.match($("result-section").textContent, /같은 세대원에게 이전 — 일시적 2주택 취득세 특례 미적용/);
   assert.ok(!tags(r).includes("처분기한"));
-  // 양도자 쪽 특례를 고르지 않아도 같은 세대 칸이 보이고 결과가 같다
+  // 양도자 쪽 특례를 고르지 않아도 취득세 기준 칸은 보이고 결과가 같다
   clickSeg("seg-donorTempTwoHome", false);
-  assert.equal($("grp-recipientSameHousehold").hidden, false);
+  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, false);
+  assert.equal(pressed("seg-recipientSameHouseholdAcq"), "true");
   r = submit();
   assert.equal(r.strategies.sale.acquisition.totalAcqTax, 67_200_000);
   // 조부모가 따로 사는 손자녀처럼 별도 세대이면 특례를 적용한다
-  clickSeg("seg-recipientSameHousehold", false);
+  clickSeg("seg-recipientSameHouseholdAcq", false);
   r = submit();
   assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
   assert.doesNotMatch($("result-section").textContent, /취득세 특례 미적용/);
@@ -242,20 +244,52 @@ test("교차리뷰 F2 화면: 같은 세대 미성년 자녀는 취득자 일시
 test("교차리뷰 F2 화면: 성년 자녀는 별도 세대가 기본이라 특례가 그대로이고, 같은 세대를 고르면 빠진다", () => {
   fillTempTwoHome("lineal_ascendant_adult");
   clickSeg("seg-donorTempTwoHome", false);
-  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, true);
   clickSeg("seg-acquirerPriorHomes", 1);
-  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, true);
   clickSeg("seg-acquirerTempTwoHome", true);
-  assert.equal($("grp-recipientSameHousehold").hidden, false);
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, false);
+  assert.equal($("grp-recipientSameHousehold").hidden, true); // 양도세 기준은 양도자 쪽 특례를 고를 때만 묻는다
   let r = submit();
   assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
-  clickSeg("seg-recipientSameHousehold", true);
+  clickSeg("seg-recipientSameHouseholdAcq", true);
   r = submit();
   assert.equal(r.strategies.sale.acquisition.totalAcqTax, 67_200_000);
+  assert.match($("result-section").textContent, /·취득세 기준 같은 세대/);
   // 타인에게는 세대를 묻지 않고 특례를 그대로 적용한다
   setVal("sel-relationship", "non_relative", "change");
-  assert.equal($("grp-recipientSameHousehold").hidden, true);
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, true);
   r = submit();
-  assert.equal(r.input.recipientSameHousehold, false);
+  assert.equal(r.input.recipientSameHouseholdAcq, false);
   assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
+});
+
+// ───────── 2026-12-26 재검토 지적 F1: 양도세·취득세 세대를 화면에서 따로 고른다 ─────────
+test("재검토 F1 화면: 부모를 모시려고 합친 자녀(양도세 같은 세대·취득세 별도 세대)를 그대로 넣어 계산할 수 있다", () => {
+  fillTempTwoHome("lineal_ascendant_adult");
+  clickSeg("seg-acquirerPriorHomes", 1);
+  clickSeg("seg-acquirerTempTwoHome", true);
+  assert.equal($("grp-recipientSameHousehold").hidden, false);
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, false);
+  clickSeg("seg-recipientSameHousehold", true);
+  assert.equal(pressed("seg-recipientSameHouseholdAcq"), "false"); // 한쪽을 바꿔도 다른 쪽 선택은 그대로다
+  const r = submit();
+  assert.equal(r.strategies.sale.cgt.totalCgt, 299_816_000);
+  assert.equal(r.strategies.sale.acquisition.totalAcqTax, 20_504_000);
+  const text = $("result-section").textContent;
+  assert.match(text, /·양도세 기준 같은 세대/);
+  assert.match(text, /일시적 2주택 양도세 특례 미적용/);
+  assert.doesNotMatch(text, /취득세 특례 미적용/);
+});
+
+test("재검토 F1 화면: 두 기준 모두 같은 세대이면 '·같은 세대'로 적고, 초기화하면 둘 다 별도 세대로 돌아간다", () => {
+  fillTempTwoHome("lineal_ascendant_minor");
+  clickSeg("seg-acquirerPriorHomes", 1);
+  clickSeg("seg-acquirerTempTwoHome", true);
+  submit();
+  assert.match($("result-section").textContent, /미성년[^(]*·같은 세대/);
+  $("btn-reset").dispatch("click");
+  assert.equal(pressed("seg-recipientSameHousehold"), "false");
+  assert.equal(pressed("seg-recipientSameHouseholdAcq"), "false");
+  assert.equal($("grp-recipientSameHouseholdAcq").hidden, true);
 });

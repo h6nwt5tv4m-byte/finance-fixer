@@ -42,6 +42,7 @@ const state = {
     regulatedAtAcq: true,
     donorTempTwoHome: false,
     recipientSameHousehold: false,
+    recipientSameHouseholdAcq: false,
     cgtHeavyExempt: false,
     marriageChildbirthDeduction: false,
     applyFilingCredit: true,
@@ -118,7 +119,8 @@ function setSegGroupValue(groupId, stateKey, value, parseFn) {
 }
 
 /**
- * 관계가 미성년 자녀로 바뀌면 '같은 세대'를 기본값으로 둔다(미성년자는 따로 1세대를 구성할 수 없다 — 소득세법 시행령 §152조의3).
+ * 관계가 미성년 자녀로 바뀌면 양도세·취득세 모두 '같은 세대'를 기본값으로 둔다
+ * (미성년자는 따로 1세대를 구성할 수 없다 — 소득세법 시행령 §152조의3, 지방세법 시행령 §28조의3②1호 단서).
  * 미성년 자녀에서 다른 관계로 바뀌면 '별도 세대' 기본값으로 되돌린다. 그 밖의 관계끼리 바꿀 때는 사용자의 선택을 둔다.
  */
 function syncSameHouseholdDefault() {
@@ -127,8 +129,19 @@ function syncSameHouseholdDefault() {
   const wasMinor = state.lastRelationship === MINOR_CHILD_REL;
   if (isMinor !== wasMinor) {
     setSegGroupValue("seg-recipientSameHousehold", "recipientSameHousehold", isMinor, (v) => v === "true");
+    setSegGroupValue("seg-recipientSameHouseholdAcq", "recipientSameHouseholdAcq", isMinor, (v) => v === "true");
   }
   state.lastRelationship = rel;
+}
+
+/**
+ * 결과에 붙이는 세대 표시. 양도세(소득세법 §88 6호)와 취득세(지방세법 시행령 §28조의3)는 세대를 따로 판정하므로 갈리면 세목을 밝힌다.
+ */
+function sameHouseholdLabel(inp) {
+  if (inp.recipientSameHousehold && inp.recipientSameHouseholdAcq) return "·같은 세대";
+  if (inp.recipientSameHousehold) return "·양도세 기준 같은 세대";
+  if (inp.recipientSameHouseholdAcq) return "·취득세 기준 같은 세대";
+  return "";
 }
 
 /** 보유·거주기간 입력 칸의 현재 값(0~100 정수). 비었거나 잘못된 값이면 null */
@@ -157,12 +170,13 @@ function syncConditionalFields() {
   $("grp-donorTempTwoHome").hidden = !showDonorTemp2;
 
   const showAcqTemp2 = !isSpouse && sv.regulatedZone && sv.acquirerPriorHomes === 1;
-  // 같은 세대원에게 넘기면 일시적 2주택 양도세·취득세 특례가 적용되지 않는다(친족 외 타인은 세대 구성원이 될 수 없어 묻지 않는다)
-  const showSameHousehold =
-    rel !== "non_relative" && ((showDonorTemp2 && sv.donorTempTwoHome) || (showAcqTemp2 && sv.acquirerTempTwoHome));
+  // 같은 세대원에게 넘기면 일시적 2주택 특례가 적용되지 않는다(친족 외 타인은 세대 구성원이 될 수 없어 묻지 않는다).
+  // 양도세와 취득세는 세대 판정 기준이 달라 세목별로 따로 묻는다.
+  const showSameHousehold = rel !== "non_relative" && showDonorTemp2 && sv.donorTempTwoHome;
   $("grp-recipientSameHousehold").hidden = !showSameHousehold;
+  $("grp-recipientSameHouseholdAcq").hidden = !(rel !== "non_relative" && showAcqTemp2 && sv.acquirerTempTwoHome);
 
-  // 일시적 2주택은 비과세 요건(보유 2년, 취득 당시 조정대상지역이면 거주 2년)을 채운 경우에만 중과에서 빠진다
+  // 일시적 2주택은 비과세 요건(보유 2년, 취득 당시 조정대상지역이면 원칙적으로 거주 2년)을 채운 경우에만 중과에서 빠진다
   const donorTemp2Exempt =
     showDonorTemp2 &&
     sv.donorTempTwoHome &&
@@ -296,8 +310,10 @@ function collectFormInput() {
   const isSpouse = rel === "spouse";
   const effDonorTemp2 = !isSpouse && sv.donorHomes === 2 ? sv.donorTempTwoHome : false;
   const effAcqTemp2 = !isSpouse && sv.regulatedZone && sv.acquirerPriorHomes === 1 ? sv.acquirerTempTwoHome : false;
-  const effSameHousehold =
-    (effDonorTemp2 || effAcqTemp2) && rel !== "non_relative" ? sv.recipientSameHousehold : false;
+  // 화면에 보이는 칸의 값만 넘긴다(숨은 칸에 남은 선택은 계산·표시에 쓰지 않는다).
+  // 취득세 기준을 묻지 않은 경우에는 값을 비워 엔진이 양도세 기준 답을 따르게 한다(취득세 주택 수 확인 안내에만 쓰인다).
+  const effSameHousehold = effDonorTemp2 && rel !== "non_relative" ? sv.recipientSameHousehold : false;
+  const effSameHouseholdAcq = effAcqTemp2 && rel !== "non_relative" ? sv.recipientSameHouseholdAcq : undefined;
   const donorTemp2Exempt =
     effDonorTemp2 &&
     !effSameHousehold &&
@@ -319,6 +335,7 @@ function collectFormInput() {
     donorHomes: sv.donorHomes,
     donorTempTwoHome: effDonorTemp2,
     recipientSameHousehold: effSameHousehold,
+    recipientSameHouseholdAcq: effSameHouseholdAcq,
     cgtHeavyExempt:
       sv.regulatedZone && sv.donorHomes >= 2 && !donorTemp2Exempt
         ? sv.cgtHeavyExempt
@@ -346,7 +363,7 @@ function buildPlainSummary(res) {
   const lines = [
     `[재무해결사 다주택 3세목 비교 요약 | 법령 기준일 ${res.asOfDate}]`,
     `- 조건: 시가 ${formatKrw(inp.marketPrice)} / 공시가 ${formatKrw(inp.assessedValue)} / 취득가 ${formatKrw(inp.acqPrice)} / 인수채무 ${formatKrw(inp.debt)}`,
-    `- 세대: ${inp.regulatedZone ? "조정대상지역" : "비조정지역"} / ${inp.over85Sqm ? "85㎡ 초과" : "85㎡ 이하"} / 양도자 ${inp.donorHomes >= 3 ? "3주택+" : `${inp.donorHomes}주택`}(보유 ${inp.holdingYears}년·거주 ${inp.residenceYears}년) → ${relSpec.shortLabel}${inp.recipientSameHousehold ? "·같은 세대" : ""}(기존 ${inp.acquirerPriorHomes >= 3 ? "3주택+" : `${inp.acquirerPriorHomes}주택`})`,
+    `- 세대: ${inp.regulatedZone ? "조정대상지역" : "비조정지역"} / ${inp.over85Sqm ? "85㎡ 초과" : "85㎡ 이하"} / 양도자 ${inp.donorHomes >= 3 ? "3주택+" : `${inp.donorHomes}주택`}(보유 ${inp.holdingYears}년·거주 ${inp.residenceYears}년) → ${relSpec.shortLabel}${sameHouseholdLabel(inp)}(기존 ${inp.acquirerPriorHomes >= 3 ? "3주택+" : `${inp.acquirerPriorHomes}주택`})`,
     `- 판정: ${cmp.bestLabel} (최저 총세액 ${formatKrw(cmp.minTotalTax)})`,
     `  (A) 일반양도(매매): 총 ${formatKrw(sA.totalTax)} (양도세 ${formatKrw(sA.cgt.totalCgt)} + 취득세 ${formatKrw(sA.acquisition.totalAcqTax)})`,
     `  (B) 단순증여      : 총 ${formatKrw(sB.totalTax)} (증여세 ${formatKrw(sB.giftTax.finalGiftTax)} + 취득세 ${formatKrw(sB.acquisition.totalAcqTax)})`,
@@ -428,6 +445,15 @@ function applyInputObjectToForm(inp) {
       : inp.recipientSameHousehold === true,
     (v) => v === "true"
   );
+  setSegGroupValue(
+    "seg-recipientSameHouseholdAcq",
+    "recipientSameHouseholdAcq",
+    // 입력에 없으면 엔진과 같이 양도세 기준 값을 따른다
+    inp.recipientSameHouseholdAcq === undefined
+      ? state.segValues.recipientSameHousehold
+      : inp.recipientSameHouseholdAcq === true,
+    (v) => v === "true"
+  );
   setSegGroupValue("seg-cgtHeavyExempt", "cgtHeavyExempt", inp.cgtHeavyExempt, (v) => v === "true");
   setSegGroupValue(
     "seg-marriageDed",
@@ -501,7 +527,7 @@ function renderResult(res) {
     `인수채무 ${formatKrw(inp.debt)}`,
     `${inp.regulatedZone ? "조정대상지역" : "비조정지역"} · ${inp.over85Sqm ? "85㎡ 초과" : "85㎡ 이하"}`,
     `양도자 ${inp.donorHomes >= 3 ? "3주택+" : `${inp.donorHomes}주택`}(보유 ${inp.holdingYears}년·거주 ${inp.residenceYears}년)`,
-    `수증·매수자 ${relSpec.shortLabel}${inp.recipientSameHousehold ? "·같은 세대" : ""}(기존 ${inp.acquirerPriorHomes >= 3 ? "3주택+" : `${inp.acquirerPriorHomes}주택`})`,
+    `수증·매수자 ${relSpec.shortLabel}${sameHouseholdLabel(inp)}(기존 ${inp.acquirerPriorHomes >= 3 ? "3주택+" : `${inp.acquirerPriorHomes}주택`})`,
   ];
   for (const txt of snapItems) {
     snap.appendChild(el("span", null, txt));
@@ -1018,6 +1044,7 @@ function resetForm() {
   setSegGroupValue("seg-regulatedAtAcq", "regulatedAtAcq", true, (v) => v === "true");
   setSegGroupValue("seg-donorTempTwoHome", "donorTempTwoHome", false, (v) => v === "true");
   setSegGroupValue("seg-recipientSameHousehold", "recipientSameHousehold", false, (v) => v === "true");
+  setSegGroupValue("seg-recipientSameHouseholdAcq", "recipientSameHouseholdAcq", false, (v) => v === "true");
   setSegGroupValue("seg-cgtHeavyExempt", "cgtHeavyExempt", false, (v) => v === "true");
   setSegGroupValue("seg-marriageDed", "marriageChildbirthDeduction", false, (v) => v === "true");
   setSegGroupValue("seg-filingCredit", "applyFilingCredit", true, (v) => v === "true");
@@ -1108,6 +1135,7 @@ function init() {
   bindSegGroup("seg-regulatedAtAcq", "regulatedAtAcq", (v) => v === "true");
   bindSegGroup("seg-donorTempTwoHome", "donorTempTwoHome", (v) => v === "true");
   bindSegGroup("seg-recipientSameHousehold", "recipientSameHousehold", (v) => v === "true");
+  bindSegGroup("seg-recipientSameHouseholdAcq", "recipientSameHouseholdAcq", (v) => v === "true");
   bindSegGroup("seg-cgtHeavyExempt", "cgtHeavyExempt", (v) => v === "true");
   bindSegGroup("seg-marriageDed", "marriageChildbirthDeduction", (v) => v === "true");
   bindSegGroup("seg-filingCredit", "applyFilingCredit", (v) => v === "true");

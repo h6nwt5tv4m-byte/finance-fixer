@@ -316,6 +316,12 @@ export function validateHouseTaxInput(raw) {
   if (raw.recipientSameHousehold !== undefined && typeof raw.recipientSameHousehold !== "boolean") {
     errors.push("받는 사람 같은 세대 여부: 예/아니오(boolean) 값이어야 합니다.");
   }
+  // 선택 입력: 취득세 기준(지방세법 시행령 §28조의3)으로 같은 세대인지. 양도세와 취득세는 세대를 따로 판정한다.
+  // 예) 65세 이상 부모를 모시려고 합친 30세 이상 자녀는 양도세로는 같은 세대지만 취득세로는 별도 세대다(같은 조 ②2호).
+  // 없으면 위의 양도세 기준 값을 그대로 쓴다.
+  if (raw.recipientSameHouseholdAcq !== undefined && typeof raw.recipientSameHouseholdAcq !== "boolean") {
+    errors.push("취득세 기준 같은 세대 여부: 예/아니오(boolean) 값이어야 합니다.");
+  }
 
   if (errors.length > 0) {
     return { valid: false, errorCode: "INVALID_TYPE_OR_RANGE", errors };
@@ -348,6 +354,11 @@ export function validateHouseTaxInput(raw) {
     };
   }
 
+  const recipientSameHousehold =
+    raw.recipientSameHousehold === undefined
+      ? raw.relationship === "lineal_ascendant_minor"
+      : raw.recipientSameHousehold;
+
   return {
     valid: true,
     normalized: {
@@ -365,10 +376,9 @@ export function validateHouseTaxInput(raw) {
       over85Sqm: raw.over85Sqm,
       donorHomes: raw.donorHomes + 0,
       donorTempTwoHome: raw.donorTempTwoHome,
-      recipientSameHousehold:
-        raw.recipientSameHousehold === undefined
-          ? raw.relationship === "lineal_ascendant_minor"
-          : raw.recipientSameHousehold,
+      recipientSameHousehold,
+      recipientSameHouseholdAcq:
+        raw.recipientSameHouseholdAcq === undefined ? recipientSameHousehold : raw.recipientSameHouseholdAcq,
       cgtHeavyExempt: raw.cgtHeavyExempt,
       holdingYears: raw.holdingYears + 0,
       residenceYears: raw.residenceYears + 0,
@@ -401,7 +411,7 @@ function calcProgressiveBig(taxBaseBig, brackets) {
 }
 
 /**
- * 받는 사람이 양도·증여자와 같은 1세대인지 (소득세법 §88 6호).
+ * 받는 사람이 양도·증여자와 같은 1세대인지 — 양도세 기준 (소득세법 §88 6호). 취득세 기준은 isSameHouseholdForAcqTax.
  * 배우자는 생계를 달리해도 항상 같은 세대이고, 친족 외 타인은 1세대(가족단위)에 들어갈 수 없으므로 입력을 무시한다.
  * 미성년 자녀는 입력이 없으면 같은 세대다(정규화 단계). 조부모가 따로 사는 손자녀에게 넘기는 경우처럼
  * 양도·증여자와 세대가 다를 때만 '별도 세대'를 명시해서 넘긴다.
@@ -410,6 +420,17 @@ function isSameHouseholdTransfer(inp) {
   if (inp.relationship === "spouse") return true;
   if (inp.relationship === "non_relative") return false;
   return inp.recipientSameHousehold === true;
+}
+
+/**
+ * 받는 사람이 양도·증여자와 같은 1세대인지 — 취득세 기준 (지방세법 시행령 §28조의3).
+ * 세대별 주민등록표 기준이고, 동거봉양 합가·취득 후 60일 이내 세대분리 등(같은 조 ②항)은 별도 세대라 양도세 판정과 갈릴 수 있다.
+ * 배우자는 늘 같은 세대(①항)이고 친족 외 타인은 가족이 아니므로 입력을 무시한다.
+ */
+function isSameHouseholdForAcqTax(inp) {
+  if (inp.relationship === "spouse") return true;
+  if (inp.relationship === "non_relative") return false;
+  return inp.recipientSameHouseholdAcq === true;
 }
 
 /**
@@ -440,7 +461,7 @@ function computeCgt(inp, isFullSale, effectiveDebtBig) {
   const treatedAsOneHome = inp.donorHomes === 1 || effectiveDonorTempTwoHome;
   const oneHomeExempt =
     treatedAsOneHome && inp.holdingYears >= 2 && (!inp.regulatedAtAcq || inp.residenceYears >= 2);
-  // 소득세법 시행령 §167조의10①15호: 일시적 2주택은 §154① 요건(보유 2년, 취득 당시 조정대상지역이면 거주 2년)을
+  // 소득세법 시행령 §167조의10①15호: 일시적 2주택은 §154① 요건(보유 2년, 취득 당시 조정대상지역이면 원칙적으로 거주 2년)을
   // 모두 채운 주택만 중과에서 빠진다(종전주택을 따로 빼 주던 같은 항 8호는 2023.2.28 삭제).
   const heavyExcludedAsOneHome = inp.donorHomes === 1 || (effectiveDonorTempTwoHome && oneHomeExempt);
   const heavyApplied =
@@ -619,7 +640,7 @@ function resolveAcqRates(inp) {
   const acquirerPostHomes = inp.acquirerPriorHomes + 1;
   // 지방세법 시행령 §28조의5①: 1개를 가진 1세대가 '다른 1주택을 추가로 취득'한 경우만 일시적 2주택이다.
   // 배우자·같은 세대원에게서 받으면 세대의 주택 수가 그대로여서 추가 취득이 아니다.
-  const effectiveAcquirerTempTwoHome = isAcquirerTempTwoHomeSelected(inp) && !isSameHouseholdTransfer(inp);
+  const effectiveAcquirerTempTwoHome = isAcquirerTempTwoHomeSelected(inp) && !isSameHouseholdForAcqTax(inp);
 
   let paidBaseBp5;
   let paidEduBp5;
@@ -784,7 +805,7 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
     // 미성년 자녀의 취득세 주택 수 합산은 아래 '미성년세대' 경고가 안내한다
     const remainingHomes = Math.max(0, inp.donorHomes - 1);
     const acqHomeCountNote =
-      !isMinorChild && inp.acquirerPriorHomes < remainingHomes
+      !isMinorChild && isSameHouseholdForAcqTax(inp) && inp.acquirerPriorHomes < remainingHomes
         ? ` 취득세 주택 수도 취득자의 1세대(원칙적으로 세대별 주민등록표에 함께 적힌 가족) 기준으로 세므로, 취득자 기존 주택 수에 양도자 세대가 계속 보유하는 ${remainingHomes}주택을 넣었는지 확인해 주세요(지방세법 시행령 §28조의3①·§28조의4).`
         : "";
     const minorNote = isMinorChild
@@ -798,13 +819,15 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
     });
   }
 
-  if (!isSpouse && isAcquirerTempTwoHomeSelected(inp) && isSameHouseholdTransfer(inp)) {
+  if (!isSpouse && isAcquirerTempTwoHomeSelected(inp) && isSameHouseholdForAcqTax(inp)) {
     warnings.push({
       level: "warn",
       tag: "특례배제",
       title: "같은 세대원에게 이전 — 일시적 2주택 취득세 특례 미적용 (지방세법 시행령 §28조의3·§28조의5①)",
       body: `같은 세대 안에서 집을 넘기면 세대의 주택 수가 그대로여서 '다른 주택을 추가로 취득한 경우'가 아닙니다. 유상취득분은 조정대상지역 2주택 중과세율(8%)로 계산했습니다.${
-        isMinorChild ? " 조부모가 따로 사는 손자녀에게 넘기는 경우처럼 세대가 다르면 '별도 세대'를 선택해 다시 계산해 주세요." : ""
+        isMinorChild
+          ? " 조부모가 따로 사는 손자녀에게 넘기는 경우처럼 세대가 다르면 취득세 기준을 '별도 세대'로 바꿔 다시 계산해 주세요."
+          : " 다만 65세 이상 부모를 모시려고 30세 이상이거나 결혼한 자녀가 합친 경우, 취득한 날부터 60일 안에 세대를 나누어 그 집으로 주소를 옮기는 경우 등은 취득세에서 별도 세대로 봅니다(같은 영 §28조의3②). 해당하면 취득세 기준을 '별도 세대'로 바꿔 다시 계산해 주세요."
       }`,
     });
   }
@@ -825,7 +848,22 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       level: "warn",
       tag: "세대확인",
       title: "받는 사람이 별도 세대일 때만 일시적 2주택 취득세 특례 적용 (지방세법 시행령 §28조의3·§28조의5①)",
-      body: "받는 사람이 양도·증여자와 별도 세대라고 보고 유상취득분을 일반세율로 계산했습니다. 취득세에서는 세대별 주민등록표에 함께 적힌 가족이 같은 세대이고, 30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다(소득 요건을 갖춰 독립 생계를 유지하는 성년 자녀는 예외). 해당하면 '같은 세대'를 선택해 다시 계산해 주세요.",
+      body: "받는 사람이 양도·증여자와 별도 세대라고 보고 유상취득분을 일반세율로 계산했습니다. 취득세에서는 세대별 주민등록표에 함께 적힌 가족이 같은 세대이고, 30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다(소득 요건을 갖춰 독립 생계를 유지하는 성년 자녀는 예외). 해당하면 취득세 기준을 '같은 세대'로 바꿔 다시 계산해 주세요.",
+    });
+  }
+
+  // 보유 2년은 채웠고 거주 2년만 모자란 경우. 공고일 이전 계약·계약금 지급 + 계약금 지급일 현재 무주택 세대면 거주요건이 없다(소득세법 시행령 §154① 단서 5호).
+  const residenceOnlyShort =
+    cgtSale.treatedAsOneHome && !cgtSale.oneHomeExempt && inp.holdingYears >= 2 && inp.regulatedAtAcq && inp.residenceYears < 2;
+  const residenceExceptionNote =
+    "조정대상지역 공고일 이전에 매매계약을 맺고 계약금을 낸 사실이 증빙으로 확인되고 계약금을 낸 날 무주택 세대였다면 거주요건이 없습니다(같은 항 단서 5호). 해당하면 '거주요건 없음'을 선택해 다시 계산해 주세요.";
+
+  if (inp.donorHomes === 1 && residenceOnlyShort) {
+    warnings.push({
+      level: "warn",
+      tag: "거주요건",
+      title: "1세대 1주택 비과세 거주 2년 미충족으로 계산 (소득세법 시행령 §154①)",
+      body: `취득 당시 조정대상지역 주택은 보유기간 중 2년 이상 거주해야 비과세되므로 비과세 없이 계산했습니다. ${residenceExceptionNote}`,
     });
   }
 
@@ -834,7 +872,7 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       level: "danger",
       tag: "특례요건",
       title: "일시적 2주택 선택 — 1세대 1주택 비과세 요건 미충족 (소득세법 시행령 §154①·§167조의10①15호)",
-      body: `보유 2년(취득 당시 조정대상지역이면 보유기간 중 거주 2년 포함) 요건을 채우지 못해 양도세 비과세를 적용하지 않았습니다. 일시적 2주택은 이 요건을 모두 채운 주택만 다주택 중과에서 빠지므로 ${
+      body: `보유 2년(취득 당시 조정대상지역이면 원칙적으로 보유기간 중 거주 2년 포함) 요건을 채우지 못해 양도세 비과세를 적용하지 않았습니다. 일시적 2주택은 이 요건을 모두 채운 주택만 다주택 중과에서 빠지므로 ${
         cgtSale.heavyApplied
           ? shortTermAll
             ? `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p) 세액과 단기세율(${cgtSale.shortTermRatePct}%) 세액 중 큰 단기세율 세액으로 계산했습니다.`
@@ -842,7 +880,7 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
               ? `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p · 장기보유특별공제 배제)로 계산하고, 단기세율(${cgtSale.shortTermRatePct}%) 세액이 더 큰 안은 단기세율로 계산했습니다.`
               : `조정대상지역 2주택 중과(+${cgtSale.heavyAddRatePct}%p · 장기보유특별공제 배제)로 계산했습니다.`
           : "일반 2주택과 같은 방식으로 계산했습니다."
-      }`,
+      }${residenceOnlyShort ? ` ${residenceExceptionNote}` : ""}`,
     });
   }
 

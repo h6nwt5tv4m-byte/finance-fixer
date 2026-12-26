@@ -90,7 +90,7 @@ test("house-tax-sim#N3 요건 미충족 경고가 뜨고, 요건을 채우면 �
 });
 
 test("house-tax-sim#N3 화면 안내와 조문 목록에 요건이 적혀 있다", () => {
-  assert.match(html, /보유 2년\(취득 당시 조정대상지역이면 거주 2년\) 요건을 못 채우면 비과세와 중과 제외 모두 적용되지 않습니다/);
+  assert.match(html, /보유 2년\(취득 당시 조정대상지역이면 원칙적으로 거주 2년\) 요건을 못 채우면 비과세와 중과 제외 모두 적용되지 않습니다/);
   assert.match(uiSrc, /일시적 2주택은 제154조제1항 요건을 채운 주택만 중과 제외/);
 });
 
@@ -527,4 +527,69 @@ test("교차리뷰 F2 엔진: 같은 세대이면 배우자가 아니어도 유�
   // 별도 세대라는 전제와, 30세 미만 미혼 자녀는 따로 살아도 같은 세대라는 원칙(§28조의3①)을 알린다
   assert.ok(warn(separate, "세대확인").some((w) => /30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대/.test(w.body)));
   assert.equal(warn(run({ ...i, relationship: "non_relative" }), "세대확인").length, 0);
+});
+
+// ───────── 2026-12-26 재검토 지적 F1: 양도세와 취득세는 세대를 따로 판정한다 ─────────
+// 65세 이상 부모를 모시려고 합친 30세 이상 자녀: 양도세는 같은 세대(소득세법 §88 6호), 취득세는 별도 세대(지방세법 시행령 §28조의3②2호)
+test("재검토 F1 엔진: 양도세는 같은 세대·취득세는 별도 세대이면 양도세 특례만 빠지고 취득세 특례는 남는다", () => {
+  const i = { ...P["regulated-2home-trap"], marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000,
+    holdingYears: 5, residenceYears: 3, donorTempTwoHome: true, acquirerPriorHomes: 1, acquirerTempTwoHome: true };
+  const both = run({ ...i, recipientSameHousehold: true });
+  assert.equal(both.input.recipientSameHouseholdAcq, true); // 취득세 기준을 안 넘기면 양도세 기준 값을 따른다
+  assert.equal(both.strategies.sale.acquisition.totalAcqTax, 67_200_000);
+  const split = run({ ...i, recipientSameHousehold: true, recipientSameHouseholdAcq: false });
+  assert.equal(split.strategies.sale.acquisition.totalAcqTax, 20_504_000); // 8억 × 2.563%
+  assert.equal(split.strategies.sale.cgt.totalCgt, both.strategies.sale.cgt.totalCgt);
+  assert.ok(split.strategies.sale.cgt.totalCgt > 0);
+  assert.ok(warn(split, "특례배제").some((w) => /양도세 특례 미적용/.test(w.title)));
+  assert.ok(!warn(split, "특례배제").some((w) => /취득세 특례 미적용/.test(w.title)));
+  // 반대로 갈리는 경우(양도세 별도 세대·취득세 같은 세대)도 세목별로 따로 적용한다
+  const reverse = run({ ...i, recipientSameHousehold: false, recipientSameHouseholdAcq: true });
+  assert.equal(reverse.strategies.sale.cgt.totalCgt, 0);
+  assert.equal(reverse.strategies.sale.acquisition.totalAcqTax, 67_200_000);
+});
+
+test("재검토 F1 엔진: 배우자·타인은 취득세 기준 입력과 무관하고, 예/아니오가 아닌 값은 거절한다", () => {
+  const i = { ...base, marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000, regulatedZone: true,
+    acquirerPriorHomes: 1, acquirerTempTwoHome: true };
+  assert.equal(run({ ...i, relationship: "spouse", recipientSameHouseholdAcq: false }).strategies.sale.acquisition.totalAcqTax, 67_200_000);
+  assert.equal(run({ ...i, relationship: "non_relative", recipientSameHouseholdAcq: true }).strategies.sale.acquisition.totalAcqTax, 20_504_000);
+  assert.equal(validateHouseTaxInput({ ...i, recipientSameHouseholdAcq: "false" }).valid, false);
+});
+
+test("재검토 F1 취득세 세대 안내에 동거봉양 합가·60일 안 세대분리(§28조의3②)가 적혀 있다", () => {
+  const i = { ...base, marketPrice: 800_000_000, assessedValue: 560_000_000, acqPrice: 300_000_000, regulatedZone: true,
+    relationship: "lineal_ascendant_adult", acquirerPriorHomes: 1, acquirerTempTwoHome: true };
+  const w = warn(run({ ...i, recipientSameHouseholdAcq: true }), "특례배제").find((x) => /취득세 특례 미적용/.test(x.title));
+  assert.match(w.body, /65세 이상 부모를 모시려고 30세 이상이거나 결혼한 자녀가 합친 경우/);
+  assert.match(w.body, /취득한 날부터 60일 안에 세대를 나누어 그 집으로 주소를 옮기는 경우/);
+  assert.match(html, /id="grp-recipientSameHouseholdAcq"[^>]*hidden/);
+  assert.match(html, /지방세법 시행령 §28조의3\)<\/span>/);
+});
+
+// ───────── 2026-12-26 재검토 지적 M1: 공고 전 계약·무주택 세대는 거주요건이 없다(소득세법 시행령 §154① 단서 5호) ─────────
+test("재검토 M1 거주 2년만 모자라면 예외와 '거주요건 없음' 선택을 안내하고, 그 선택으로 비과세가 된다", () => {
+  const short = run(n3);
+  assert.equal(short.strategies.sale.cgt.nationalTax, 212_560_000);
+  assert.match(warn(short, "특례요건")[0].body, /조정대상지역 공고일 이전에 매매계약을 맺고 계약금을 낸 사실이 증빙으로 확인되고 계약금을 낸 날 무주택 세대였다면 거주요건이 없습니다/);
+  assert.match(warn(short, "특례요건")[0].body, /'거주요건 없음'을 선택해 다시 계산해 주세요/);
+  const free = run({ ...n3, regulatedAtAcq: false });
+  assert.equal(free.strategies.sale.cgt.totalCgt, 0);
+  assert.equal(warn(free, "특례요건").length, 0);
+  assert.match(html, />거주요건 없음 \(취득 시 비조정·예외 해당\)<\/button>/);
+  assert.match(html, /계약금을 낸 날 무주택 세대였다면 '거주요건 없음'을 고르세요\(같은 항 단서 5호\)/);
+});
+
+test("재검토 M1 보유 2년도 모자라면 거주 예외를 안내하지 않는다", () => {
+  assert.doesNotMatch(warn(run({ ...n3, holdingYears: 1 }), "특례요건")[0].body, /거주요건이 없습니다/);
+});
+
+test("재검토 M1 1주택자가 거주 2년만 모자라 과세되는 경우에도 이유와 예외를 알린다", () => {
+  const one = { ...n3, donorHomes: 1, donorTempTwoHome: false };
+  const w = warn(run(one), "거주요건");
+  assert.equal(w.length, 1);
+  assert.match(w[0].body, /단서 5호/);
+  assert.equal(warn(run({ ...one, residenceYears: 2 }), "거주요건").length, 0);
+  assert.equal(warn(run({ ...one, regulatedAtAcq: false }), "거주요건").length, 0);
+  assert.equal(warn(run({ ...one, holdingYears: 1 }), "거주요건").length, 0);
 });
