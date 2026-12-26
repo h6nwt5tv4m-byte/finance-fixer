@@ -820,6 +820,15 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
     });
   }
 
+  if (rates.effectiveAcquirerTempTwoHome && inp.relationship !== "non_relative") {
+    warnings.push({
+      level: "warn",
+      tag: "세대확인",
+      title: "받는 사람이 별도 세대일 때만 일시적 2주택 취득세 특례 적용 (지방세법 시행령 §28조의3·§28조의5①)",
+      body: "받는 사람이 양도·증여자와 별도 세대라고 보고 유상취득분을 일반세율로 계산했습니다. 취득세에서는 세대별 주민등록표에 함께 적힌 가족이 같은 세대이고, 30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다(소득 요건을 갖춰 독립 생계를 유지하는 성년 자녀는 예외). 해당하면 '같은 세대'를 선택해 다시 계산해 주세요.",
+    });
+  }
+
   if (effectiveDonorTempTwoHome && !cgtSale.oneHomeExempt) {
     warnings.push({
       level: "danger",

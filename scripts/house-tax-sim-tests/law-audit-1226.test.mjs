@@ -524,4 +524,7 @@ test("교차리뷰 F2 엔진: 같은 세대이면 배우자가 아니어도 유�
   const separate = run({ ...i, recipientSameHousehold: false });
   assert.equal(separate.strategies.sale.acquisition.totalAcqTax, 20_504_000); // 8억 × 2.563%
   assert.ok(!warn(separate, "특례배제").some((w) => /§28조의5①/.test(w.title)));
+  // 별도 세대라는 전제와, 30세 미만 미혼 자녀는 따로 살아도 같은 세대라는 원칙(§28조의3①)을 알린다
+  assert.ok(warn(separate, "세대확인").some((w) => /30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대/.test(w.body)));
+  assert.equal(warn(run({ ...i, relationship: "non_relative" }), "세대확인").length, 0);
 });

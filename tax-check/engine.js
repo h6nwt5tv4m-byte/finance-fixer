@@ -1415,7 +1415,7 @@ function evaluateBurdenedGift(v, missing) {
       al.push({ level: "danger", tag: "경보", title: `수증자 유상취득세 다주택 중과 (본세 ${formatPct(pr.paidBaseRate, 0)}, 실효 ${formatPct(pr.paidEffectiveRate, 1)})`, body: `수증자 1세대 취득 후 ${pr.doneeAfterHomes}주택 기준으로 ${targetText}에 유상 중과세율이 적용됩니다.` });
     }
     if (pr.tempTwoHome && (burdenedUsesPaid || saleUsesPaid)) {
-      al.push({ level: "warn", tag: "처분기한", title: `일시적 2주택 유상취득세 일반세율 적용 (실효 ${formatPct(pr.paidEffectiveRate, 2)}, 지방세법 시행령 §28조의5)`, body: "종전 주택을 취득일부터 3년(종전·신규 모두 조정대상지역이면 2년) 이내에 처분하지 않으면 8% 중과세율과의 차액 및 가산세가 추징됩니다. 받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다. 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않으니 '해당 없음'(8%)으로 다시 계산해 주세요(같은 영 §28조의3)." });
+      al.push({ level: "warn", tag: "처분기한", title: `일시적 2주택 유상취득세 일반세율 적용 (실효 ${formatPct(pr.paidEffectiveRate, 2)}, 지방세법 시행령 §28조의5)`, body: "종전 주택을 취득일부터 3년(종전·신규 모두 조정대상지역이면 2년, 2026.8.26까지 계약하고 계약금을 낸 사실이 증명되면 3년) 이내에 처분하지 않으면 8% 중과세율과의 차액 및 가산세가 추징됩니다. 받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다. 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않으니 '해당 없음'(8%)으로 다시 계산해 주세요. 30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다(같은 영 §28조의3)." });
     }
     if (house && v.regulatedArea === true && v.assessedValue <= 100_000_000 && v.acqPaidHeavyExempt === "해당없음") {
       al.push({ level: "info", tag: "확인", title: "시가표준액 1억 원 이하 주택의 유상 중과 제외 여부 확인 (지방세법 시행령 §28조의2 1호)", body: "정비구역·사업시행구역 외의 수도권 시가표준액 1억 원(비수도권 2억 원) 이하 주택은 유상취득 중과에서 제외될 수 있습니다. 해당하면 중과 제외 특례를 '그 밖의 중과 제외'로 선택해 상담받으세요." });

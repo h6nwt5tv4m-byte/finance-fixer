@@ -313,6 +313,9 @@ test("교차리뷰 M1: 배우자·미성년 자녀에게는 취득세 일시적 
   const adult = ev("burdened-gift", 1, { doneePriorHomes: 1, acqPaidHeavyExempt: "일시적2주택" });
   assert.equal(val(adult, "acq.sale").total, 39_600_000);
   assert.match(alertText(adult), /받는 사람이 주는 사람과 별도 세대라고 보고 계산했습니다/);
+  assert.match(alertText(adult), /30세 미만 미혼 자녀는 따로 살아도 원칙적으로 부모와 같은 세대입니다/);
+  // 지방세법 시행령 부칙(제36736호) 제2조제2항: 2026.8.26 이전 계약·계약금 지급분은 종전 규정(3년)
+  assert.match(alertText(adult), /모두 조정대상지역이면 2년, 2026\.8\.26까지 계약하고 계약금을 낸 사실이 증명되면 3년/);
   assert.match(hintOf("acqPaidHeavyExempt"), /배우자나 함께 사는 자녀처럼 주는 사람과 같은 세대이면 세대의 주택 수가 그대로여서 해당하지 않습니다/);
 });
 
