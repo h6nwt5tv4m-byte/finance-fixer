@@ -477,7 +477,7 @@ test("V1 주식 비율 80% 경계는 평가액 자산총액으로 가른다 (정
   assert.equal(below.valuation.isStock80, false);
   assert.equal(below.valuation.finalPerShare, 112_000);
   // 거꾸로: 장부가액 기준으로는 80% 미만이어도 평가액 기준으로 80% 이상이면 단서 적용 (70억 ÷ 장부 100억 = 70%, ÷ 평가 80억 = 87.5%)
-  const up = run({ ...holding, totalAssets: 10_000_000_000, totalAssetsAppraised: 8_000_000_000, otherStockAssets: 7_000_000_000 });
+  const up = run({ ...holding, netAssetValue: 7_500_000_000, totalAssets: 10_000_000_000, totalAssetsAppraised: 8_000_000_000, otherStockAssets: 7_000_000_000 });
   assert.equal(up.valuation.otherStockRatioBps, 8750);
   assert.equal(up.valuation.isStock80, true);
 });
@@ -490,7 +490,7 @@ test("V1 입력: 주식 평가액이 장부 자산총액보다 커도 평가액 
   const ok = run({ ...holding, totalAssets: 10_000_000_000, totalAssetsAppraised: 16_000_000_000, otherStockAssets: stock });
   assert.equal(ok.valuation.otherStockRatioBps, 6875); // 110억 ÷ 160억
   assert.equal(ok.valuation.isStock80, false);
-  const over = E.diagnoseUnlistedStock({ ...base, ...holding, totalAssets: 20_000_000_000, totalAssetsAppraised: 10_000_000_000, otherStockAssets: stock });
+  const over = E.diagnoseUnlistedStock({ ...base, ...holding, netAssetValue: 9_000_000_000, totalAssets: 20_000_000_000, totalAssetsAppraised: 10_000_000_000, otherStockAssets: stock });
   assert.equal(over.ok, false);
   assert.deepEqual(over.errors, ["타법인 주식등 가액은 주식 비율용 자산총액(평가액 기준)을 초과할 수 없습니다."]);
   for (const bad of ["abc", "-1", "1.5", 1.5, true]) {
@@ -594,4 +594,85 @@ test("공통: 대표 사례 4건이 오류 없이 계산되고 화면에 깨진 
     assert.ok(!/NaN|null|undefined/.test(shown.all), p.id);
     assert.equal(shown.id("form-error"), "", p.id);
   }
+});
+
+/* ---------- 2026-12-26 교차리뷰 지적 F3·M2·M5·F9 ---------- */
+// 처분 목적 자기주식의 평가액 X 를 조문대로 반복 계산으로 구한다(엔진의 닫힌 산식을 쓰지 않는다).
+//   1주당 순자산가치 = max(0, 자기주식 외 순자산 + T·X) ÷ N (상증령 §55①의 0원 하한은 자기주식을 더한 뒤), X = max(가중평균, 순자산가치 × 80%)
+function solveTreasuryPrice({ N, T, A, W, we = 3, wn = 2 }) {
+  let x = 0;
+  for (let i = 0; i < 4000; i++) {
+    const nav = Math.max(0, A + T * x) / N;
+    const earn = Math.max(0, W) / 6 / N / 0.1;
+    x = Math.max((we * earn + wn * nav) / 5, nav * 0.8);
+  }
+  return x;
+}
+test("교차리뷰 F3 음수 순자산 + 처분 목적 자기주식: 0원 하한은 자기주식 가액을 더한 뒤 적용한다 (12,500원 아님 12,000원)", () => {
+  const o = { totalIssuedShares: 50_000, treasuryShares: 5_000, treasuryHoldingPurpose: "disposal", netProfitY1: 100_000_000, netProfitY2: 100_000_000, netProfitY3: 100_000_000, netAssetValue: -500_000_000 };
+  // 순손익가치 = 1억 ÷ 5만주 ÷ 10% = 20,000. 자기주식 5천주 × 12,000 = 6천만 < 5억 → 순자산가치 0 → 20,000 × 3 ÷ 5 = 12,000
+  const v = run(o).valuation;
+  assert.equal(v.finalPerShare, 12_000);
+  assert.equal(v.navPerShare, 0);
+  assert.equal(v.weightedAvgPerShare, 12_000);
+  const ui = renderWith({ ...base, ...o });
+  assert.match(ui.id("val-tbody"), /자기주식 외 순자산가액\(-500,000,000원\) \+ 자기주식 가액\(60,000,000원\)\} ÷ 발행주식총수, 합계가 0원 이하이면 0원/);
+  // 순자산이 조금만 음수라 자기주식을 더하면 양수가 되는 경우: (3 × 10억 + 2 × (−1천만)) ÷ (5 × 5만 − 2 × 5천) = 12,416원
+  const small = run({ ...o, netAssetValue: -10_000_000 }).valuation;
+  assert.equal(small.finalPerShare, 12_416);
+  assert.equal(small.navPerShare, Math.floor((5_000 * 12_416 - 10_000_000) / 50_000));
+  // 순자산이 0원이면 종전 값 12,500원, 순손익도 없으면 0원
+  assert.equal(run({ ...o, netAssetValue: 0 }).valuation.finalPerShare, 12_500);
+  assert.equal(run({ ...o, netProfitY1: 0, netProfitY2: 0, netProfitY3: 0 }).valuation.finalPerShare, 0);
+});
+test("교차리뷰 F3 여러 조합에서 엔진 값이 조문대로 반복 계산한 값과 1원 이내로 같다", () => {
+  for (const A of [-3_000_000_000, -500_000_000, -61_000_000, -60_000_000, -59_000_000, -1_000_000, 0, 1_000_000, 700_000_000, 9_000_000_000])
+    for (const T of [500, 5_000, 20_000])
+      for (const P of [0, 30_000_000, 100_000_000, 900_000_000]) {
+        const v = run({ totalIssuedShares: 50_000, treasuryShares: T, treasuryHoldingPurpose: "disposal", netProfitY1: P, netProfitY2: P, netProfitY3: P, netAssetValue: A, totalAssets: 20_000_000_000 }).valuation;
+        const x = solveTreasuryPrice({ N: 50_000, T, A, W: P * 6 });
+        assert.ok(Math.abs(v.finalPerShare - x) <= 1, `A=${A} T=${T} P=${P}: ${v.finalPerShare} vs ${x}`);
+      }
+});
+test("교차리뷰 M2 순자산가액이 평가액 기준 자산총액보다 크면 계산하지 않고 입력을 다시 확인하게 한다", () => {
+  const r = E.diagnoseUnlistedStock({ ...base, ...holding, totalAssets: 10_000_000_000, totalAssetsAppraised: 8_000_000_000, otherStockAssets: 7_000_000_000 });
+  assert.equal(r.ok, false); // 순자산 140억 > 평가액 자산총액 80억
+  assert.deepEqual(r.errors, ["순자산가액(자산 평가액 − 부채)이 주식 비율용 자산총액(평가액 기준)보다 큽니다. 두 금액을 같은 평가 기준으로 다시 확인해 주세요."]);
+  // 같으면(부채 없음) 받고, 장부가액 기준 자산총액보다 큰 것은 막지 않는다(기준이 다르다)
+  assert.equal(E.diagnoseUnlistedStock({ ...base, ...holding, totalAssets: 10_000_000_000, totalAssetsAppraised: 14_000_000_000 }).ok, true);
+  assert.equal(E.diagnoseUnlistedStock({ ...base, ...holding, totalAssets: 10_000_000_000 }).ok, true);
+});
+test("교차리뷰 M5 평가액이 0원이어도 거래금액과의 차액이 있으면 괴리 경보를 낸다 (법인세법 시행령 §88③ · 상증세법 시행령 §26②)", () => {
+  // 순자산·순손익 0 → 평가액 0원. 자기주식 5,000주 × 60,000원 = 3억 차이
+  const zero = { netAssetValue: 0, treasuryActionShares: 5_000 };
+  const d = run({ ...zero, customTradePricePerShare: 60_000 }).treasuryStock.diagnostics;
+  assert.equal(d.priceGapAbs, 300_000_000);
+  assert.equal(d.unfairTxTriggered, true);
+  assert.equal(d.giftTax35Triggered, true);
+  // 시가가 0원이면 5%·30%도 0원이라 차액이 1원만 있어도 기준에 걸리고, 차액이 없으면 걸리지 않는다
+  assert.equal(run({ ...zero, customTradePricePerShare: 1 }).treasuryStock.diagnostics.unfairTxTriggered, true);
+  assert.equal(run({ ...zero, customTradePricePerShare: 0 }).treasuryStock.diagnostics.unfairTxTriggered, false);
+  assert.equal(run({ ...zero, treasuryActionShares: 0, customTradePricePerShare: 60_000 }).treasuryStock.diagnostics.unfairTxTriggered, false);
+  assert.match(renderWith({ ...base, ...zero, customTradePricePerShare: 60_000 }).id("alert-list"), /300,000,000원 차이 납니다/);
+});
+test("교차리뷰 F9 청산·3년 미만 법인은 부동산 80% 이상이어도 80% 단서 적용으로 표시하지 않는다", () => {
+  // 순손익가치 200,000 · 순자산가치 100,000. 부동산 90%라 부동산과다(2:3) → 단서를 적용하면 가중평균 (200,000×2 + 100,000×3) ÷ 5 = 140,000
+  // 청산·3년 미만은 §54④1·2호 → 순자산가치 100,000
+  const o = { netProfitY1: 200_000_000, netProfitY2: 200_000_000, netProfitY3: 200_000_000, realEstateAssets: 1_800_000_000 };
+  for (const companyCondition of ["liquidation", "liquidation_confirmed", "under_3yr"]) {
+    const r = run({ ...o, companyCondition });
+    assert.equal(r.valuation.finalPerShare, 100_000, companyCondition);
+    const ui = renderWith({ ...base, ...o, companyCondition });
+    assert.ok(!ui.id("alert-list").includes("제54조제4항 단서 적용 법인"), companyCondition);
+    assert.ok(!ui.id("val-tbody").includes("개정 단서) 적용"), companyCondition);
+    assert.match(ui.id("val-tbody"), /80% 이상이지만 위 법인 상태에 따라 순자산가치 100%로 평가/);
+  }
+  // 계속기업이면 종전대로 단서 적용으로 표시한다
+  const normal = renderWith({ ...base, ...o });
+  assert.equal(run(o).valuation.finalPerShare, 140_000);
+  assert.match(normal.id("alert-list"), /가중평균액\(140,000원\)이 1주당 순자산가치\(100,000원\)보다 높아/);
+  // 구법 비교를 고르면 '가중평균이 낮아서 순자산가치'라고 하지 않고 비교값임을 밝힌다
+  const legacy = renderWith({ ...base, ...o, rule80Mode: "pure_nav100" });
+  assert.ok(!legacy.id("alert-list").includes("가중평균액이 순자산가치 이하이므로"));
+  assert.match(legacy.id("alert-list"), /2026\.2\.27 개정 전 구법 비교값/);
 });

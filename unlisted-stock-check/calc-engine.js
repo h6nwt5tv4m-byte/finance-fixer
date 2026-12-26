@@ -372,6 +372,10 @@
     if (realEstateAssets > totalAssets) {
       errors.push("부동산등 자산가액은 자산총액을 초과할 수 없습니다.");
     }
+    // 순자산가액 = 상증세법 평가액 기준 자산 − 부채(상증령 §55①)라서, 같은 평가액 기준으로 받은 자산총액보다 클 수 없다.
+    if (totalAssetsAppraised !== null && netAssetValue > totalAssetsAppraised) {
+      errors.push("순자산가액(자산 평가액 − 부채)이 주식 비율용 자산총액(평가액 기준)보다 큽니다. 두 금액을 같은 평가 기준으로 다시 확인해 주세요.");
+    }
     if (otherStockAssets > stockRatioTotalAssets) {
       errors.push(
         totalAssetsAppraised !== null
@@ -541,13 +545,23 @@
       //   가중평균 구간:   X = {we × 순손익가치 + wn × (A + T·X) ÷ N} ÷ 5  →  X = (we·E + wn·A) ÷ (5N − wn·T), E = 가중순손익 × 10 ÷ 6
       //   순자산 100% 구간: X = (A + T·X) ÷ N                             →  X = A ÷ (N − T)
       // 세 식 모두 기울기가 1보다 작아 max(가중평균, 하한)의 해는 각 해의 큰 값과 같다. 비교는 분수 교차곱으로 한다.
-      const A = flooredNetAsset;
+      // 0원 하한(상증령 §55①)은 자기주식 가액까지 더한 순자산가액에 적용한다. 자기주식 외 순자산가액이 음수면 음수 그대로 넣는다.
+      //   하한·순자산 100% 구간의 해는 0, 가중평균 구간은 자기주식을 더해도 0 이하이면 순손익가치만 남아 X = we·E ÷ 5N (두 해 중 큰 값).
+      const A = v.netAssetValue;
       const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
-      const waNum = earningsWeight * W * 10n + 6n * navWeight * A;
-      const waDen = 6n * (5n * N - navWeight * T);
-      const flNum = 8n * A;
+      let waNum = earningsWeight * W * 10n + 6n * navWeight * A;
+      let waDen = 6n * (5n * N - navWeight * T);
+      if (A < 0n) {
+        const earnNum = earningsWeight * W * 10n;
+        const earnDen = 30n * N;
+        if (earnNum * waDen >= waNum * earnDen) {
+          waNum = earnNum;
+          waDen = earnDen;
+        }
+      }
+      const flNum = A > 0n ? 8n * A : 0n;
       const flDen = 10n * N - 8n * T;
-      const nvNum = A;
+      const nvNum = A > 0n ? A : 0n;
       const nvDen = N - T;
       const xWa = waNum / waDen;
       const xFloor = flNum / flDen;
@@ -611,7 +625,8 @@
     let treasuryAssetValue = 0n;
     if (treasuryAsAsset) {
       treasuryAssetValue = T * prePremiumPerShare;
-      const navTotal = flooredNetAsset + treasuryAssetValue;
+      const navRaw = v.netAssetValue + treasuryAssetValue;
+      const navTotal = navRaw > 0n ? navRaw : 0n;
       const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
       navPerShare = navTotal / N;
       navFloor80PerShare = (navTotal * 8n) / (10n * N);
@@ -834,13 +849,14 @@
     // 부당행위계산부인(시가 5% 또는 3억) 및 저가·고가양도 증여세(시가 30% 또는 3억) 괴리 점검
     const benchTotal = finalPerShare * v.treasuryActionShares;
     const priceGapAbs = grossProceeds >= benchTotal ? grossProceeds - benchTotal : benchTotal - grossProceeds;
+    // 평가액이 0원이면 5%·30% 기준금액도 0원이라 차액이 조금만 있어도 기준에 걸린다(법인세법 시행령 §88③ · 상증세법 시행령 §26②).
     const unfairTxTriggered =
       v.treasuryActionShares > 0n &&
-      benchTotal > 0n &&
+      priceGapAbs > 0n &&
       (priceGapAbs >= 300_000_000n || priceGapAbs * 100n >= benchTotal * 5n);
     const giftTax35Triggered =
       v.treasuryActionShares > 0n &&
-      benchTotal > 0n &&
+      priceGapAbs > 0n &&
       (priceGapAbs >= 300_000_000n || priceGapAbs * 100n >= benchTotal * 30n);
 
     if (grossProceeds > MAX_SAFE_BIG || benchTotal > MAX_SAFE_BIG) {

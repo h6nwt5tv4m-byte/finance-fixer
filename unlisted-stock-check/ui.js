@@ -310,6 +310,9 @@
           ? ` · 주식 비율 분모 = 평가액 기준 자산총액 ${fmtWon(val.stockRatioTotalAssets)}`
           : ` · 주식 비율 분모 = 자산총액 칸 값 ${fmtWon(val.stockRatioTotalAssets)} (평가액 기준 자산총액 미입력)`
         : "";
+    // 80% 이상 법인 특례(상증령 §54④3·5호)로 평가했는지는 비율이 아니라 엔진이 고른 평가 방법으로 가른다.
+    // 청산·휴폐업·3년 미만 법인(§54④1·2·6호)은 비율이 80%를 넘어도 단서(가중평균 비교) 없이 순자산가치로 평가한다.
+    const asset80Applied = ["ASSET_80_PROVISO_WEIGHTED", "ASSET_80_PROVISO_NAV100", "NAV_100_ASSET_80_LEGACY"].includes(val.methodCode);
     const valRows = [
       val.treasuryAsAsset
         ? [
@@ -340,7 +343,9 @@
         "1주당 순자산가치 (0원 하한)",
         fmtWon(val.navPerShare),
         val.treasuryAsAsset
-          ? `{자기주식 외 순자산가액(${fmtWon(val.flooredNetAsset)}) + 자기주식 가액(${fmtWon(val.treasuryAssetValue)})} ÷ 발행주식총수 (상증령 §54② · 대법원 2025두33647)`
+          ? `{자기주식 외 순자산가액(${fmtWon(res.inputs.netAssetValue)}) + 자기주식 가액(${fmtWon(val.treasuryAssetValue)})} ÷ 발행주식총수${
+              res.inputs.netAssetValue < 0 ? ", 합계가 0원 이하이면 0원" : ""
+            } (상증령 §54② · §55① · 대법원 2025두33647)`
           : `순자산가액(${fmtWon(val.flooredNetAsset)}) ÷ 유효주식수 (상증령 §54② · §55①)`,
         false,
       ],
@@ -348,7 +353,11 @@
         "부동산등 / 타법인주식 자산비율",
         `부동산 ${rePctText} / 주식 ${stkPctText}`,
         (val.isRealEstate80 || val.isStock80
-          ? "80% 이상 해당 → 상증령 §54④(2026.2.27 개정 단서) 적용"
+          ? asset80Applied
+            ? val.methodCode === "NAV_100_ASSET_80_LEGACY"
+              ? "80% 이상 해당 → 2026.2.27 개정 전 구법(순자산 100%)으로 비교"
+              : "80% 이상 해당 → 상증령 §54④(2026.2.27 개정 단서) 적용"
+            : "80% 이상이지만 위 법인 상태에 따라 순자산가치 100%로 평가 (§54④ 단서의 가중평균 비교 없음)"
           : val.isRealEstate50
           ? "부동산 50% 이상(80% 미만) → 부동산과다보유법인(2:3 가중)"
           : "50% 미만 → 일반법인(3:2 가중)") + stkBasisText,
@@ -568,12 +577,18 @@
       });
     }
 
-    if (val.isRealEstate80 || val.isStock80) {
+    if (asset80Applied) {
+      const provisoWeighted = val.methodCode === "ASSET_80_PROVISO_WEIGHTED";
       alerts.push({
-        warn: val.reform2026DeltaPerShare > 0,
-        title: "2026.2.27 개정 상증세법 시행령 제54조제4항 단서 적용 법인: ",
+        warn: provisoWeighted || val.methodCode === "NAV_100_ASSET_80_LEGACY",
+        title:
+          val.methodCode === "NAV_100_ASSET_80_LEGACY"
+            ? "2026.2.27 개정 전 구법 비교값: "
+            : "2026.2.27 개정 상증세법 시행령 제54조제4항 단서 적용 법인: ",
         body:
-          val.reform2026DeltaPerShare > 0
+          val.methodCode === "NAV_100_ASSET_80_LEGACY"
+            ? "부동산 또는 주식 비율이 80% 이상인 법인을 순자산가치 100%로 평가하던 개정 전 방식입니다. 현행은 가중평균액이 1주당 순자산가치보다 높으면 가중평균액으로 평가하므로, 신고용 평가액은 현행 방식을 선택해 다시 계산해 주세요."
+            : provisoWeighted
             ? `부동산 또는 주식 비율이 80% 이상이면서 가중평균액(${fmtWon(val.weightedAvgPerShare)})이 1주당 순자산가치(${fmtWon(val.navPerShare)})보다 높아, 개정 단서에 따라 가중평균 평가액이 채택되었습니다(구법 대비 주당 ${fmtSignedWon(val.reform2026DeltaPerShare)} 상승).`
             : `부동산 또는 주식 비율이 80% 이상이며 가중평균액이 순자산가치 이하이므로 1주당 순자산가치(100%)로 평가되었습니다.`,
       });
