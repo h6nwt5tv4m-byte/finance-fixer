@@ -246,10 +246,12 @@ export function computeServicePeriods({
     e1 = { fullMonths: pre2012FullMonths, remDays: pre2012RemDays };
     e2 = { fullMonths: p1219FullMonths, remDays: p1219RemDays };
     e3 = { fullMonths: post2020FullMonths, remDays: post2020RemDays };
+    // 구간별 남은 일수의 합은 31일부터 1개월로 본다. 구간이 12월 31일에 끊기므로 앞 구간의 남은 날과 뒤 구간의 남은 날을 더해
+    // 꽉 찬 1개월이 되면 항상 31일이다. 30일까지는 1개월 미만이라 법인 1배수 근속기간에 넣지 않는다(법인세법 시행규칙 §22⑤).
     const sumDays = e1.remDays + e2.remDays + e3.remDays;
     tot = {
-      fullMonths: e1.fullMonths + e2.fullMonths + e3.fullMonths + Math.floor(sumDays / 30),
-      remDays: sumDays % 30,
+      fullMonths: e1.fullMonths + e2.fullMonths + e3.fullMonths + Math.floor(sumDays / 31),
+      remDays: sumDays % 31,
     };
     if (tot.fullMonths === 0 && tot.remDays === 0) {
       return { ok: false, error: "총 임원 근무기간이 최소 1일 이상이어야 합니다." };

@@ -524,3 +524,38 @@ test("대표 사례 3건(취임일 1·15·10일, 제외월수 0)의 결과는 �
     );
   });
 });
+
+/* ================================================================== *
+ * 2026-12-26 교차리뷰 지적 F4 — 직접 입력도 30일은 1개월 미만
+ * ================================================================== */
+test("교차리뷰 F4 직접 입력 62개월 30일: 날짜 입력(2021-03-31~2026-06-29)과 같은 62개월로 1배수 한도를 계산한다", () => {
+  const common = { pay2012_2019Input: 0, pay2020_plusInput: 180_000_000, last1YrTotalSalaryWon: 200_000_000, plannedSeveranceWon: 110_000_000, bylawStatus: "no_bylaw" };
+  const dates = run({ hireDate: "2021-03-31", retireDate: "2026-06-29", ...common });
+  const manual = run({ periodInputMode: "manual_periods", pre2012FullMonths: 0, pre2012RemDays: 0, p1219FullMonths: 0, p1219RemDays: 0, post2020FullMonths: 62, post2020RemDays: 30, ...common });
+  assert.deepEqual([manual.periods.raw.total.fullMonths, manual.periods.raw.total.remDays], [62, 30]);
+  assert.equal(manual.periods.corpRule22Months, 62);
+  // 법인세법 시행령 §44④2호·시행규칙 §22⑤: 2억 × 1/10 × 62/12 = 103,333,333
+  assert.equal(manual.caps.noBylawCorpCapWon, 103_333_333);
+  assert.deepEqual(manual.caps, dates.caps);
+  assert.equal(manual.scenarioC_noBylaw.totalCombinedTaxWon, dates.scenarioC_noBylaw.totalCombinedTaxWon);
+});
+
+test("교차리뷰 F4 구간을 나눠 직접 입력해도 달력으로 센 전체 개월 수와 같다 (구간이 12월 31일에 끊겨 꽉 찬 1개월은 31일)", () => {
+  const p2 = (n) => String(n).padStart(2, "0");
+  let checked = 0;
+  for (const hy of [2006, 2010, 2011, 2013, 2019, 2021]) for (const hm of [1, 2, 6, 10, 12]) for (const hd of [1, 15, 17, 28, 30, 31])
+    for (const [ry, rm, rd] of [[2026, 1, 15], [2026, 2, 28], [2026, 5, 16], [2026, 6, 20], [2026, 6, 29], [2026, 6, 30], [2026, 12, 31]]) {
+      if (hd > new Date(hy, hm, 0).getDate()) continue;
+      const d = E.computeServicePeriods({ periodInputMode: "dates", hireDateStr: `${hy}-${p2(hm)}-${p2(hd)}`, retireDateStr: `${ry}-${p2(rm)}-${p2(rd)}` });
+      const r = d.raw;
+      const m = E.computeServicePeriods({
+        periodInputMode: "manual_periods",
+        pre2012FullMonths: r.pre2012.fullMonths, pre2012RemDays: r.pre2012.remDays,
+        p1219FullMonths: r.p2012_2019.fullMonths, p1219RemDays: r.p2012_2019.remDays,
+        post2020FullMonths: r.post2020.fullMonths, post2020RemDays: r.post2020.remDays,
+      });
+      assert.equal(m.corpRule22Months, d.corpRule22Months, `${hy}-${hm}-${hd} ~ ${ry}-${rm}-${rd}`);
+      checked++;
+    }
+  assert.ok(checked > 1000);
+});
