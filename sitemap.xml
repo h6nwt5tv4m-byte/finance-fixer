@@ -7,8 +7,8 @@
     <priority>1.0</priority>
   </url>
 
-  <url><loc>https://finance-fixer.net/oegam/</loc><lastmod>2026-10-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/rates/</loc><lastmod>2026-10-08</lastmod><changefreq>yearly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/oegam/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/rates/</loc><lastmod>2026-12-26</lastmod><changefreq>yearly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/faq/</loc><lastmod>2026-12-26</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
 
   <url><loc>https://finance-fixer.net/public-audit/</loc><lastmod>2026-11-08</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -20,11 +20,11 @@
   <url><loc>https://finance-fixer.net/about/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://finance-fixer.net/people/</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://finance-fixer.net/contact/</loc><lastmod>2026-12-12</lastmod></url>
-  <url><loc>https://finance-fixer.net/columns/apartment-reserve/</loc><lastmod>2026-12-12</lastmod></url>
-  <url><loc>https://finance-fixer.net/columns/jiphap-building-audit/</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/first-external-audit-thresholds/</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/burdened-gift-vs-direct-gift/</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/multi-home-acquisition-tax-2026/</loc><lastmod>2026-12-18</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/apartment-reserve/</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://finance-fixer.net/columns/jiphap-building-audit/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/first-external-audit-thresholds/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/burdened-gift-vs-direct-gift/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/multi-home-acquisition-tax-2026/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/audit-check/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://finance-fixer.net/tax-check/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://finance-fixer.net/house-tax-sim/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
@@ -32,16 +32,16 @@
   <url><loc>https://finance-fixer.net/unlisted-stock-check/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://finance-fixer.net/subsidy-risk-check/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://finance-fixer.net/retire-pay-sim/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/private-university-audit-guide/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/vc-fund-audit-checklist/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/national-subsidy-verification-thresholds/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/local-public-entity-audit/</loc><lastmod>2026-12-19</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/mingan-wuitak-settlement-audit/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/private-university-audit-guide/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/vc-fund-audit-checklist/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/national-subsidy-verification-thresholds/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/local-public-entity-audit/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/corporate-conversion-breakeven/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/unlisted-stock-valuation-treasury/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/apt-audit-selection-guide/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/first-external-audit-preparation-timeline/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/apt-audit-selection-guide/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/first-external-audit-preparation-timeline/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
   <url><loc>https://finance-fixer.net/columns/nonprofit-welfare-audit-disclosure-guide/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://finance-fixer.net/columns/corp-ceo-bonus-retirement-tax-limit/</loc><lastmod>2026-12-20</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/local-subsidy-settlement-audit-guide/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://finance-fixer.net/columns/corp-ceo-bonus-retirement-tax-limit/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

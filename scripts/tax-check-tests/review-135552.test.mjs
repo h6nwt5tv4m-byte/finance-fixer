@@ -82,7 +82,7 @@ test("P1-F2: 가업 20년 연부연납은 기업상속재산 비율 안분 세�
 test("P1-F3: 연속 갱신 총 1년 이상 계약자는 상시근로자에 포함됨을 app.js와 칼럼에 명시(법인령 §42④3호)", () => {
   assert.match(src("app.js"), /연속 갱신으로 총 1년 이상인 계약자는 포함합니다\(법인령 §42④3호\)/);
   const colHtml = fs.readFileSync(path.join(REPO, "columns/corporate-conversion-breakeven/index.html"), "utf8");
-  assert.match(colHtml, /연속 갱신으로 총 1년 이상인 계약자는 포함, 법인령 §42④3호·⑤/);
+  assert.match(colHtml, /계약기간이 1년 미만이면 제외하되 연속 갱신으로 총 1년 이상이면 기간 요건을 충족합니다\(법인령 §42\)/);
 });
 
 test("P1-F4: 처분목적 비상장주식 양도세 과세표준에서 증권거래세를 필요경비 공제(소득세법 시행령 §163⑤1호가목)", () => {

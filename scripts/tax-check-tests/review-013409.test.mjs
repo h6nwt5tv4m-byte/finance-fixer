@@ -330,8 +330,8 @@ test("P2-F17: 채무 전액 무상취득(대가 미증명) 시 단일 과세표�
 
 test("P2-M3: 연두색 번호판 8,000만 원 '이상' 경계 및 법인전환 칼럼 문구 일치(국토부 고시 §1조의2 5호)", () => {
   const colHtml = fs.readFileSync(path.join(REPO, "columns/corporate-conversion-breakeven/index.html"), "utf8");
-  assert.match(colHtml, /취득가액 8,000만 원 이상 법인차에/);
-  assert.ok(!/취득가액 8,000만 원 초과 법인차/.test(colHtml));
+  assert.match(colHtml, /취득가액 8,000만 원 이상 업무용승용차는 <strong>연두색 전용 번호판<\/strong>/);
+  assert.ok(!/취득가액 8,000만 원 초과/.test(colHtml));
   assert.equal(val(ev("corp-conversion", 0, { carAcqPrice: 79_999_999, greenPlateAttached: false }), "corp").carAllDisallowed, false);
   assert.equal(val(ev("corp-conversion", 0, { carAcqPrice: 80_000_000, greenPlateAttached: false }), "corp").carAllDisallowed, true);
   assert.equal(val(ev("corp-conversion", 0, { carAcqPrice: 80_000_001, greenPlateAttached: false }), "corp").carAllDisallowed, true);

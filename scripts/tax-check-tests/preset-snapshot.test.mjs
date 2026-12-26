@@ -100,8 +100,8 @@ for (const p of SNAP.presets) {
 }
 
 test("칼럼 ②(과밀 임대) 가정값 고지: 표 주석이 가정값임과 계산기가 계산하지 않음을 밝힌다", () => {
-  const note = strip(html("columns/corporate-conversion-breakeven/index.html").match(/<p class="col-table-note">※ 위 3개 시나리오는[\s\S]*?<\/p>/)[0]);
-  assert.match(note, /② 과밀억제권역 부동산 이전 사례의 취득세·초기 전환비용·회수 연수·5년 누적은 9\.4% 중과를 전제로 한 가정값/);
-  assert.match(note, /계산기는 이 조합의 초기비용과 손익분기를 계산하지 않고 상담으로 안내합니다/);
-  assert.match(note, /근로자가 없어 대표가 지역가입자인 경우를 전제/);
+  const note = strip(html("columns/corporate-conversion-breakeven/index.html").match(/<p class="col-table-note">※ <a href="\/tax-check\/\?tab=corp-conversion[\s\S]*?<\/p>/)[0]);
+  assert.match(note, /①은 취득세 50% 감면, ②는 대도시 중과 9\.4%를 가정했습니다/);
+  assert.match(note, /②와 같은 경우 계산기는 초기 비용과 회수 기간 대신 상담을 안내합니다/);
+  assert.match(note, /전환 전에는 근로자가 없는 지역가입자로 가정했습니다/);
 });
