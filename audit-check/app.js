@@ -11,7 +11,7 @@ import {
   evaluateTrack,
   buildResultBlocks,
   formatSummaryText,
-} from "./engine.js?v=20261220b";
+} from "./engine.js?v=20261226a";
 
 const FORM_SCHEMA = {
   oegam: [
@@ -104,8 +104,8 @@ const FORM_SCHEMA = {
       defaultValue: "none",
       options: [
         { value: "none", label: "해당 없음" },
-        { value: "newly_established", label: "당해 최초 설립등기 회사" },
-        { value: "other_exempt", label: "비상장 지방공기업 · SPC · 해산/청산/1년↑ 휴업 등" },
+        { value: "newly_established", label: "당해 최초 설립등기 회사 (분할·합병·조직변경 신설은 예외 있음)" },
+        { value: "other_exempt", label: "비상장 공기업·준정부기관·지방공기업 · 투자회사·유동화전문회사 등 · 해산/청산/1년↑ 휴업 등" },
       ],
     },
     {
@@ -269,7 +269,7 @@ const FORM_SCHEMA = {
     {
       type: "segment",
       name: "stock5pctStatus",
-      label: "상증령 제38조제20항에 해당하는 공익법인(성실공익법인 요건을 갖춰 5% 초과 주식 출연·취득·보유가 과세 제외된 법인)입니까?",
+      label: "상증령 제38조제20항에 해당하는 공익법인(상증법 제48조제11항 각 호의 요건을 모두 갖춰 5% 초과 주식 출연·취득·보유가 과세 제외된 법인)입니까?",
       defaultValue: "no",
       hint: FIELD_HINTS.nonprofit.stock5pctStatus,
       options: [
@@ -302,6 +302,19 @@ const FORM_SCHEMA = {
         { value: "contributed", label: "출연기관 (문화·복지·장학재단·연구원 등)" },
         { value: "invested", label: "출자기관 (지자체 출자 주식회사 등)" },
       ],
+      hint: FIELD_HINTS.local_entity.orgType,
+    },
+    {
+      type: "segment",
+      name: "equityStatus",
+      label: "지자체 지분 (출자기관)",
+      defaultValue: "majority",
+      options: [
+        { value: "majority", label: "50% 이상, 또는 50% 미만이지만 법 §2③ 각 호 해당" },
+        { value: "minority", label: "50% 미만 (법 §2③ 각 호 미해당 · 법 시행 전 설립 최초 지정 기관)" },
+      ],
+      hint: FIELD_HINTS.local_entity.equityStatus,
+      showWhen: (s) => s.orgType === "invested",
     },
     {
       type: "number",
@@ -404,8 +417,9 @@ const FORM_SCHEMA = {
       label: "타법 적용 제외 건물 여부",
       defaultValue: "none",
       options: [
-        { value: "none", label: "일반 집합건물 (지식산업센터·오피스텔·상가 등)" },
-        { value: "mandatory_apt", label: "의무관리대상 공동주택·임대주택" },
+        { value: "none", label: "일반 집합건물 (지식산업센터·오피스텔·상가·의무관리대상이 아닌 공동주택 등)" },
+        { value: "mandatory_apt", label: "의무관리대상 공동주택" },
+        { value: "rental_housing", label: "임대주택 (민간임대·공공임대)" },
         { value: "large_store", label: "유통산업발전법 대규모·준대규모점포 (관리자 신고 완료)" },
       ],
     },
