@@ -1,27 +1,54 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://mcp.finance-fixer.net/grant-reader; base-uri 'none'; form-action 'none'; object-src 'none'">
-<meta name="referrer" content="no-referrer"><title>보조금 공고문 읽기 | 재무해결사</title>
-<link rel="stylesheet" href="./reader.css"><script type="module" src="./reader.js"></script></head>
+<meta name="referrer" content="no-referrer"><title>보조금 공고문 분석과 회계·정산 진단 | 재무해결사</title>
+<link rel="stylesheet" href="./reader.css?v=full1"><script type="module" src="./reader.js?v=full1"></script></head>
 <body><header><b>재무해결사</b><span id="mode">보조금 실무 도구</span></header>
-<main><h1>보조금 공고문 읽기</h1>
-<p>신청 기간과 정산 기한, 준비 서류가 적힌 문장을 찾아보세요.</p>
-<section><h2>1　공개 공고문에서 내용 가져오기</h2>
-<label for="file">내 기기에서 PDF 열기</label>
+<main><h1>우리 사업, 어떤 정산을 준비할까요?</h1>
+<p>공고에서 회계 업무를 찾고, 우리 기관의 교부액을 기준으로 정산검증과 회계감사를 따로 점검합니다.</p>
+<section><h2>1　공고문 읽기</h2>
+<p>PDF와 금액은 이 기기에서만 처리합니다. 아래 선택 기능에서 직접 확인한 발췌만 Claude에 보낼 수 있습니다.</p>
+<label for="file">글자를 선택할 수 있는 PDF · 5MB, 30쪽까지</label>
 <input type="file" id="file" accept="application/pdf,.pdf">
-<div id="pages" hidden><label for="page">분석할 쪽</label> <select id="page"></select></div>
-<p class="quiet">글자 선택이 가능한 PDF만 지원합니다. 최대 5MB, 30쪽 중 한 쪽을 선택하세요. 스캔본이나 표가 복잡한 문서는 필요한 문장만 직접 입력해 주세요.</p>
+<div class="bar"><label for="source">또는 공고문 붙여넣기</label><button id="example">예시로 체험</button><button id="reset">초기화</button></div>
+<textarea rows="4" autocomplete="off" spellcheck="false" id="source" placeholder="공개 공고문만 사용하세요. 개인·고객 정보는 지워 주세요."></textarea>
 <p id="fileStatus" role="status"></p>
-<div class="bar"><label for="input">공고문 발췌</label><button id="example">예시 보기</button><button id="reset">비우기</button></div>
-<textarea id="input" rows="7" placeholder="공개 공고문의 필요한 부분을 여기에 붙여 넣으세요." spellcheck="false" autocomplete="off"></textarea>
-<p id="count" class="quiet"></p>
+<button id="analyse" class="primary" disabled>공고문에서 할 일 찾기</button>
 </section>
-<section><h2>2　분석할 문장 확인하기</h2>
+<div id="report" hidden>
+<section><h2 id="resultHeading" tabindex="-1">2　공고에서 찾은 업무</h2>
+<p id="coverage"></p><p class="quiet">기기에서 키워드로 찾은 검토 후보입니다. 예외·제외 문구도 포함됩니다. 표와 이미지, 줄바꿈 때문에 빠진 조건은 원본과 교부결정서에서 대조하세요.</p>
+<div id="tasks"></div>
+<details id="all"><summary>쪽별 내용과 앞뒤 문장 확인</summary><div id="original"></div></details>
+</section>
+<section><h2>3　우리 기관의 검증·감사 점검</h2>
+<p>공고상 최대 지원금이나 전체 공모 예산을 그대로 입력하지 마세요. 아직 확정되지 않은 금액은 비워 두세요.</p>
+<label for="fund">우리 사업의 보조금 재원</label>
+<select id="fund"><option value="">재원 미확인</option><option value="national">국고보조금만 (간접보조금 포함)</option><option value="local">순수 지방보조금만 (국비 매칭 제외)</option><option value="other">혼합·국비 매칭·위탁·출연 등</option></select>
+<label class="ack"><input type="checkbox" id="scope"><span>2026년에 처음 교부결정을 받아 같은 해에 종료하는 일반 민간법인 단독사업입니다. 2026 회계연도 기준이며, 컨소시엄·공공기관·별도 특례·국비 매칭에 해당하지 않습니다.</span></label>
+<div class="money"><label>이 사업의 보조금 총액 (원)<input id="project" inputmode="numeric" placeholder="교부결정서 기준" autocomplete="off"></label>
+<label>기관의 연간 동일 재원 수령액 (원)<input id="year" inputmode="numeric" placeholder="이 사업 포함, 전체 사업 합산" autocomplete="off"></label></div>
+<p class="quiet">자부담과 발생이자는 제외합니다. 연간 금액에는 해당 회계연도에 우리 기관이 교부받은 같은 유형의 보조금만 합산하세요. 국고는 간접보조금도 포함합니다.</p>
+<div id="verdict" aria-live="polite"></div>
+<details><summary>판단 근거와 예외 · 2026.12.27 기준</summary>
+<p>완료·폐지 승인·회계연도 종료 시 실적보고와 정산보고서 등 제출을 확인하세요. 정산보고서 검증과 기관 회계감사는 별개입니다. 공고·협약에 더 엄격한 조건이 있을 수 있습니다.</p>
+<p>국고는 별도 고시 금액 적용 여부, 지방은 같은 내용이 포함된 국고 사업에서 이미 검증을 받았는지 확인하세요. 회계감사는 2년 이상 계속 교부받고 직전 연도 감사보고서를 제출한 경우의 생략 가능성, 다른 법률에 따른 감사보고서로 갈음할 때 해당 보조사업 감사의견 포함 여부, 교부기관의 제출 면제 여부를 확인하세요.</p>
+<p><a href="https://www.law.go.kr/법령/보조금관리에관한법률/제27조" target="_blank" rel="noopener">보조금법 제27조·제27조의2</a> · <a href="https://www.law.go.kr/법령/보조금관리에관한법률시행령/제12조의2" target="_blank" rel="noopener">시행령 제12조의2</a> · <a href="https://www.law.go.kr/법령/지방자치단체보조금관리에관한법률/제17조" target="_blank" rel="noopener">지방보조금법 제17조·제18조</a></p></details>
+</section>
+<section><h2>4　재무해결사에 상담하기</h2>
+<p>아래 초안을 복사해 신청서에 붙여 넣고 내용을 확인해 주세요. 복사하거나 신청서를 열어도 문의가 자동 접수되지 않습니다.</p>
+<textarea id="draft" aria-label="상담 초안" readonly rows="6"></textarea>
+<div class="bar"><button id="copy">상담 초안 복사</button><a class="primary" href="/contact/apply/" target="_blank" rel="noopener noreferrer">상담 신청서 열기 ↗</a></div><p role="status" id="copied"></p>
+</section>
+<section><details id="extra"><summary>선택 사항 · 발췌 문장을 Claude로 다시 분류하기</summary>
+<p>공고에서 찾은 업무를 펼쳐 필요한 문장을 추가하거나 아래에 직접 붙여 넣으세요. 전체 진단 결과는 바뀌지 않습니다.</p>
+<label for="input">외부로 보낼 발췌만 편집</label><textarea id="input" rows="5" spellcheck="false" autocomplete="off"></textarea>
+<p class="quiet" id="count"></p>
 <p>이름, 전화번호, 이메일, 계좌번호와 비공개 정보는 지워주세요. PDF 추출문은 표 순서나 숫자가 달라질 수 있습니다.</p>
 <ol id="preview"></ol><p id="notice">버튼을 누르면 위 문장만 Cloudflare를 거쳐 미국 Anthropic의 Claude API로 보내 분류합니다. PDF 파일은 보내지 않습니다. 접속망당 1분 1회, 24시간 3회까지이며 전체 한도에 따라 일찍 마감될 수 있습니다. <a href="/privacy/#grant-reader" target="_blank" rel="noopener">정보 처리 안내</a></p>
 <label class="ack"><input type="checkbox" id="agree"> <span>공개자료를 원본과 대조하고 개인정보와 비밀정보를 제거했습니다. 위 문장 전송에 동의합니다.</span></label>
-<button id="run" disabled>문장 분류하기</button><p id="state" role="status"></p></section>
-<section id="output" hidden><h2 tabindex="-1" id="title">3　항목별로 찾은 문장</h2>
+<button id="run" disabled>문장 분류하기</button><p id="state" role="status"></p></details></section>
+<section id="output" hidden><h2 tabindex="-1" id="title">Claude가 분류한 발췌</h2>
 <p>선택한 부분만 살펴본 결과로, 분류가 틀리거나 단서가 빠질 수 있습니다. 문장 번호로 앞뒤 내용도 확인하세요.</p>
 <div id="cards"></div></section>
 </main><footer><a href="/">재무해결사</a><a href="/subsidy-risk-check/">보조금 정산 진단</a><a href="/contact/">상담 문의</a></footer></body></html>
