@@ -5,7 +5,8 @@ const bytes = text => new TextEncoder().encode(text).length;
 const privateInfo = /@|(?:\d[\s().+-]*){9}|(?:연락처|전화|담당자|팩스|휴대폰|주민등록번호|계좌번호|이메일|성명|대표자)\s*[:：]|https?:\/\//i;
 const datePattern=/(?<!\d)(?:19|20)\d{2}\s*[.\/-]\s*(?:0?[1-9]|1[0-2])\s*[.\/-]\s*(?:0?[1-9]|[12]\d|3[01])(?!\d)/gu;
 function sensitive(s){
-  return privateInfo.test(s.normalize('NFKC').replace(/[\p{Pd}−]/gu,'-').replace(datePattern,'년월일'));
+  const clean=s.normalize('NFKC').replace(/[\p{Pd}−]/gu,'-');
+  return /0\d{1,2}[ .()-]+\d{3,4}[ .()-]+\d{4}(?!\d)/u.test(clean)||privateInfo.test(clean.replace(datePattern,'년월일'));
 }
 let generation=0, lines=[], valid=false, doc=null, loading=null, busy=false, working=false;
 function node(tag,text){

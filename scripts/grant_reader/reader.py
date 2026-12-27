@@ -13,7 +13,7 @@ PRIVATE=re.compile(r'@|(?:\d[\s().+-]*){9}|(?:연락처|전화|담당자|팩스|
 DATE=re.compile(r'(?<!\d)(?:19|20)\d{2}\s*[./-]\s*(?:0?[1-9]|1[0-2])\s*[./-]\s*(?:0?[1-9]|[12]\d|3[01])(?!\d)')
 def sensitive(line):
     clean=''.join('-' if unicodedata.category(c)=='Pd' or c=='−' else c for c in unicodedata.normalize('NFKC',line))
-    return PRIVATE.search(DATE.sub('년월일',clean))
+    return re.search(r'0\d{1,2}[ .()-]+\d{3,4}[ .()-]+\d{4}(?!\d)',clean) or PRIVATE.search(DATE.sub('년월일',clean))
 LIMIT=asyncio.Semaphore(2)
 
 def check(value):
