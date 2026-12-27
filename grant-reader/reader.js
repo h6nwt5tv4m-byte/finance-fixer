@@ -136,7 +136,7 @@ el('file').onchange=async e=>{
         const page=await doc.getPage(i);
         const content=await page.getTextContent();
         const text=content.items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('').trim();
-        if(!/[가-힣a-zA-Z]{2}/.test(text)||text.includes('�'))throw Error();
+        if(!/[가-힣a-zA-Z]{2}/.test(text.replace(/\s/g,''))||text.includes('�'))throw Error();
         read.push(text);page.cleanup();
       }catch{missed.push(i);}
     }
@@ -182,7 +182,11 @@ function diagnose(){
   out.append(node('p','금액만 대조한 예비 결과입니다. 실적보고와 정산자료 준비는 별도로 확인하세요.'));
   el('draft').value=(demo?'[연습 예시] ':'')+'보조사업 회계·정산 상담을 신청합니다. 재원은 '+name+'입니다.\n'+notes.join('\n')+'\n공고에서 확인하고 싶은 항목은 '+(topics.join(', ')||'증빙 관리와 정산 절차')+'입니다. 필요한 자료와 의뢰 일정을 안내해 주세요.';
 }
-for(const id of ['project','year','scope','fund'])el(id).addEventListener('input',diagnose);
+el('fund').addEventListener('input',()=>{
+  el('project').value='';el('year').value='';
+  diagnose();
+});
+for(const id of ['project','year','scope'])el(id).addEventListener('input',diagnose);
 el('copy').onclick=async()=>{
   const text=el('draft').value;
   try{await navigator.clipboard.writeText(text);if(text===el('draft').value)el('copied').textContent='복사했습니다. 신청서에 붙여 넣고 제출 전에 검토하세요.';}
