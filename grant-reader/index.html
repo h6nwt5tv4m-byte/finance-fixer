@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://mcp.finance-fixer.net/grant-reader; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer"><title>보조금 공고문 읽기 | 재무해결사</title>
+<link rel="stylesheet" href="./reader.css"><script type="module" src="./reader.js"></script></head>
+<body><header><b>재무해결사</b><span id="mode">보조금 실무 도구</span></header>
+<main><h1>보조금 공고문 읽기</h1>
+<p>신청 기간과 정산 기한, 준비 서류가 적힌 문장을 찾아보세요.</p>
+<section><h2>1　공개 공고문에서 내용 가져오기</h2>
+<label for="file">내 기기에서 PDF 열기</label>
+<input type="file" id="file" accept="application/pdf,.pdf">
+<div id="pages" hidden><label for="page">분석할 쪽</label> <select id="page"></select></div>
+<p class="quiet">글자 선택이 가능한 PDF만 지원합니다. 최대 5MB, 30쪽 중 한 쪽을 선택하세요. 스캔본이나 표가 복잡한 문서는 필요한 문장만 직접 입력해 주세요.</p>
+<p id="fileStatus" role="status"></p>
+<div class="bar"><label for="input">공고문 발췌</label><button id="example">예시 보기</button><button id="reset">비우기</button></div>
+<textarea id="input" rows="7" placeholder="공개 공고문의 필요한 부분을 여기에 붙여 넣으세요." spellcheck="false" autocomplete="off"></textarea>
+<p id="count" class="quiet"></p>
+</section>
+<section><h2>2　분석할 문장 확인하기</h2>
+<p>이름, 전화번호, 이메일, 계좌번호와 비공개 정보는 지워주세요. PDF 추출문은 표 순서나 숫자가 달라질 수 있습니다.</p>
+<ol id="preview"></ol><p id="notice">버튼을 누르면 위 문장만 Cloudflare를 거쳐 미국 Anthropic의 Claude API로 보내 분류합니다. PDF 파일은 보내지 않습니다. 접속망당 1분 1회, 24시간 3회까지이며 전체 한도에 따라 일찍 마감될 수 있습니다. <a href="/privacy/#grant-reader" target="_blank" rel="noopener">정보 처리 안내</a></p>
+<label class="ack"><input type="checkbox" id="agree"> <span>공개자료를 원본과 대조하고 개인정보와 비밀정보를 제거했습니다. 위 문장 전송에 동의합니다.</span></label>
+<button id="run" disabled>문장 분류하기</button><p id="state" role="status"></p></section>
+<section id="output" hidden><h2 tabindex="-1" id="title">3　항목별로 찾은 문장</h2>
+<p>선택한 부분만 살펴본 결과로, 분류가 틀리거나 단서가 빠질 수 있습니다. 문장 번호로 앞뒤 내용도 확인하세요.</p>
+<div id="cards"></div></section>
+</main><footer><a href="/">재무해결사</a><a href="/subsidy-risk-check/">보조금 정산 진단</a><a href="/contact/">상담 문의</a></footer></body></html>
