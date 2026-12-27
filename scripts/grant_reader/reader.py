@@ -12,7 +12,7 @@ NAMES=['신청·교부','정산·반납','준비 서류','검증·감사','집�
 PRIVATE=re.compile(r'@|(?:\d[\s().+-]*){9}|(?:연락처|전화|담당자|팩스|휴대폰|주민등록번호|계좌번호|이메일|성명|연락처|대표자)\s*[:：]|https?://',re.I)
 DATE=re.compile(r'(?<!\d)(?:19|20)\d{2}\s*[./-]\s*(?:0?[1-9]|1[0-2])\s*[./-]\s*(?:0?[1-9]|[12]\d|3[01])(?!\d)')
 def sensitive(line):
-    clean=''.join('-' if unicodedata.category(c)=='Pd' or c=='−' else c for c in unicodedata.normalize('NFKC',line))
+    clean=''.join('-' if unicodedata.category(c)=='Pd' or c in '−·ᅳㆍᆞ' else c for c in unicodedata.normalize('NFKC',line))
     return re.search(r'0\d{1,2}[ .()-]+\d{3,4}[ .()-]+\d{4}(?!\d)',clean) or PRIVATE.search(DATE.sub('년월일',clean))
 LIMIT=asyncio.Semaphore(2)
 
