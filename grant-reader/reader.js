@@ -3,6 +3,10 @@ const field = el('input'), agree = el('agree'), run = el('run'), page = el('page
 const labels = ['신청·교부','정산·반납','준비 서류','검증·감사','집행 제한'];
 const bytes = text => new TextEncoder().encode(text).length;
 const privateInfo = /@|(?:\d[\s().+-]*){9}|(?:연락처|전화|담당자|팩스|휴대폰|주민등록번호|계좌번호|이메일|성명|대표자)\s*[:：]|https?:\/\//i;
+const datePattern=/(?<!\d)(?:19|20)\d{2}\s*[.\/-]\s*(?:0?[1-9]|1[0-2])\s*[.\/-]\s*(?:0?[1-9]|[12]\d|3[01])(?!\d)/gu;
+function sensitive(s){
+  return privateInfo.test(s.normalize('NFKC').replace(/[\p{Pd}−]/gu,'-').replace(datePattern,'년월일'));
+}
 let generation=0, lines=[], valid=false, doc=null, loading=null, busy=false, working=false;
 function node(tag,text){
   const n=document.createElement(tag);
@@ -18,7 +22,7 @@ function update(){
   el('state').textContent='';
   lines=field.value.split(/[\r\n\u2028\u2029]+/u).map(s=>s.replace(/\t/g,' ').trim()).filter(Boolean);
   const count=bytes(lines.join('\n'));
-  const bad=lines.some(s=>privateInfo.test(s.normalize('NFKC'))||/[\p{Cc}\p{Cf}]/u.test(s));
+  const bad=lines.some(s=>sensitive(s)||/[\p{Cc}\p{Cf}]/u.test(s));
   valid=count>=20&&count<=6000&&lines.length<=80&&!bad;
   el('count').textContent=bad?'연락처, 긴 번호, 웹 주소나 숨은 문자를 지워 주세요.':count+' / 6,000바이트 · '+lines.length+' / 80줄 · 최소 20바이트';
   const items=valid?lines.map((s,i)=>{const li=node('li',s);li.id='line-'+(i+1);return li;}):[];

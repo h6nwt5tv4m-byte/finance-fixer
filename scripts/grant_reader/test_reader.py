@@ -26,7 +26,9 @@ class Test(unittest.TestCase):
     r.DB.unlink()
     with self.assertRaises(sqlite3.OperationalError):r.reserve(ip,123)
  def test_validation(self):
-    for text in ['test','010-1234-5678 주소 테스트','abc@example.com 주소 테스트','줄구분 문자 포함\n공고문','글'*2001]:
+    for date in ['접수 마감 2026. 3. 15. 18:00까지','2026.03.02-2026.03.31']:
+        r.payload(r.encode(dict(confirmed=True,lines=[date])))
+    for text in ['문의 010–1234–5678','test','010-1234-5678 주소 테스트','abc@example.com 주소 테스트','줄구분 문자 포함\n공고문','글'*2001]:
         with self.assertRaises(ValueError):r.payload(r.encode({'lines':[text],'confirmed':True}))
     for row in [[0],[2],[1,1],[True],[-1],['1']]:
         with self.assertRaises(ValueError):r.parse(dict(model=r.MODEL,stop_reason='end_turn',content=[dict(type='text',text=json.dumps([row,[],[],[],[]]))]),1)
