@@ -15,7 +15,7 @@
  */
 
 export const AS_OF_DATE = "2026-12-26";
-export const SCHEMA_VERSION = "20261226a";
+export const SCHEMA_VERSION = "20261228a";
 // 2027.1.1 이후 달라지는 규정(배당 가산율 11%·국민연금 10.0%·업무용승용차 감가상각비 한도 700만 원·다주택 중과 가산세율 인하·
 // 자기주식 취득 의제배당)은 계산하지 않는다. 결과·요약에 붙는 이 문구로 그 사실을 밝힌다(목록은 NEXT_YEAR_CHANGES).
 export const BASIS_LABEL = `기준일 ${AS_OF_DATE} 현재 시행 법령 · 모든 거래일을 기준일로 가정(2027.1.1 이후 달라지는 규정 미반영)`;

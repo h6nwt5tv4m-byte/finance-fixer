@@ -608,13 +608,13 @@ test("corp-convert-sim#N2 취득세 감면 제외 업종을 법문대로 '부동
 });
 
 // ───────── 공통: JSON-LD·캐시 값 ─────────
-test("index.html 의 JSON-LD 가 올바른 JSON 이고 고친 스크립트의 ?v= 값이 20261226a 다", () => {
+test("index.html 의 JSON-LD 가 올바른 JSON 이고 고친 스크립트의 ?v= 값이 최신 캐시 꼬리다", () => {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(blocks.length, 1);
   const data = JSON.parse(blocks[0][1]);
   const faq = data["@graph"].find((g) => g["@type"] === "FAQPage");
   assert.equal(faq.mainEntity.length, 2);
-  assert.ok(html.includes("./calc-engine.js?v=20261226a") && html.includes("./ui.js?v=20261226a"));
+  assert.ok(html.includes("./calc-engine.js?v=ecd69743-1e7e5d") && html.includes("./ui.js?v=9770f291-1e7e5d"));
 });
 
 // ───────── 2026-12-26 교차리뷰 지적 (F1·F7·F8) ─────────
