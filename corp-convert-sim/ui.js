@@ -12,6 +12,7 @@
 
   const INT_FIELD_IDS = [
     "annualOperatingProfit",
+    "maxEmployeeMonthlyWage",
     "regionalPropertyBase",
     "familyDeductionCount",
     "otherFinancialIncome",
@@ -20,6 +21,8 @@
     "capitalAmount",
     "setupFee",
     "annualExtraCorpCost",
+    "carAcqPrice",
+    "carAnnualExpense",
   ];
 
   function fmtWon(n) {
@@ -99,6 +102,18 @@
     const soleType = $("soleHealthType").value;
     const regInput = $("regionalPropertyBase");
     regInput.disabled = soleType === "workplace";
+    if ($("maxEmployeeMonthlyWage")) {
+      $("maxEmployeeMonthlyWage").disabled = soleType !== "workplace";
+    }
+    if ($("carMode")) {
+      const carOff = $("carMode").value === "none";
+      for (const id of ["carAcqPrice", "carAnnualExpense", "carLogKept", "carGreenPlate"]) {
+        if ($(id)) $(id).disabled = carOff;
+      }
+      if ($("carBizUsePct")) {
+        $("carBizUsePct").disabled = carOff || !($("carLogKept") && $("carLogKept").checked);
+      }
+    }
 
     const bizType = $("bizType").value;
     const acqSelect = $("acqTaxMode");
@@ -124,6 +139,9 @@
       $("bizType").value = inp.bizType || "general";
       $("taxScheduleMode").value = inp.taxScheduleMode || "2027_2031_phased";
       $("soleHealthType").value = inp.soleHealthType || "regional";
+      if ($("maxEmployeeMonthlyWage")) {
+        $("maxEmployeeMonthlyWage").value = Number(inp.maxEmployeeMonthlyWage || 0).toLocaleString("ko-KR");
+      }
       $("regionalPropertyBase").value = Number(inp.regionalPropertyBase || 0).toLocaleString("ko-KR");
       $("familyDeductionCount").value = String(inp.familyDeductionCount || 1);
       $("otherFinancialIncome").value = Number(inp.otherFinancialIncome || 0).toLocaleString("ko-KR");
@@ -135,6 +153,12 @@
       $("setupFee").value = Number(inp.setupFee || 2_000_000).toLocaleString("ko-KR");
       $("annualExtraCorpCost").value = Number(inp.annualExtraCorpCost || 0).toLocaleString("ko-KR");
       $("overcrowdedRegHeavy").checked = Boolean(inp.overcrowdedRegHeavy);
+      if ($("carMode")) $("carMode").value = inp.carMode || "none";
+      if ($("carAcqPrice")) $("carAcqPrice").value = Number(inp.carAcqPrice || 0).toLocaleString("ko-KR");
+      if ($("carAnnualExpense")) $("carAnnualExpense").value = Number(inp.carAnnualExpense || 0).toLocaleString("ko-KR");
+      if ($("carLogKept")) $("carLogKept").checked = Boolean(inp.carLogKept);
+      if ($("carBizUsePct")) $("carBizUsePct").value = (Number(inp.carBizUseRatioBps ?? 10000) / 100).toFixed(1);
+      if ($("carGreenPlate")) $("carGreenPlate").checked = inp.carGreenPlate !== false;
       syncConditionalFields();
     } finally {
       isProgrammaticFill = false;
@@ -147,6 +171,13 @@
     if (!gRes.ok) preErrors.push(gRes.error);
     const dRes = parsePctToBps($("dividendPayoutPct").value, "연간 현금배당 성향", 0, 10000);
     if (!dRes.ok) preErrors.push(dRes.error);
+    const carModeVal = $("carMode") ? $("carMode").value : "none";
+    let carUseBps = 10000;
+    if (carModeVal !== "none" && $("carLogKept") && $("carLogKept").checked && $("carBizUsePct")) {
+      const cRes = parsePctToBps($("carBizUsePct").value, "업무용승용차 업무사용비율", 0, 10000);
+      if (!cRes.ok) preErrors.push(cRes.error);
+      else carUseBps = cRes.value;
+    }
 
     const propRaw = $("transferPropertyValue").value.replace(/,/g, "").trim();
     let acqMode = $("acqTaxMode").value;
@@ -159,6 +190,10 @@
       annualGrowthRateBps: gRes.ok ? gRes.value : 0,
       bizType: $("bizType").value,
       soleHealthType: $("soleHealthType").value,
+      maxEmployeeMonthlyWage:
+        $("soleHealthType").value === "workplace" && $("maxEmployeeMonthlyWage")
+          ? $("maxEmployeeMonthlyWage").value
+          : "0",
       regionalPropertyBase: $("soleHealthType").value === "workplace" ? "0" : $("regionalPropertyBase").value,
       familyDeductionCount: $("familyDeductionCount").value,
       otherFinancialIncome: $("otherFinancialIncome").value,
@@ -171,6 +206,12 @@
       setupFee: $("setupFee").value,
       annualExtraCorpCost: $("annualExtraCorpCost").value,
       taxScheduleMode: $("taxScheduleMode").value,
+      carMode: carModeVal,
+      carAcqPrice: carModeVal === "none" || !$("carAcqPrice") ? "0" : $("carAcqPrice").value,
+      carAnnualExpense: carModeVal === "none" || !$("carAnnualExpense") ? "0" : $("carAnnualExpense").value,
+      carLogKept: carModeVal !== "none" && Boolean($("carLogKept") && $("carLogKept").checked),
+      carBizUseRatioBps: carUseBps,
+      carGreenPlate: $("carGreenPlate") ? $("carGreenPlate").checked : true,
     };
 
     return { preErrors, payload };
@@ -503,6 +544,31 @@
         });
       }
     }
+
+    const anyWageFloor = res.years.some((y) => y.sole.wageFloorApplied);
+    if (anyWageFloor) {
+      alerts.push({
+        warn: false,
+        title: `직장가입 개인사업주 보수월액 하한 적용 (월 ${fmtWon(res.inputs.maxEmployeeMonthlyWage)}, 건보령 §38③1호): `,
+        body: "개인사업자의 월 환산 사업소득이 사업장 근로자 중 최고 보수월액보다 낮은 연차에는 국민건강보험법 시행령 제38조제3항제1호에 따라 해당 최고 보수월액을 하한으로 개인 건강보험료를 산출했습니다.",
+      });
+    }
+
+    const anyCarDisallowed = res.years.some((y) => y.corp.carDisallowed > 0);
+    if (anyCarDisallowed) {
+      const y0Car = res.years[0].corp;
+      alerts.push({
+        warn: true,
+        title: `업무용승용차 손금불산입 연 ${fmtWon(y0Car.carDisallowed)} 법인세 과세표준 반영 (법인세법 §27의2·부칙 §7): `,
+        body: `감가상각비 한도 연 ${fmtWon(y0Car.carDeprLimit)}(2026.12.31 이전 취득·임차 일반 800만원 / 2027.1.1 이후 일반 700만원·전기수소차 1,000만원 / 소규모 임대 400만원) 및 운행기록·연두색 번호판 요건에 따른 손금불산입 세무조정액을 법인세 과세표준에 가산했습니다.`,
+      });
+    }
+
+    alerts.push({
+      warn: false,
+      title: "2027 시행 조특법 §7 중소기업 특별세액감면 유예 신설 및 인적용역 원천세 인하 참고: ",
+      body: "2027.1.1 시행 개정으로 중소기업 특별세액감면(조특법 §7①, 최저한세 7% 적용) 일몰이 2028.12.31까지 연장되고 규모 확대로 중소기업을 졸업한 후 3년간 감면 유예(§7③, 수도권 일부 제외)가 신설되었으며, 프리랜서·강사 등 인적용역(940 업종) 사업소득 원천징수세율은 2027.1.1 지급분부터 3.3% → 2.2%(의료보건·보험모집·방문판매·음료배달 3.3% 유지, 소득세법 §129①3)로 인하됩니다.",
+    });
 
     for (const a of alerts) {
       const li = document.createElement("li");

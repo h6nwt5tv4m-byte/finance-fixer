@@ -187,6 +187,15 @@
               <span class="hint">지역가입자 선택 시에만 반영 (1억원 공제 후 등급별 점수 × 211.5원, 건보법 시행령 별표 4)</span>
             </div>
 
+            <div class="field" id="wrap-maxEmployeeMonthlyWage">
+              <label for="maxEmployeeMonthlyWage">직장가입 사업장 근로자 최고 보수월액 (선택 · 건보령 §38③1호)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="maxEmployeeMonthlyWage" name="maxEmployeeMonthlyWage" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">직장가입자 사용자 선택 시에만 반영 · 대표 월 사업소득이 이보다 낮으면 하한으로 적용(0이면 미적용)</span>
+            </div>
+
             <div class="field">
               <label for="familyDeductionCount">인적 기본공제 대상 인원 (본인 포함, §50)</label>
               <div class="input-wrap">
@@ -282,6 +291,51 @@
               <div class="check-row">
                 <input type="checkbox" id="overcrowdedRegHeavy" name="overcrowdedRegHeavy">
                 <label for="overcrowdedRegHeavy">과밀억제권역(서울·구리·성남 등) 일반업종 법인설립 등록면허세 3배 중과 적용</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="carMode">법인 업무용승용차 손금불산입 점검 (선택 · 법인세법 §27의2·부칙 §7)</label>
+              <select id="carMode" name="carMode">
+                <option value="none">점검 안 함 (차량 없음 또는 손금불산입 0원)</option>
+                <option value="pre2027_800">2026.12.31 이전 취득·임차 (감가 한도 연 800만 · 임대 400만)</option>
+                <option value="post2027_gen700">2027.1.1 이후 취득·임차 일반승용차 (감가 한도 연 700만 · 임대 400만)</option>
+                <option value="post2027_ev1000">2027.1.1 이후 취득·임차 전기·수소전기차 (감가 한도 연 1,000만 · 임대 400만)</option>
+              </select>
+              <span class="hint">차량 비용은 영업이익 산출 시 이미 차감된 것으로 보고 손금불산입 세무조정액만 법인세 과표에 가산</span>
+            </div>
+
+            <div class="field">
+              <label for="carAcqPrice">업무용승용차 취득가액 (5년 정액 감가상각 기준)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="carAcqPrice" name="carAcqPrice" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">8,000만원 이상 미부착 시 전액 불산입</span>
+            </div>
+
+            <div class="field">
+              <label for="carAnnualExpense">업무용승용차 연간 관련비용 (감가상각비 포함)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="carAnnualExpense" name="carAnnualExpense" value="0" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">운행기록 미작성 시 일반 1,500만 / 소규모 임대 500만 한도</span>
+            </div>
+
+            <div class="field">
+              <label for="carBizUsePct">운행기록부 업무사용비율 및 번호판 요건</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="decimal" id="carBizUsePct" name="carBizUsePct" value="100.0" autocomplete="off">
+                <span class="unit">%</span>
+              </div>
+              <div class="check-row">
+                <input type="checkbox" id="carLogKept" name="carLogKept">
+                <label for="carLogKept">운행기록부 작성 (체크 시 위 업무사용비율 반영)</label>
+              </div>
+              <div class="check-row">
+                <input type="checkbox" id="carGreenPlate" name="carGreenPlate" checked>
+                <label for="carGreenPlate">연두색 전용 번호판 부착(또는 8,000만원 미만)</label>
               </div>
             </div>
           </div>
@@ -427,7 +481,7 @@
   </nav>
 </footer>
 
-  <script src="./calc-engine.js?v=ecd69743-1e7e5d"></script>
-  <script src="./ui.js?v=9770f291-1e7e5d"></script>
+  <script src="./calc-engine.js?v=da5300de-5885b3"></script>
+  <script src="./ui.js?v=9d53605e-5885b3"></script>
 </body>
 </html>

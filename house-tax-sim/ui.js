@@ -11,7 +11,7 @@ import {
   formatKoreanShort,
   formatKrw,
   formatSignedKrw,
-} from "./calc-engine.js?v=20261226a";
+} from "./calc-engine.js?v=20261229a";
 
 const MONEY_KEYS = ["marketPrice", "assessedValue", "acqPrice", "expenses", "debt", "priorDeductionUsed"];
 
@@ -36,6 +36,10 @@ const CAUTION_LIST = [
 const state = {
   unitScale: 10_000, // 기본 만 원 단위 (10,000원), 1로 전환 시 원 단위
   segValues: {
+    transferYear: 2026,
+    roundingMode: "standard_round",
+    saleToNonRelatedParty: false,
+    skipSurchargeExempt: false,
     regulatedZone: true,
     over85Sqm: false,
     donorHomes: 1,
@@ -186,6 +190,12 @@ function syncConditionalFields() {
   $("grp-cgtHeavyExempt").hidden = !showCgtExempt;
 
   $("grp-marriageDed").hidden = !relSpec.allowsMarriageDeduction;
+  if ($("grp-skipSurchargeExempt")) {
+    $("grp-skipSurchargeExempt").hidden = !relSpec.isGenerationSkip;
+  }
+  if ($("grp-saleToNonRelatedParty")) {
+    $("grp-saleToNonRelatedParty").hidden = !(sv.transferYear === 2027 && rel !== "non_relative" && sv.donorHomes === 1);
+  }
 
   $("grp-acquirerTempTwoHome").hidden = !showAcqTemp2;
 
@@ -347,6 +357,10 @@ function collectFormInput() {
     priorHomeRegulated: sv.priorHomeRegulated,
     debtAssumptionProven: relSpec.isImmediateFamily ? sv.debtAssumptionProven : true,
     acquirerDebtProof: relSpec.isImmediateFamily && sv.debtAssumptionProven ? sv.acquirerDebtProof : true,
+    transferYear: sv.transferYear,
+    roundingMode: sv.roundingMode,
+    saleToNonRelatedParty: sv.transferYear === 2027 && rel !== "non_relative" && sv.donorHomes === 1 ? sv.saleToNonRelatedParty : false,
+    skipSurchargeExempt: relSpec.isGenerationSkip ? sv.skipSurchargeExempt : false,
   };
 
   return { ok: true, payload };
@@ -467,6 +481,10 @@ function applyInputObjectToForm(inp) {
   setSegGroupValue("seg-priorHomeRegulated", "priorHomeRegulated", inp.priorHomeRegulated, (v) => v === "true");
   setSegGroupValue("seg-debtProven", "debtAssumptionProven", inp.debtAssumptionProven, (v) => v === "true");
   setSegGroupValue("seg-acquirerDebtProof", "acquirerDebtProof", inp.acquirerDebtProof, (v) => v === "true");
+  setSegGroupValue("seg-transferYear", "transferYear", inp.transferYear === 2027 ? 2027 : 2026, Number);
+  setSegGroupValue("seg-roundingMode", "roundingMode", inp.roundingMode === "nts_trunc" ? "nts_trunc" : "standard_round", String);
+  setSegGroupValue("seg-saleToNonRelatedParty", "saleToNonRelatedParty", inp.saleToNonRelatedParty === true, (v) => v === "true");
+  setSegGroupValue("seg-skipSurchargeExempt", "skipSurchargeExempt", inp.skipSurchargeExempt === true, (v) => v === "true");
 
   syncConditionalFields();
 }
@@ -694,11 +712,15 @@ function renderResult(res) {
         "0원",
         {
           text: formatKrw(sB.giftTax.finalGiftTax),
-          note: sB.giftTax.belowTaxFloor ? "과세최저한(50만 미만)" : `과표 ${formatKoreanShort(sB.giftTax.taxBase)} · 세율 ${sB.giftTax.bracketRatePct}%`,
+          note: sB.giftTax.belowTaxFloor
+            ? "과세최저한(50만 미만)"
+            : `과표 ${formatKoreanShort(sB.giftTax.taxBase)} · 세율 ${sB.giftTax.bracketRatePct}%${sB.giftTax.skipSurchargeRatePct > 0 ? ` · 세대생략 +${sB.giftTax.skipSurchargeRatePct}%` : ""}`,
         },
         {
           text: formatKrw(sC.giftTax.finalGiftTax),
-          note: sC.giftTax.belowTaxFloor ? "과세최저한(50만 미만)" : `과표 ${formatKoreanShort(sC.giftTax.taxBase)} · 세율 ${sC.giftTax.bracketRatePct}%`,
+          note: sC.giftTax.belowTaxFloor
+            ? "과세최저한(50만 미만)"
+            : `과표 ${formatKoreanShort(sC.giftTax.taxBase)} · 세율 ${sC.giftTax.bracketRatePct}%${sC.giftTax.skipSurchargeRatePct > 0 ? ` · 세대생략 +${sC.giftTax.skipSurchargeRatePct}%` : ""}`,
         },
       ],
     },
@@ -1053,6 +1075,10 @@ function resetForm() {
   setSegGroupValue("seg-priorHomeRegulated", "priorHomeRegulated", true, (v) => v === "true");
   setSegGroupValue("seg-debtProven", "debtAssumptionProven", true, (v) => v === "true");
   setSegGroupValue("seg-acquirerDebtProof", "acquirerDebtProof", true, (v) => v === "true");
+  setSegGroupValue("seg-transferYear", "transferYear", 2026, Number);
+  setSegGroupValue("seg-roundingMode", "roundingMode", "standard_round", String);
+  setSegGroupValue("seg-saleToNonRelatedParty", "saleToNonRelatedParty", false, (v) => v === "true");
+  setSegGroupValue("seg-skipSurchargeExempt", "skipSurchargeExempt", false, (v) => v === "true");
   syncConditionalFields();
 }
 
@@ -1144,6 +1170,10 @@ function init() {
   bindSegGroup("seg-priorHomeRegulated", "priorHomeRegulated", (v) => v === "true");
   bindSegGroup("seg-debtProven", "debtAssumptionProven", (v) => v === "true");
   bindSegGroup("seg-acquirerDebtProof", "acquirerDebtProof", (v) => v === "true");
+  bindSegGroup("seg-transferYear", "transferYear", Number);
+  bindSegGroup("seg-roundingMode", "roundingMode", String);
+  bindSegGroup("seg-saleToNonRelatedParty", "saleToNonRelatedParty", (v) => v === "true");
+  bindSegGroup("seg-skipSurchargeExempt", "skipSurchargeExempt", (v) => v === "true");
 
   $("sim-form").addEventListener("submit", (ev) => {
     ev.preventDefault();

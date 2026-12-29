@@ -307,10 +307,10 @@ test("P2-F14: 차량 유지비(감가 포함)가 취득가 5년 정액 감가상
 test("P2-F15: 최대주주 20% 할증 시 구법 대비 주당 차이도 할증 후 기준으로 일치한다", () => {
   const r = ev("unlisted-stock", 1, { companySize: "일반", isMajorShareholder: true, majorPremiumExempt: "해당없음", heldOverOneYear: true });
   const v = val(r, "val");
-  assert.equal(v.finalPricePerShare, 87_202);
+  assert.equal(v.finalPricePerShare, 87_199); // floor(72,666 × 1.2) = 87,199
   assert.equal(v.oldFinalPricePerShare, 60_000);
-  assert.equal(v.reformDiffPerShare, 27_202);
-  assert.match(r.view.headline, /주당 27,202원 상승/);
+  assert.equal(v.reformDiffPerShare, 27_199);
+  assert.match(r.view.headline, /주당 27,199원 상승/);
   assert.match(alertsText(r), /60,000원/);
 });
 

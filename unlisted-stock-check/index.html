@@ -244,6 +244,7 @@
                 <option value="normal">일반 계속법인 (사업개시 3년 이상)</option>
                 <option value="under_3yr">사업개시 전 또는 3년 미만 법인 (§54④2호 → 순자산 100%)</option>
                 <option value="liquidation">휴폐업 · 존속기한 3년 이내 · 사업 계속 곤란 (청산 확정 전 · §54④1·2·6호 → 순자산 100% · 할증은 적용)</option>
+                <option value="remaining_3yr">정관상 잔여 존속기한 3년 이내 단독 (§54④6호 → 순자산 100% · 영업권 합산 가능 · 할증은 적용)</option>
                 <option value="liquidation_confirmed">신고기한 내 청산 확정 (확정 후 청산절차 진행 중 포함 · 순자산 100% · 할증 배제 §53⑧6호)</option>
                 <option value="consecutive_losses_nav100">[구법 비교용·2018.2 삭제] 3년 연속결손 순자산 100% (2026 현행은 일반 계속법인 80% 하한 + 결손 할증배제)</option>
               </select>
@@ -276,6 +277,19 @@
                 <input type="checkbox" id="has3YrTaxDeficit">
                 <label for="has3YrTaxDeficit">직전 3년 내 계속 법인세법 §14② 결손금 존재 (할증 배제 · §53⑧1호)</label>
               </div>
+              <div class="check-row">
+                <input type="checkbox" id="includeGoodwill">
+                <label for="includeGoodwill">순자산가액에 영업권 미포함 → 상증령 §55③·§59② 영업권 평가액 자동 계산·가산</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="equityForGoodwill">영업권 산정용 자기자본 (선택 · 기본통칙 63-59…2)</label>
+              <div class="input-wrap">
+                <input type="text" inputmode="numeric" id="equityForGoodwill" value="" placeholder="비우면 위 순자산가액 사용(음수 시 0원 하한)" autocomplete="off">
+                <span class="unit">원</span>
+              </div>
+              <span class="hint">영업권 자동 가산 체크 시에만 사용 · 청산·휴폐업·3년 미만·부동산 80%↑·3년 계속 결손법인은 법령상 자동 제외(§55③)</span>
             </div>
           </div>
         </div>
@@ -410,6 +424,10 @@
               <div class="check-row">
                 <input type="checkbox" id="heldUnder1Year">
                 <label for="heldUnder1Year">보유기간 1년 미만 (비중소 대주주 시 30% 단기세율)</label>
+              </div>
+              <div class="check-row">
+                <input type="checkbox" id="untaxedSourceNonCancel">
+                <label for="untaxedSourceNonCancel">2027 취득분 중 법인세 미과세 재원 + 비소각 목적 (배당가산 11% 제외 · 소득세법 §17③1호의2)</label>
               </div>
             </div>
           </div>
@@ -551,7 +569,7 @@
   </nav>
 </footer>
 
-  <script src="./calc-engine.js?v=deabc096-1e7e5d"></script>
-  <script src="./ui.js?v=e801931a-1e7e5d"></script>
+  <script src="./calc-engine.js?v=6aa9f694-5885b3"></script>
+  <script src="./ui.js?v=bcac124d-5885b3"></script>
 </body>
 </html>

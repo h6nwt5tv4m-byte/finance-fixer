@@ -31,7 +31,7 @@
   "use strict";
 
   const AS_OF_DATE = "2026-12-26";
-  const ENGINE_VERSION = "2026.12.26-lawfix";
+  const ENGINE_VERSION = "2026.12.29-2027law";
   const MAX_SIM_KRW = 1_000_000_000_000_000n; // 1,000조 원 (합산 시 안전 정수 범위 별도 검사)
   const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
 
@@ -536,6 +536,28 @@
     if (soleHealthType !== "regional" && soleHealthType !== "workplace") {
       errors.push("개인사업자 건강보험 구분(soleHealthType)은 'regional' 또는 'workplace'여야 합니다.");
     }
+    const maxEmployeeMonthlyWage = getBig("maxEmployeeMonthlyWage", "사업장 근로자 최고 보수월액", 0n, MAX_SIM_KRW, 0n);
+
+    // 업무용승용차 손금불산입 (선택: 기본 'none'으로 기존 사례·테스트 100% 하위호환)
+    // 법인세법 §27조의2③~⑤ · 부칙(제22148호) §7: 2026.12.31 이전 취득·임차분 일반 800만 / 2027.1.1 이후 일반 700만·전기수소차 1,000만 (소규모 임대법인 400만 고정)
+    const carMode = raw.carMode === undefined ? "none" : raw.carMode;
+    if (!["none", "pre2027_800", "post2027_gen700", "post2027_ev1000"].includes(carMode)) {
+      errors.push("업무용승용차 구분(carMode)이 올바르지 않습니다.");
+    }
+    const carAcqPrice = getBig("carAcqPrice", "업무용승용차 취득가액", 0n, MAX_SIM_KRW, 0n);
+    const carAnnualExpense = getBig("carAnnualExpense", "업무용승용차 연간 관련비용(감가 포함)", 0n, MAX_SIM_KRW, 0n);
+    const carBizUseRatioBps = getBig("carBizUseRatioBps", "운행기록부 업무사용비율(bps)", 0n, 10000n, 10000n);
+    if (raw.carLogKept !== undefined && typeof raw.carLogKept !== "boolean") {
+      errors.push("운행기록부 작성 여부(carLogKept)는 불리언이어야 합니다.");
+    }
+    if (raw.carGreenPlate !== undefined && typeof raw.carGreenPlate !== "boolean") {
+      errors.push("연두색 번호판 부착 여부(carGreenPlate)는 불리언이어야 합니다.");
+    }
+    const carLogKept = Boolean(raw.carLogKept);
+    const carGreenPlate = raw.carGreenPlate === undefined ? true : Boolean(raw.carGreenPlate);
+    if (carMode !== "none" && carAcqPrice > 0n && carAnnualExpense > 0n && carAnnualExpense < carAcqPrice / 5n) {
+      errors.push("업무용승용차 연간 관련비용(감가상각비 포함)이 취득가액 5년 정액 감가상각비(취득가 ÷ 5)보다 작습니다.");
+    }
 
     const acqTaxMode = raw.acqTaxMode === undefined ? (transferPropertyValue > 0n ? "general_46" : "none") : raw.acqTaxMode;
     if (!["none", "sec32_relief50", "general_46", "overcrowded_relief50_55", "overcrowded_94"].includes(acqTaxMode)) {
@@ -571,6 +593,7 @@
         annualGrowthRateBps,
         bizType,
         soleHealthType,
+        maxEmployeeMonthlyWage,
         regionalPropertyBase,
         familyDeductionCount,
         otherFinancialIncome,
@@ -583,6 +606,12 @@
         setupFee,
         annualExtraCorpCost,
         taxScheduleMode,
+        carMode,
+        carAcqPrice,
+        carAnnualExpense,
+        carLogKept,
+        carBizUseRatioBps,
+        carGreenPlate,
       },
     };
   }
@@ -796,9 +825,13 @@
       let soleExtraFinSocial = 0n;
       let bizExpenseDed = 0n;
 
+      let soleWageFloorApplied = false;
       if (v.soleHealthType === "workplace") {
         const soleHealthMonthCap = HEALTH_HALF_CAP * 2n;
-        const rawSoleHealthM = (mIncBiz * 719n) / 10000n;
+        // 국민건강보험법 시행령 §38③1호: 직장가입 개인사업장 사용자의 보수월액이 사업장 근로자 최고 보수월액보다 낮으면 그 최고 보수월액을 하한으로 적용
+        const effBizMonthBase = mIncBiz >= v.maxEmployeeMonthlyWage ? mIncBiz : v.maxEmployeeMonthlyWage;
+        soleWageFloorApplied = v.maxEmployeeMonthlyWage > mIncBiz;
+        const rawSoleHealthM = (effBizMonthBase * 719n) / 10000n;
         const soleHealthBiz = (rawSoleHealthM < soleHealthMonthCap ? rawSoleHealthM : soleHealthMonthCap) * 12n;
         const soleLtcBiz = calcLtcFromHealthBig(soleHealthBiz);
         bizExpenseDed = soleHealthBiz + soleLtcBiz;
@@ -896,18 +929,52 @@
       const ceoSocialEmployee = corpSocialEmployer;
 
       const corpPreTaxIncome = P_t - S - corpSocialEmployer - v.annualExtraCorpCost;
+
+      // 업무용승용차 세무조정 손금불산입 (법인세법 §27조의2③~⑤ · 시행령 §50조의2 · 부칙 제22148호 §7)
+      let carDisallowed = 0n;
+      let carDeprLimit = 0n;
+      if (v.carMode !== "none" && v.carAnnualExpense > 0n) {
+        const noLogLimit = isSmallRental ? 5_000_000n : 15_000_000n;
+        carDeprLimit = isSmallRental
+          ? 4_000_000n
+          : v.carMode === "post2027_ev1000"
+          ? 10_000_000n
+          : v.carMode === "post2027_gen700"
+          ? 7_000_000n
+          : 8_000_000n;
+        if (v.carAcqPrice >= 80_000_000n && !v.carGreenPlate) {
+          carDisallowed = v.carAnnualExpense;
+        } else {
+          const annualDepr = v.carAcqPrice / 5n;
+          let nonBizDisallowed = 0n;
+          let bizDepr = 0n;
+          if (v.carLogKept) {
+            const bizExp = (v.carAnnualExpense * v.carBizUseRatioBps) / 10000n;
+            nonBizDisallowed = v.carAnnualExpense - bizExp;
+            bizDepr = (annualDepr * v.carBizUseRatioBps) / 10000n;
+          } else {
+            nonBizDisallowed = v.carAnnualExpense > noLogLimit ? v.carAnnualExpense - noLogLimit : 0n;
+            bizDepr = v.carAnnualExpense > noLogLimit ? (annualDepr * noLogLimit) / v.carAnnualExpense : annualDepr;
+          }
+          const deprExcess = bizDepr > carDeprLimit ? bizDepr - carDeprLimit : 0n;
+          const sumDisallowed = nonBizDisallowed + deprExcess;
+          carDisallowed = sumDisallowed < v.carAnnualExpense ? sumDisallowed : v.carAnnualExpense;
+        }
+      }
+
+      const taxableIncomeBeforeLoss = corpPreTaxIncome + carDisallowed;
       let lossUsed = 0n;
       let corpTaxBase = 0n;
-      if (corpPreTaxIncome <= 0n) {
-        lossCarryforward += -corpPreTaxIncome;
+      if (taxableIncomeBeforeLoss <= 0n) {
+        lossCarryforward += -taxableIncomeBeforeLoss;
         corpTaxBase = 0n;
       } else {
         // 법인세법 §13① 단서: 이월결손금 공제는 각 사업연도 소득의 80% 한도(중소기업 100%).
         // 소규모 부동산임대 등 법인은 조특령 §2①5호로 중소기업이 아니므로 80%.
-        const lossLimit = isSmallRental ? (corpPreTaxIncome * 80n) / 100n : corpPreTaxIncome;
+        const lossLimit = isSmallRental ? (taxableIncomeBeforeLoss * 80n) / 100n : taxableIncomeBeforeLoss;
         lossUsed = lossCarryforward < lossLimit ? lossCarryforward : lossLimit;
         lossCarryforward -= lossUsed;
-        corpTaxBase = corpPreTaxIncome - lossUsed;
+        corpTaxBase = taxableIncomeBeforeLoss - lossUsed;
       }
 
       const corpTaxObj = calcCorpTaxBig(corpTaxBase, isSmallRental);
@@ -974,6 +1041,7 @@
           pension: toSafeNum(solePension),
           healthAndLtc: toSafeNum(soleSocialTotal - solePension),
           extraFinSocial: toSafeNum(soleExtraFinSocial),
+          wageFloorApplied: soleWageFloorApplied,
           socialTotal: toSafeNum(soleSocialTotal),
           netCash: toSafeNum(soleNetCash),
           cumNetCash: toSafeNum(soleCumNetCash),
@@ -982,6 +1050,8 @@
           ceoSalary: toSafeNum(S),
           corpSocialEmployer: toSafeNum(corpSocialEmployer),
           corpPreTaxIncome: toSafeNum(corpPreTaxIncome),
+          carDisallowed: toSafeNum(carDisallowed),
+          carDeprLimit: toSafeNum(carDeprLimit),
           lossUsed: toSafeNum(lossUsed),
           endingLossCarryforward: toSafeNum(lossCarryforward),
           corpTaxBase: toSafeNum(corpTaxBase),
@@ -1132,6 +1202,7 @@
         annualGrowthRateBps: toSafeNum(validated.data.annualGrowthRateBps),
         bizType: validated.data.bizType,
         soleHealthType: validated.data.soleHealthType,
+        maxEmployeeMonthlyWage: toSafeNum(validated.data.maxEmployeeMonthlyWage),
         regionalPropertyBase: toSafeNum(validated.data.regionalPropertyBase),
         familyDeductionCount: toSafeNum(validated.data.familyDeductionCount),
         otherFinancialIncome: toSafeNum(validated.data.otherFinancialIncome),
@@ -1144,6 +1215,12 @@
         setupFee: toSafeNum(validated.data.setupFee),
         annualExtraCorpCost: toSafeNum(validated.data.annualExtraCorpCost),
         taxScheduleMode: validated.data.taxScheduleMode,
+        carMode: validated.data.carMode,
+        carAcqPrice: toSafeNum(validated.data.carAcqPrice),
+        carAnnualExpense: toSafeNum(validated.data.carAnnualExpense),
+        carLogKept: validated.data.carLogKept,
+        carBizUseRatioBps: toSafeNum(validated.data.carBizUseRatioBps),
+        carGreenPlate: validated.data.carGreenPlate,
       },
       ...core,
       sensitivity: includeSensitivity ? buildSensitivityGrid(validated.data) : [],

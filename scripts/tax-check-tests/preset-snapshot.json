@@ -1,6 +1,6 @@
 {
-  "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다. 2026-12-26: burdened-gift 2번은 세목별 세액의 10원 미만 버림(국고금 관리법 §47① · 지방세기본법 §59)을 반영해 372,267,667 → 372,267,660, 절세액 67,532,333 → 67,532,340 으로 바꿨다(손계산은 law-audit-1226-a.test.mjs, 이 사례를 인용한 칼럼 없음). 2026-12-26: unlisted-stock 3종 입력에 부동산 비율 판정용 자산총액(bookAssetTotal, 세무상 장부가액 기준 — 소득세법 시행령 §158④ · 기획재정부 조세법령운용과-1086)을 추가했다. 값은 종전 분모(총자산가액)와 같게 두어 출력은 그대로다(근거 시험은 law-audit-1226-b.test.mjs).",
-  "schemaVersion": "20261228a",
+  "note": "대표 사례(프리셋)의 입력·전제·출력·칼럼 위치 고정본. 출력은 공개판 a4f253d 와 1원 단위로 같은 값(차단한 항목 제외)이며, 바꾸려면 조문 손계산 근거와 칼럼 수정이 같은 커밋에 있어야 한다. 2026-12-26: burdened-gift 2번은 세목별 세액의 10원 미만 버림(국고금 관리법 §47① · 지방세기본법 §59)을 반영해 372,267,667 → 372,267,660, 절세액 67,532,333 → 67,532,340 으로 바꿨다(손계산은 law-audit-1226-a.test.mjs, 이 사례를 인용한 칼럼 없음). 2026-12-26: unlisted-stock 3종 입력에 부동산 비율 판정용 자산총액(bookAssetTotal, 세무상 장부가액 기준 — 소득세법 시행령 §158④ · 기획재정부 조세법령운용과-1086)을 추가했다. 값은 종전 분모(총자산가액)와 같게 두어 출력은 그대로다(근거 시험은 law-audit-1226-b.test.mjs). 2026-12-29: unlisted-stock 1주당 순손익가치·순자산가치·가중평균액의 중간 반올림(10원 양자화)을 국고금 관리법 §47② · 별지 서식 원 미만 절사로 바로잡아 unlisted-stock-check 및 외감평가 도구와 0원 일치시키고(47,998 → 47,999, 72,668 → 72,666, 55,998 → 55,999), 칼럼 표 수치를 같은 커밋에서 함께 갱신했다.",
+  "schemaVersion": "20261229a",
   "asOfDate": "2026-12-26",
   "presets": [
     {
@@ -483,11 +483,11 @@
         "installmentType": "일반(10년)"
       },
       "outputs": {
-        "val#finalPricePerShare": 47998,
-        "opt1#total": 151484036,
-        "opt2#total": 102274950,
+        "val#finalPricePerShare": 47999,
+        "opt1#total": 151488018,
+        "opt2#total": 102277725,
         "opt3#total": 0,
-        "opt3risk": 165255312,
+        "opt3risk": 165259656,
         "inh.p1#finalTax": 574240000,
         "inh.p2#finalTax": 302640000,
         "inh.p3#finalTax": 140442143,
@@ -501,7 +501,7 @@
           "kind": "table-row",
           "row": "① 일반 중소제조 (부동산 25%)",
           "cell": 4,
-          "text": "47,998원",
+          "text": "47,999원",
           "from": "val#finalPricePerShare"
         },
         {
@@ -509,7 +509,7 @@
           "kind": "table-row",
           "row": "일반 중소제조 (거래가 4.80억)",
           "cell": 1,
-          "text": "151,484,036원",
+          "text": "151,488,018원",
           "from": "opt1#total"
         },
         {
@@ -517,7 +517,7 @@
           "kind": "table-row",
           "row": "일반 중소제조 (거래가 4.80억)",
           "cell": 2,
-          "text": "102,274,950원",
+          "text": "102,277,725원",
           "from": "opt2#total"
         },
         {
@@ -608,11 +608,11 @@
         "installmentType": "일반(10년)"
       },
       "outputs": {
-        "val#finalPricePerShare": 72668,
-        "opt1#total": 249719976,
-        "opt2#total": 170743451,
-        "opt3#total": 14875920,
-        "opt3risk": 272421792,
+        "val#finalPricePerShare": 72666,
+        "opt1#total": 249712012,
+        "opt2#total": 170737900,
+        "opt3#total": 14872040,
+        "opt3risk": 272413104,
         "inh.p1#finalTax": 1309500000,
         "inh.p2#finalTax": 744960000,
         "inh.p3#finalTax": 660985715,
@@ -626,7 +626,7 @@
           "kind": "table-row",
           "row": "② 부동산 82% 보유 법인",
           "cell": 4,
-          "text": "72,668원",
+          "text": "72,666원",
           "from": "val#finalPricePerShare"
         },
         {
@@ -634,7 +634,7 @@
           "kind": "table-row",
           "row": "부동산 82% 법인 (거래가 7.27억)",
           "cell": 1,
-          "text": "249,719,976원",
+          "text": "249,712,012원",
           "from": "opt1#total"
         },
         {
@@ -642,7 +642,7 @@
           "kind": "table-row",
           "row": "부동산 82% 법인 (거래가 7.27억)",
           "cell": 2,
-          "text": "170,743,451원",
+          "text": "170,737,900원",
           "from": "opt2#total"
         }
       ],
@@ -691,11 +691,11 @@
         "familyBizAssetValue": 3500000000
       },
       "outputs": {
-        "val#finalPricePerShare": 55998,
-        "opt1#total": 167280036,
-        "opt2#total": 110727950,
+        "val#finalPricePerShare": 55999,
+        "opt1#total": 167284018,
+        "opt2#total": 110730725,
         "opt3#total": 0,
-        "opt3risk": 182487312,
+        "opt3risk": 182491656,
         "inh.p1#finalTax": {
           "status": "na"
         },

@@ -614,7 +614,7 @@ test("index.html 의 JSON-LD 가 올바른 JSON 이고 고친 스크립트의 ?v
   const data = JSON.parse(blocks[0][1]);
   const faq = data["@graph"].find((g) => g["@type"] === "FAQPage");
   assert.equal(faq.mainEntity.length, 2);
-  assert.ok(html.includes("./calc-engine.js?v=ecd69743-1e7e5d") && html.includes("./ui.js?v=9770f291-1e7e5d"));
+  assert.ok(html.includes("./calc-engine.js?v=da5300de-5885b3") && html.includes("./ui.js?v=9d53605e-5885b3"));
 });
 
 // ───────── 2026-12-26 교차리뷰 지적 (F1·F7·F8) ─────────

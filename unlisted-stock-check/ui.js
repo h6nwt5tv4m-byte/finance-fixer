@@ -22,6 +22,7 @@
     "realEstateAssets",
     "otherStockAssets",
     "totalAssetsAppraised",
+    "equityForGoodwill",
     "gajigeupAvgBalance",
     "gajigeupReceivedInterest",
     "totalBorrowingAvgBalance",
@@ -110,6 +111,11 @@
           ? ""
           : Number(inp.totalAssetsAppraised).toLocaleString("ko-KR");
       $("companyCondition").value = inp.companyCondition || "normal";
+      $("includeGoodwill").checked = Boolean(inp.includeGoodwill);
+      $("equityForGoodwill").value =
+        inp.equityForGoodwill === null || inp.equityForGoodwill === undefined || inp.equityForGoodwill === ""
+          ? ""
+          : Number(inp.equityForGoodwill).toLocaleString("ko-KR");
       $("rule80Mode").value = inp.rule80Mode || "2026_proviso";
       $("companyScale").value = inp.companyScale || "sme";
       $("isMajorShareholder").checked = Boolean(inp.isMajorShareholder);
@@ -132,6 +138,7 @@
           : Number(inp.customTradePricePerShare).toLocaleString("ko-KR");
       $("distributableProfitLimit").value = Number(inp.distributableProfitLimit || 0).toLocaleString("ko-KR");
       $("dividendYear").value = String(inp.dividendYear || 2027);
+      $("untaxedSourceNonCancel").checked = Boolean(inp.untaxedSourceNonCancel);
       $("isCgtMajorShareholder").checked = inp.isCgtMajorShareholder !== false;
       $("heldUnder1Year").checked = Boolean(inp.heldUnder1Year);
     } finally {
@@ -146,6 +153,7 @@
 
     const customRaw = $("customTradePricePerShare").value.trim();
     const appraisedRaw = $("totalAssetsAppraised").value.trim();
+    const eqGwRaw = $("equityForGoodwill").value.trim();
 
     const payload = {
       totalIssuedShares: $("totalIssuedShares").value,
@@ -161,6 +169,8 @@
       otherStockAssets: $("otherStockAssets").value,
       totalAssetsAppraised: appraisedRaw === "" ? null : appraisedRaw,
       companyCondition: $("companyCondition").value,
+      includeGoodwill: $("includeGoodwill").checked,
+      equityForGoodwill: eqGwRaw === "" ? null : eqGwRaw,
       rule80Mode: $("rule80Mode").value,
       companyScale: $("companyScale").value,
       isMajorShareholder: $("isMajorShareholder").checked,
@@ -178,6 +188,7 @@
       customTradePricePerShare: customRaw === "" ? null : customRaw,
       distributableProfitLimit: $("distributableProfitLimit").value,
       dividendYear: $("dividendYear").value,
+      untaxedSourceNonCancel: $("untaxedSourceNonCancel").checked,
       isCgtMajorShareholder: $("isCgtMajorShareholder").checked,
       heldUnder1Year: $("heldUnder1Year").checked,
     };
@@ -340,12 +351,24 @@
         `절사 전 원시 1주당 가중평균 순손익액을 환원율 10%(0.10)로 나눈 뒤 최종 1원 미만 절사 (상증령 §54① · 시행규칙 §17)`,
         false,
       ],
+      ...(res.inputs.includeGoodwill
+        ? [
+            [
+              "영업권 평가액 자동 합산 (상증령 §55③ · §59②)",
+              fmtWon(val.goodwillAmount),
+              val.goodwillExcludedReasons && val.goodwillExcludedReasons.length > 0
+                ? `합산 제외: ${val.goodwillExcludedReasons.join(", ")}`
+                : `최근 3년 가중평균 순손익 50% − 자기자본(0원 하한 ${fmtWon(val.goodwillEquityFloored)}, 기본통칙 63-59…2) 10% 초과이익 × 5년 10% 연금현가(610510/161051, 시행규칙 §16②) → 영업권 합산 후 순자산 ${fmtWon(val.effectiveNetAsset)}`,
+              false,
+            ],
+          ]
+        : []),
       [
         "1주당 순자산가치 (0원 하한)",
         fmtWon(val.navPerShare),
         val.treasuryAsAsset
-          ? `{자기주식 외 순자산가액(${fmtWon(res.inputs.netAssetValue)}) + 자기주식 가액(${fmtWon(val.treasuryAssetValue)})} ÷ 발행주식총수${
-              res.inputs.netAssetValue < 0 ? ", 합계가 0원 이하이면 0원" : ""
+          ? `{자기주식 외 순자산가액(${fmtWon(val.effectiveNetAsset)}) + 자기주식 가액(${fmtWon(val.treasuryAssetValue)})} ÷ 발행주식총수${
+              val.effectiveNetAsset < 0 ? ", 합계가 0원 이하이면 0원" : ""
             } (상증령 §54② · §55① · 대법원 2025두33647)`
           : `순자산가액(${fmtWon(val.flooredNetAsset)}) ÷ 유효주식수 (상증령 §54② · §55①)`,
         false,
@@ -556,9 +579,26 @@
       alerts.push({
         warn: true,
         title: "2027.1.1 이후 회사 취득 자기주식 — 취득 목적과 관계없이 의제배당: ",
-        body: "2027.1.1 이후 회사가 주주에게서 직접 사들이는 자기주식은 취득 목적과 관계없이 주주의 차익이 의제배당으로 과세됩니다(소득세법 제17조제2항제1호의2, 2026.12.22 개정). 처분 목적 양도소득 비교는 2026.12.31까지 회사가 취득한 경우에만 해당합니다.",
+        body:
+          "2027.1.1 이후 회사가 주주에게서 직접 사들이는 자기주식은 취득 목적과 관계없이 주주의 차익이 의제배당으로 과세됩니다(소득세법 제17조제2항제1호의2, 2026.12.22 개정). 처분 목적 양도소득 비교는 2026.12.31까지 회사가 취득한 경우에만 해당합니다." +
+          (trea.grossUpExcludedBy17_3
+            ? " (선택 반영: 법인세 미과세 재원 + 비소각 목적 취득에 해당하여 소득세법 §17③1호의2에 따라 배당가산 11% 및 배당세액공제를 제외했습니다.)"
+            : ""),
+      });
+      alerts.push({
+        warn: trea.diagnostics.treasuryCapGift2027PriceGap,
+        title: "2027.1.1 시행 자기주식 처분·취득 자본거래 증여세 및 법인세 개정 (상증세법 §39③·§39의2② · 법인세법 §17①7·§20제3): ",
+        body:
+          "2027.1.1 이후 법인이 자기주식을 저가·고가 처분할 때는 증자 이익 증여(상증세법 §39③), 불균등·저가·고가 취득할 때는 대금지급일을 증여일로 하여 감자 이익 증여(§39의2②) 규정이 준용되므로 일반 양수도 기준(§35, 30%·3억원) 미달만으로 증여세 무위험으로 판단하면 안 됩니다. 또한 법인 단계에서는 2027.1.1 이후 자기주식 처분이익 익금불산입·처분손실 손금불산입(법인세법 §17①7·§20제3, 부칙 §3②③에 따라 2026 사업연도 상법 §342 시가 처분분 일괄 조기적용 선택 가능)이 적용되며, 상법 §461조의2 자본준비금 감액배당도 비상장법인 주주는 주식 취득가액 초과분부터 배당소득 과세(소득세법 §17④)됩니다.",
       });
     }
+
+    alerts.push({
+      warn: false,
+      title: "2027~2028 주식 평가특례 개정 참고 (상증세법 §63②4·§63④~⑥): ",
+      body:
+        "2027.1.1 이후 상속·증여분부터 대통령령으로 정하는 해외 증권시장 상장 신청 법인 주식도 상장 추진 평가특례 대상에 포함되며(상증세법 §63②4), 2028.1.1 이후에는 상장주식 최대주주 지분의 시가가 순자산가치의 80% 미만일 때 보충적 평가 하한 특례(§63④~⑥, 세부 범위는 대통령령 위임)가 시행될 예정입니다.",
+    });
 
     if (transferOk && trea.diagnostics.taxDiffDeemedMinusTransfer > 0) {
       alerts.push({

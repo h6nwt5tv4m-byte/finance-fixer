@@ -22,40 +22,41 @@ const alertText = (r) => r.view.alerts.map((a) => `${a.title} ${a.body}`).join("
 const trunc10 = (base, numer, denom, minus = 0n) => Number(((BigInt(base) * BigInt(numer) - minus) / (BigInt(denom) * 10n)) * 10n);
 
 /* ---------- 판본 ---------- */
-test("판본: 고친 파일을 부르는 ?v= 값과 구조 버전이 20261228a 다", () => {
-  assert.equal(E.SCHEMA_VERSION, "20261228a");
-  assert.ok(app.includes('from "./engine.js?v=20261228a"'));
-  assert.ok(html.includes('src="./app.js?v=20261228a"'));
-  assert.ok(html.includes('href="./tax-check.css?v=20261228a"'));
+test("판본: 고친 파일을 부르는 ?v= 값과 구조 버전이 20261229a 다", () => {
+  assert.equal(E.SCHEMA_VERSION, "20261229a");
+  assert.ok(app.includes('from "./engine.js?v=20261229a"'));
+  assert.ok(html.includes('src="./app.js?v=20261229a"'));
+  assert.ok(html.includes('href="./tax-check.css?v=20261229a"'));
   assert.ok(!html.includes("20261220e") && !app.includes("20261220e") && !engine.includes("20261220e"));
 });
 
 /* ---------- 기준 시점 · 2027년 개정 ---------- */
-test("tax-check-1#C1: 기준 문구와 2027년 이후 차단 이유가 2027.1.1부터 달라지는 다섯 규정을 밝힌다", () => {
+test("tax-check-1#C1: 기준일 모드 문구와 2027년 이후 확정 세법 계산 모드가 다섯 규정을 정확히 구분한다", () => {
   assert.match(E.BASIS_LABEL, /2027\.1\.1 이후 달라지는 규정 미반영/);
+  assert.match(E.BASIS_LABEL_2027, /2027\.1\.1 시행 확정 세법 기준/);
   const list = E.NEXT_YEAR_CHANGES;
   for (const re of [/Gross-up 11%/, /국민연금 10\.0%/, /감가상각비 한도 700만 원\(전기·수소차 1,000만 원\)/, /다주택 양도세 가산세율 인하/, /자기주식의 의제배당 과세/]) assert.match(list, re);
   // 특수관계인 양도에는 적용되지 않는 '장기거주 1주택 기본공제'는 목록에 넣지 않는다
   assert.ok(!/기본공제/.test(list));
   for (const tab of ["burdened-gift", "corp-conversion", "unlisted-stock"]) {
     const r = ev(tab, 0, { timing: "2027이후" });
-    assert.equal(r.status, "blocked");
-    assert.ok(r.view.blocked.some((b) => b.reason.includes(list)), `${tab}: 차단 이유에 2027년 변경 목록`);
-    assert.ok(E.formatSummaryText(ev(tab, 0)).includes("2027.1.1 이후 달라지는 규정 미반영"), `${tab}: 요약 글`);
+    assert.notEqual(r.status, "blocked", `${tab}: 2027이후 계산 활성`);
+    assert.equal(r.basisLabel, E.BASIS_LABEL_2027);
+    assert.ok(E.formatSummaryText(ev(tab, 0)).includes("2027.1.1 이후 달라지는 규정 미반영"), `${tab}: 기준일 요약 글`);
   }
-  assert.match(hintOf("timing"), /2027\.1\.1 이후 달라지는 규정\(\$\{E\.NEXT_YEAR_CHANGES\}\)은 반영하지 않습니다/);
-  assert.match(faqText("세금 신고나 등기"), /2027\.1\.1 이후 달라지는 규정\(배당 Gross-up 11%, 국민연금 10\.0%, 업무용승용차 감가상각비 한도 700만 원·전기·수소차 1,000만 원, 조정대상지역 다주택 양도세 가산세율 인하, 회사가 주주에게서 직접 사들이는 자기주식의 의제배당 과세\)은 반영하지 않습니다/);
+  assert.match(hintOf("timing"), /2027\.1\.1 시행 확정 세법\(\$\{E\.NEXT_YEAR_CHANGES\}\) 모드를 선택해 계산합니다/);
+  assert.match(faqText("세금 신고나 등기"), /2027\.1\.1 시행 확정 세법\(2027년 이후 모드: 배당 Gross-up 11%, 국민연금 10\.0%, 업무용승용차 감가상각비 한도 700만 원·전기·수소차 1,000만 원/);
   const box = html.slice(html.indexOf('class="disclaimer-box"'));
-  assert.match(box, /2027\.1\.1 이후 달라지는 규정\(배당 Gross-up 11%/);
+  assert.match(box, /2027\.1\.1 시행 확정 세법\(2027년 이후 모드: 배당 Gross-up 11%/);
 });
 
-test("tax-check-1#C16 · tax-check-1#C76: 국민연금 2027.1.1 10.0%(사업장 각 5.0%)를 고정 문구에 함께 적고 2026년 계산은 그대로다", () => {
+test("tax-check-1#C16 · tax-check-1#C76: 국민연금 2027.1.1 10.0%(사업장 각 5.0%)를 고정 문구에 함께 적고 기준일 2026년 계산은 그대로다", () => {
   // 국민연금법 부칙 <제20903호> §4①: 2026년 1만분의 475, 2027년 1만분의 500(각각)
   assert.equal(E.RATES_2026.pensionRateHalf, 475 / 10000);
   assert.equal(E.RATES_2026.pensionRateTotal, (475 * 2) / 10000);
   assert.match(E.TAB_MAP["corp-conversion"].subtitle, /연금 9\.5%\(2027\.1\.1부터 10\.0% — 미반영\)/);
   assert.match(faqText("법인전환 시 법인세와 4대보험"), /국민연금 9\.5%\(2027\.1\.1부터 10\.0%, 사업장 본인·회사 각 5\.0% — 이 도구에는 미반영\)/);
-  assert.match(html, /연금 9\.5%\(2027년 10\.0% 미반영\)/);
+  assert.match(html, /연금 9\.5%\(2027년 10\.0% 선택 반영\)/);
   assert.ok(!/연금 9\.5% · 연부연납/.test(html), "머리말에 2027년 요율 없이 9.5%만 적은 옛 문구");
   assert.match(engine, /2027년은 각 1만분의 500/);
 });
@@ -72,8 +73,8 @@ test("tax-check-1#C24: 업무용승용차 감가상각비 한도 2027.1.1 700만
   assert.equal(E.RATES_2026.carDeprSmallRental, 4_000_000);
   assert.match(E.NEXT_YEAR_CHANGES, /업무용승용차 감가상각비 한도 700만 원\(전기·수소차 1,000만 원\)/);
   assert.match(engine, /2027\.1\.1 시행 개정\(2026\.12\.22\)은 700만 원\(전기·수소전기자동차 1,000만 원\)/);
-  assert.match(hintOf("carIncludesDepr"), /2027\.1\.1 시행 개정 한도\(일반 700만 · 전기·수소차 1,000만 원, 법인세법 §27조의2③\)는 반영하지 않습니다/);
-  // 부칙 적용례를 원문으로 확인하지 못했으므로 '종전 취득분 800만 원 유지' 같은 경과조치 문구는 쓰지 않는다
+  assert.match(hintOf("carIncludesDepr"), /2027\.1\.1 시행 개정 한도\(일반 700만 · 전기·수소차 1,000만/);
+  // NEXT_YEAR_CHANGES 요약 목록에는 경과조치를 줄여 넣지 않고 부칙 §7은 입력 안내에 원문대로 적는다
   assert.ok(!/종전 취득분|시행 전 취득/.test(E.NEXT_YEAR_CHANGES));
 });
 

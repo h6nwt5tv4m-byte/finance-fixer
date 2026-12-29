@@ -86,18 +86,18 @@ test("P1-F3: 연속 갱신 총 1년 이상 계약자는 상시근로자에 포�
 });
 
 test("P1-F4: 처분목적 비상장주식 양도세 과세표준에서 증권거래세를 필요경비 공제(소득세법 시행령 §163⑤1호가목)", () => {
-  // 첫 프리셋: 거래가 479,980,000, 차익 429,980,000, 거래세 1,679,930 → 과표 425,800,070, 총부담 102,274,950 (종전 102,736,930 아님)
+  // 첫 프리셋: 거래가 479,990,000, 차익 429,990,000, 거래세 1,679,965 → 과표 425,810,035, 총부담 102,277,725
   const p0 = val(ev("unlisted-stock", 0), "opt2");
-  assert.equal(p0.stt, 1_679_930);
-  assert.equal(p0.taxBase, 425_800_070);
-  assert.equal(p0.natTax, 91_450_018);
-  assert.equal(p0.total, 102_274_950);
+  assert.equal(p0.stt, 1_679_965);
+  assert.equal(p0.taxBase, 425_810_035);
+  assert.equal(p0.natTax, 91_452_509);
+  assert.equal(p0.total, 102_277_725);
 
-  // 두 번째 프리셋: 거래가 726,680,000, 거래세 2,543,380 → 과표 671,636,620, 총부담 170,743,451 (종전 171,442,880 아님)
+  // 두 번째 프리셋: 거래가 726,660,000, 거래세 2,543,310 → 과표 671,616,690, 총부담 170,737,900
   const p1 = val(ev("unlisted-stock", 1), "opt2");
-  assert.equal(p1.stt, 2_543_380);
-  assert.equal(p1.taxBase, 671_636_620);
-  assert.equal(p1.total, 170_743_451);
+  assert.equal(p1.stt, 2_543_310);
+  assert.equal(p1.taxBase, 671_616_690);
+  assert.equal(p1.total, 170_737_900);
 });
 
 test("P1-M1: 비친족 월평균 상시근로자 수 소수 입력 허용 및 0.01명 미만 버림(법인령 §42⑤ · 조특령 §26조의4③)", () => {
@@ -292,11 +292,11 @@ test("P2-M6: 정관상 잔여 존속기한 3년 이내 법인 순자산 100% 단
   const spec = E.FIELD_SPECS["unlisted-stock"].find((s) => s.name === "under3YearsOrLiquidating");
   assert.match(spec.label, /정관상 잔여 존속기한 3년 이내/);
   assert.match(src("app.js"), /상증령 §54④1·2·6호/);
-  // 리뷰 사례: 첫 주식 프리셋에서 잔여 존속기한 3년 이내 해당 → 47,998원이 아니라 순자산가치 40,000원(보유 20억)
+  // 리뷰 사례: 첫 주식 프리셋에서 잔여 존속기한 3년 이내 해당 → 47,999원이 아니라 순자산가치 40,000원(보유 20억)
   const r = ev("unlisted-stock", 0, { under3YearsOrLiquidating: true });
   assert.equal(val(r, "val").finalPricePerShare, 40_000);
   assert.equal(val(r, "val").heldTotalValue, 2_000_000_000);
-  assert.ok(!shownText(r).includes("47,998원"));
+  assert.ok(!shownText(r).includes("47,999원"));
 });
 
 test("P2-M8: 미혼 30세 미만 독립생계 세대 분리 예외를 수증자 주택 수 도움말에 명시(지방세법 시행령 §28조의3②1호)", () => {

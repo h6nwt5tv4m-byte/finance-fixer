@@ -41,7 +41,7 @@
   "use strict";
 
   const AS_OF_DATE = "2026-12-26";
-  const ENGINE_VERSION = "2026.12.26-lawfix";
+  const ENGINE_VERSION = "2026.12.29-2027law";
   const MAX_VAL_KRW = 1_000_000_000_000_000n; // 1,000조 원
   const MAX_SHARES = 100_000_000_000n;        // 1,000억 주
   const MAX_SAFE_BIG = BigInt(Number.MAX_SAFE_INTEGER);
@@ -385,8 +385,20 @@
     }
 
     const companyCondition = raw.companyCondition === undefined ? "normal" : raw.companyCondition;
-    if (!["normal", "under_3yr", "liquidation", "liquidation_confirmed", "consecutive_losses_nav100"].includes(companyCondition)) {
+    if (!["normal", "under_3yr", "liquidation", "liquidation_confirmed", "remaining_3yr", "consecutive_losses_nav100"].includes(companyCondition)) {
       errors.push("법인 상태 구분(companyCondition)이 올바르지 않습니다.");
+    }
+
+    if (raw.includeGoodwill !== undefined && typeof raw.includeGoodwill !== "boolean") {
+      errors.push("영업권 자동 합산 여부(includeGoodwill)는 불리언이어야 합니다.");
+    }
+    const includeGoodwill = Boolean(raw.includeGoodwill);
+    let equityForGoodwill = null;
+    const rawEqGw = typeof raw.equityForGoodwill === "string" ? raw.equityForGoodwill.trim() : raw.equityForGoodwill;
+    if (rawEqGw !== null && rawEqGw !== undefined && rawEqGw !== "") {
+      const eqRes = parseStrictBigInt(rawEqGw, { field: "영업권 산정용 자기자본(자본총계)", min: -MAX_VAL_KRW, max: MAX_VAL_KRW });
+      if (!eqRes.ok) errors.push(eqRes.error);
+      else equityForGoodwill = eqRes.value;
     }
 
     const rule80Mode = raw.rule80Mode === undefined ? "2026_proviso" : raw.rule80Mode;
@@ -445,6 +457,10 @@
 
     const dividendYear = getBig("dividendYear", "배당·소각 귀속연도", 2026n, 2035n, 2027n);
     const distributableProfitLimit = getBig("distributableProfitLimit", "상법 §341 배당가능이익 한도", 0n, MAX_VAL_KRW, 0n);
+    if (raw.untaxedSourceNonCancel !== undefined && typeof raw.untaxedSourceNonCancel !== "boolean") {
+      errors.push("비과세 재원 비소각 자기주식 Gross-up 제외 여부(untaxedSourceNonCancel)는 불리언이어야 합니다.");
+    }
+    const untaxedSourceNonCancel = Boolean(raw.untaxedSourceNonCancel);
 
     if (errors.length > 0) {
       return { ok: false, code: "VALIDATION_ERROR", errors };
@@ -469,6 +485,8 @@
         realEstateAssets,
         otherStockAssets,
         companyCondition,
+        includeGoodwill,
+        equityForGoodwill,
         rule80Mode,
         companyScale,
         isMajorShareholder: Boolean(raw.isMajorShareholder),
@@ -488,6 +506,7 @@
         heldUnder1Year: Boolean(raw.heldUnder1Year),
         dividendYear,
         distributableProfitLimit,
+        untaxedSourceNonCancel,
       },
     };
   }
@@ -508,12 +527,7 @@
     const weightedProfitPerShare = weightedProfitSum <= 0n ? 0n : weightedProfitSum / (6n * N);
     const earningsValuePerShare = weightedProfitSum <= 0n ? 0n : (weightedProfitSum * 10n) / (6n * N);
 
-    // 2) 1주당 순자산가치 (음수 순자산 시 0원 하한 — 상증령 §55①) 및 80% 순자산 하한
-    const flooredNetAsset = v.netAssetValue <= 0n ? 0n : v.netAssetValue;
-    let navPerShare = flooredNetAsset / N;
-    let navFloor80PerShare = (navPerShare * 80n) / 100n;
-
-    // 3) 부동산등 비율 / 주식등 비율 정확한 정수 교차곱 경계 판정 (<50% vs >=50% vs >=80%)
+    // 2) 부동산등 비율 / 주식등 비율 정확한 정수 교차곱 경계 판정 (<50% vs >=50% vs >=80%)
     //    부동산등 비율: 장부가액 기준 자산총액(소득세법 시행령 §158④)
     //    주식등 비율: 상증세법 §60~§66 평가액 기준 자산총액(기획재정부 재산세제과-943) — 입력이 없으면 자산총액 칸 값
     const stockTotalAssets = v.stockRatioTotalAssets;
@@ -521,6 +535,41 @@
     const isRealEstate80 = v.totalAssets > 0n && v.realEstateAssets * 100n >= v.totalAssets * 80n;
     const isStock80 = stockTotalAssets > 0n && v.otherStockAssets * 100n >= stockTotalAssets * 80n;
     const isAsset80Special = isRealEstate80 || isStock80;
+
+    // 2-1) 상증세법 시행령 §55③·§59②·시행규칙 §16② 영업권 평가액 자동 합산 (선택 시)
+    //      제외 사유(§55③ 단서): ① §54④1호(청산 등)·§54④3호(부동산등 80%↑) ② §54④2호(사업개시 3년 미만·휴폐업) ③ 직전 3년 계속 법인세법상 결손법인
+    //      (※ §54④5호 주식등 80%↑ 법인 및 §54④6호 잔여 존속기한 3년 이내 법인은 영업권 합산 제외 사유가 아님)
+    //      산식: max(0, 최근 3년 순손익 가중평균액 × 50% − max(0, 자기자본) × 10%) × (610510 / 161051) 원 미만 절사 (기본통칙 63-59…2 자기자본 0원 하한)
+    const goodwillExcludedReasons = [];
+    if (v.companyCondition === "under_3yr") {
+      goodwillExcludedReasons.push("사업개시 3년 미만 법인(상증령 §55③2호·§54④2호)");
+    } else if (v.companyCondition === "liquidation" || v.companyCondition === "liquidation_confirmed") {
+      goodwillExcludedReasons.push("청산·휴폐업 등 법인(상증령 §55③1·2호·§54④1·2호)");
+    }
+    if (isRealEstate80) {
+      goodwillExcludedReasons.push("부동산등 비율 80% 이상 법인(상증령 §55③1호·§54④3호)");
+    }
+    if (v.has3YrTaxDeficit || v.companyCondition === "consecutive_losses_nav100") {
+      goodwillExcludedReasons.push("직전 3년 계속 결손법인(상증령 §55③3호)");
+    }
+
+    const goodwillEquityRaw = v.equityForGoodwill !== null ? v.equityForGoodwill : v.netAssetValue;
+    const goodwillEquityFloored = goodwillEquityRaw > 0n ? goodwillEquityRaw : 0n;
+    let goodwillAmount = 0n;
+    if (v.includeGoodwill && goodwillExcludedReasons.length === 0 && weightedProfitSum > 0n) {
+      // (weightedProfitSum / 6) * (1/2) - goodwillEquityFloored * (1/10) = (5 * weightedProfitSum - 6 * goodwillEquityFloored) / 60
+      const excessScaled60 = 5n * weightedProfitSum - 6n * goodwillEquityFloored;
+      if (excessScaled60 > 0n) {
+        goodwillAmount = (excessScaled60 * 610510n) / (60n * 161051n);
+      }
+    }
+
+    const effectiveNetAsset = v.netAssetValue + goodwillAmount;
+
+    // 3) 1주당 순자산가치 (영업권 합산 후 음수 순자산 시 0원 하한 — 상증령 §55①·③) 및 80% 순자산 하한
+    const flooredNetAsset = effectiveNetAsset <= 0n ? 0n : effectiveNetAsset;
+    let navPerShare = flooredNetAsset / N;
+    let navFloor80PerShare = (navPerShare * 80n) / 100n;
 
     // 표시용 bps (소수 둘째자리 = 1 bps 단위 정수 절사: ratio * 10000 / 자산총액)
     const realEstateRatioBps = v.totalAssets > 0n ? (v.realEstateAssets * 10000n) / v.totalAssets : 0n;
@@ -547,7 +596,7 @@
       // 세 식 모두 기울기가 1보다 작아 max(가중평균, 하한)의 해는 각 해의 큰 값과 같다. 비교는 분수 교차곱으로 한다.
       // 0원 하한(상증령 §55①)은 자기주식 가액까지 더한 순자산가액에 적용한다. 자기주식 외 순자산가액이 음수면 음수 그대로 넣는다.
       //   하한·순자산 100% 구간의 해는 0, 가중평균 구간은 자기주식을 더해도 0 이하이면 순손익가치만 남아 X = we·E ÷ 5N (두 해 중 큰 값).
-      const A = v.netAssetValue;
+      const A = effectiveNetAsset;
       const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
       let waNum = earningsWeight * W * 10n + 6n * navWeight * A;
       let waDen = 6n * (5n * N - navWeight * T);
@@ -629,6 +678,10 @@
       prePremiumPerShare = nav100PerShare;
       methodCode = "NAV_100_LIQUIDATION";
       methodLabel = "청산·휴폐업 등 순자산가치 100% (상증령 §54④1·2·6호)";
+    } else if (v.companyCondition === "remaining_3yr") {
+      prePremiumPerShare = nav100PerShare;
+      methodCode = "NAV_100_REMAINING_3YR";
+      methodLabel = "정관상 잔여 존속기한 3년 이내 순자산가치 100% (상증령 §54④6호)";
     } else if (v.companyCondition === "consecutive_losses_nav100") {
       prePremiumPerShare = nav100PerShare;
       methodCode = "NAV_100_CONSECUTIVE_LOSS";
@@ -667,7 +720,7 @@
     let treasuryAssetValue = 0n;
     if (treasuryAsAsset) {
       treasuryAssetValue = T * prePremiumPerShare;
-      const navRaw = v.netAssetValue + treasuryAssetValue;
+      const navRaw = effectiveNetAsset + treasuryAssetValue;
       const navTotal = navRaw > 0n ? navRaw : 0n;
       const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
       navPerShare = navTotal / N;
@@ -725,6 +778,11 @@
       effectiveShares: N,
       treasuryAsAsset,
       treasuryAssetValue,
+      goodwillIncluded: v.includeGoodwill && goodwillExcludedReasons.length === 0 && goodwillAmount > 0n,
+      goodwillAmount,
+      goodwillEquityFloored,
+      goodwillExcludedReasons,
+      effectiveNetAsset,
       weightedProfitPerShare,
       earningsValuePerShare,
       flooredNetAsset,
@@ -825,7 +883,9 @@
     //    dividendYear 2026 = 법인 취득과 대금 지급이 모두 2026.12.31 이전인 경우(10%). 2026년 취득·2027년 지급(종전 규정 + 11%)은
     //    따로 계산하지 않고 화면 유의사항 '계산 가정'에 밝힌다.
     const THRESHOLD = 20_000_000n;
-    const grossUpRatePct = v.dividendYear >= 2027n ? 11n : 10n;
+    // 소득세법 §17③1호의2(2027.1.1 시행): 법인세가 과세되지 아니한 재원(가목)이면서 이익잉여금을 재원으로 한 소각 목적 취득이 아닌 경우(나목) 배당가산(11%) 제외
+    const grossUpExcludedBy17_3 = v.dividendYear >= 2027n && v.untaxedSourceNonCancel;
+    const grossUpRatePct = grossUpExcludedBy17_3 ? 0n : v.dividendYear >= 2027n ? 11n : 10n;
     let deemedDivNatTax = 0n;
     let deemedDivGrossUp = 0n;
     let deemedDivCredit = 0n;
@@ -912,6 +972,7 @@
       totalAcqCost,
       gain,
       grossUpRatePct,
+      grossUpExcludedBy17_3,
       deemedDividend: {
         grossUpAmount: deemedDivGrossUp,
         dividendTaxCredit: deemedDivCredit,
@@ -950,6 +1011,10 @@
         priceGapAbs,
         unfairTxTriggered,
         giftTax35Triggered,
+        // 2027.1.1 시행 상증세법 §39③(자기주식 처분 시 증자 이익 증여 준용) · §39의2②(자기주식 취득 시 대금지급일 기준 감자 이익 증여 준용)
+        treasuryCapGift2027Applicable: v.dividendYear >= 2027n && v.treasuryActionShares > 0n,
+        treasuryCapGift2027PriceGap: v.dividendYear >= 2027n && v.treasuryActionShares > 0n && priceGapAbs > 0n,
+        corpTreasuryGainNonInclusion2027: v.dividendYear >= 2027n,
       },
     };
   }
@@ -985,6 +1050,8 @@
         realEstateAssets: toSafeNum(v.realEstateAssets),
         otherStockAssets: toSafeNum(v.otherStockAssets),
         companyCondition: v.companyCondition,
+        includeGoodwill: v.includeGoodwill,
+        equityForGoodwill: toSafeNumOrNull(v.equityForGoodwill),
         rule80Mode: v.rule80Mode,
         companyScale: v.companyScale,
         isMajorShareholder: v.isMajorShareholder,
@@ -1004,11 +1071,17 @@
         heldUnder1Year: v.heldUnder1Year,
         dividendYear: toSafeNum(v.dividendYear),
         distributableProfitLimit: toSafeNum(v.distributableProfitLimit),
+        untaxedSourceNonCancel: v.untaxedSourceNonCancel,
       },
       valuation: {
         effectiveShares: toSafeNum(valRes.effectiveShares),
         treasuryAsAsset: valRes.treasuryAsAsset,
         treasuryAssetValue: toSafeNum(valRes.treasuryAssetValue),
+        goodwillIncluded: valRes.goodwillIncluded,
+        goodwillAmount: toSafeNum(valRes.goodwillAmount),
+        goodwillEquityFloored: toSafeNum(valRes.goodwillEquityFloored),
+        goodwillExcludedReasons: valRes.goodwillExcludedReasons,
+        effectiveNetAsset: toSafeNum(valRes.effectiveNetAsset),
         weightedProfitPerShare: toSafeNum(valRes.weightedProfitPerShare),
         earningsValuePerShare: toSafeNum(valRes.earningsValuePerShare),
         flooredNetAsset: toSafeNum(valRes.flooredNetAsset),
@@ -1056,6 +1129,7 @@
         totalAcqCost: toSafeNum(treaRes.totalAcqCost),
         gain: toSafeNum(treaRes.gain),
         grossUpRatePct: toSafeNum(treaRes.grossUpRatePct),
+        grossUpExcludedBy17_3: treaRes.grossUpExcludedBy17_3,
         deemedDividend: {
           grossUpAmount: toSafeNum(treaRes.deemedDividend.grossUpAmount),
           dividendTaxCredit: toSafeNum(treaRes.deemedDividend.dividendTaxCredit),
@@ -1083,6 +1157,9 @@
           priceGapAbs: toSafeNum(treaRes.diagnostics.priceGapAbs),
           unfairTxTriggered: treaRes.diagnostics.unfairTxTriggered,
           giftTax35Triggered: treaRes.diagnostics.giftTax35Triggered,
+          treasuryCapGift2027Applicable: treaRes.diagnostics.treasuryCapGift2027Applicable,
+          treasuryCapGift2027PriceGap: treaRes.diagnostics.treasuryCapGift2027PriceGap,
+          corpTreasuryGainNonInclusion2027: treaRes.diagnostics.corpTreasuryGainNonInclusion2027,
         },
       },
     };

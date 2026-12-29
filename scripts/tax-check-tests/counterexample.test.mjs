@@ -137,7 +137,7 @@ test("P1-2: 03 배우자 10년 내 증여가 있으면 배우자 증여안과 �
   const r = ev("unlisted-stock", 1, { spousePriorGift: true });
   for (const id of ["opt3", "opt3risk"]) assert.equal(st(r, id), "out_of_scope", id);
   for (const id of ["opt1", "opt2", "cmp12"]) assert.equal(st(r, id), "ok", id);
-  notShown(r, 14_875_920, 272_421_792);
+  notShown(r, 14_872_040, 272_413_104);
 });
 
 test("P1-2: 03 상속세가 막히면 3안·2차 합산·연부연납(원금·이자·판정)이 함께 막힌다", () => {
@@ -149,14 +149,16 @@ test("P1-2: 03 상속세가 막히면 3안·2차 합산·연부연납(원금·�
   assert.ok(!/연부연납 가능|신청 불가|기간 단축 필요/.test(shownText(r)));
 });
 
-test("P1-2·P1-7: 기준일 밖 거래를 고르면 탭 전체에 금액이 없다", () => {
+test("P1-2·P1-7: 2026년 중 지난 날짜 거래를 고르면 탭 전체에 금액이 없다(2027이후는 2027 확정 세법 계산)", () => {
   for (const tab of ["burdened-gift", "corp-conversion", "unlisted-stock"]) {
-    for (const timing of ["2027이후", "2026지난날짜"]) {
+    for (const timing of ["2026지난날짜"]) {
       const r = ev(tab, 0, { timing });
       assert.equal(r.status, "blocked", `${tab} ${timing}`);
       assert.ok(Object.values(r.items).every((it) => it.status === "out_of_scope"), `${tab} ${timing}`);
       assert.equal(amountsIn(shownText(r)).length, 0, `${tab} ${timing}: 금액이 나오면 안 된다`);
     }
+    const r2027 = ev(tab, 0, { timing: "2027이후" });
+    assert.notEqual(r2027.status, "blocked", `${tab} 2027이후`);
     assert.equal(ev(tab, 0, { timing: undefined }).status, "blocked");
     assert.ok(Object.values(ev(tab, 0, { timing: undefined }).items).every((it) => it.status === "need_input"));
   }

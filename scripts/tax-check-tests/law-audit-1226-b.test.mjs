@@ -169,9 +169,9 @@ test("tax-check-3#C34: 차량 손금불산입을 법인 쪽에만 넣었고 이�
   assert.equal(val(corp({}), "ind").total, val(corp({ carCount: "없음" }), "ind").total);
 });
 
-test("tax-check-3#C48: FAQ·머리말·부제의 '연금 9.5%'에 2027년 10.0% 미반영을 함께 적는다", () => {
+test("tax-check-3#C48: FAQ·머리말·부제의 '연금 9.5%'에 2027년 10.0% 안내를 함께 적는다", () => {
   assert.match(faqText("법인전환 시 법인세와 4대보험"), /국민연금 9\.5%\(2027\.1\.1부터 10\.0%, 사업장 본인·회사 각 5\.0% — 이 도구에는 미반영\)/);
-  assert.match(html, /연금 9\.5%\(2027년 10\.0% 미반영\)/);
+  assert.match(html, /연금 9\.5%\(2027년 10\.0% 선택 반영\)/);
   assert.match(E.TAB_MAP["corp-conversion"].subtitle, /연금 9\.5%\(2027\.1\.1부터 10\.0% — 미반영\)/);
   for (const text of [html, engine, app]) {
     for (const m of text.matchAll(/연금 9\.5%/g)) assert.match(text.slice(m.index, m.index + 40), /10\.0%/, "9.5% 표기마다 2027년 10.0% 안내가 붙는다");
@@ -202,8 +202,8 @@ test("tax-check-4#C24 · #C42: 자기주식 근거 조문에 2027.1.1 시행 조
   assert.match(s, /제3항\(Gross-up 10% — 2026\.12\.31 이전 지급분\. 2027\.1\.1 이후 지급분은 11%, 법률 제21221호 부칙 제14조\)/);
   assert.match(s, /제94조제1항제3호/);
   assert.ok(!s.includes("법률 제22151호 부칙 제14조"), "11%는 법률 제21221호다");
-  // 기준일 계산은 10% 그대로: 차익 429,980,000 → 의제배당 151,484,036(statute.test.mjs 손계산과 같은 값)
-  assert.equal(val(stock(0), "opt1").total, 151_484_036);
+  // 기준일 계산은 10% 그대로: 차익 429,990,000 → 의제배당 151,488,018(statute.test.mjs 손계산과 같은 값)
+  assert.equal(val(stock(0), "opt1").total, 151_488_018);
 });
 
 test("tax-check-4#C27: '처분목적 양도소득' 안은 회사가 2026.12.31까지 취득하는 경우로 한정해 보여 준다", () => {
@@ -213,8 +213,8 @@ test("tax-check-4#C27: '처분목적 양도소득' 안은 회사가 2026.12.31�
   assert.match(text, /자기주식 세부담 \(의제배당 \/ 처분양도 — 2026\.12\.31까지 취득분\)/);
   const headers = r.view.tables.find((t) => t.title === "자기주식 3안 세부담 비교").headers.map((h) => h.label);
   assert.deepEqual(headers.slice(1), ["① 소각목적 (의제배당)", "② 처분목적 (양도소득 — 2026.12.31까지 취득분)", "③ 배우자증여 후 소각"]);
-  assert.match(text, /vs 처분양도 102,274,950원입니다\(처분양도는 회사가 2026\.12\.31까지 취득한 경우만 해당\)/);
-  assert.match(text, /처분목적 양도\(회사가 2026\.12\.31까지 취득한 경우\) 102,274,950원/);
+  assert.match(text, /vs 처분양도 102,277,725원입니다\(처분양도는 회사가 2026\.12\.31까지 취득한 경우만 해당\)/);
+  assert.match(text, /처분목적 양도\(회사가 2026\.12\.31까지 취득한 경우\) 102,277,725원/);
   assert.ok(alertText(r).includes(STD_TREASURY), "결과 경고문에 2027.1.1 이후 취득분 안내 문장이 그대로 들어 있다");
   // 결과 화면에서 '처분양도·처분목적'이 금액과 함께 나오는 줄에는 모두 취득 시기 한정이 붙는다
   for (const line of text.split("\n")) {
@@ -225,7 +225,7 @@ test("tax-check-4#C27: '처분목적 양도소득' 안은 회사가 2026.12.31�
   assert.equal(st(next, "opt2"), "out_of_scope");
   assert.match(shownText(next), /자기주식의 의제배당 과세/);
   // 기준일(2026년 취득) 계산값은 그대로
-  assert.equal(val(r, "opt2").total, 102_274_950);
+  assert.equal(val(r, "opt2").total, 102_277_725);
 });
 
 test("tax-check-4#C33: 비상장 대주주는 본인·특수관계인 합산 4%·10억 원(장외 거래 벤처기업 주식만 40억 원)으로 묻는다", () => {
@@ -238,9 +238,9 @@ test("tax-check-4#C33: 비상장 대주주는 본인·특수관계인 합산 4%�
 
 test("tax-check-4#C38: 추징 추정액은 과소신고가산세 10%만 넣은 값이고 납부지연·부정행위 40% 가산세는 빠져 있다고 밝힌다", () => {
   const r = stock(0);
-  // 국세기본법 §47의3①2호(100분의 10): 의제배당 국세 137,712,760 × 10% = 13,771,276 → 151,484,036 + 13,771,276 = 165,255,312
-  assert.equal(val(r, "opt1").natTax, 137_712_760);
-  assert.equal(val(r, "opt3risk"), 165_255_312);
+  // 국세기본법 §47의3①2호(100분의 10): 의제배당 국세 137,716,380 × 10% = 13,771,638 → 151,488,018 + 13,771,638 = 165,259,656
+  assert.equal(val(r, "opt1").natTax, 137_716_380);
+  assert.equal(val(r, "opt3risk"), 165_259_656);
   assert.match(shownText(r), /실질과세로 재구성되는 경우의 추정액 \(과소신고가산세 10%만 포함 · 납부지연가산세와 부정행위 시 40% 가산세 제외\)/);
   assert.match(alertText(r), /추징 추정액에는 과소신고가산세 10%만 넣었고, 납부지연가산세와 부정행위 시 40% 가산세는 들어 있지 않습니다\(국세기본법 §47조의3① · §47조의4①\)/);
 });
@@ -297,9 +297,9 @@ test("tax-check-4#N1: 부동산 비율(50%·80%)은 장부가액 기준 자산�
   assert.match(hintOf("realEstateValue"), /부동산 과다 자회사 주식 가액에 그 법인의 부동산 보유비율을 곱한 금액도 포함합니다/);
   assert.ok(!app.includes('hint: "부동산·주식 비율 분모"'), "한 분모로 두 비율을 본다는 옛 안내는 없다");
   assert.match(stock(0).cautions.join("\n"), /부동산 비율\(50%·80%\)은 세무상 장부가액 기준 자산총액과 부동산 등 가액\(토지·건물은 기준시가가 더 크면 기준시가\)으로, 주식 비율\(80%\)은 상증세법 평가액으로 판정합니다/);
-  // 대표 사례는 두 분모를 같은 값으로 두어 결과가 그대로다: 47,998원 · 72,668원
-  assert.equal(val(stock(0), "val").finalPricePerShare, 47_998);
-  assert.equal(val(stock(1), "val").finalPricePerShare, 72_668);
+  // 대표 사례는 두 분모를 같은 값으로 두어 원 미만 절사 기준 평가액과 같다: 47,999원 · 72,666원
+  assert.equal(val(stock(0), "val").finalPricePerShare, 47_999);
+  assert.equal(val(stock(1), "val").finalPricePerShare, 72_666);
 });
 
 test("tax-check-4#N2: 취득한 자기주식은 1년 내 소각이 원칙이고 보유·처분에는 매년 주주총회 승인 계획이 필요하다고 알린다", () => {

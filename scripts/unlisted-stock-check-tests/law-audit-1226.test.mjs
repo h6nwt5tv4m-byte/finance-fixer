@@ -578,8 +578,8 @@ test("V4 법령 기준일 표기는 2026-12-26 (엔진·화면·결과·요약 �
 
 /* ---------- 공통 ---------- */
 test("공통: 고친 파일을 새 버전 값으로 부르고 JSON-LD가 유효하다", () => {
-  assert.ok(HTML.includes("./calc-engine.js?v=deabc096-1e7e5d"));
-  assert.ok(HTML.includes("./ui.js?v=e801931a-1e7e5d"));
+  assert.ok(HTML.includes("./calc-engine.js?v=6aa9f694-5885b3"));
+  assert.ok(HTML.includes("./ui.js?v=bcac124d-5885b3"));
   assert.equal(FAQ.length, 2);
   assert.equal(JSONLD["@graph"][0]["@type"], "WebApplication");
 });

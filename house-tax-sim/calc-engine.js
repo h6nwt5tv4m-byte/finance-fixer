@@ -23,7 +23,7 @@
  *    (실제 고지·자진납부서상의 세목별 10원 미만 절사는 국고금 관리법 §47①·지방세기본법 §59 고지 참조)
  */
 
-export const ENGINE_VERSION = "2026.12.26-v1";
+export const ENGINE_VERSION = "2026.12.29-v1";
 export const AS_OF_DATE = "2026-12-26";
 export const MAX_SAFE_KRW = Number.MAX_SAFE_INTEGER; // 9,007,199,254,740,991
 
@@ -61,6 +61,28 @@ export const RELATIONSHIP_SPECS = Object.freeze({
     deduction: 20_000_000,
     isImmediateFamily: true,
     allowsMarriageDeduction: false,
+    isGenerationSkip: false,
+    isMinor: true,
+  },
+  grandchild_adult: {
+    id: "grandchild_adult",
+    label: "조부모 → 성년 손자녀 (공제 5천만 · 세대생략 30% 할증, 상증세법 §57)",
+    shortLabel: "성년 손자녀",
+    deduction: 50_000_000,
+    isImmediateFamily: true,
+    allowsMarriageDeduction: true,
+    isGenerationSkip: true,
+    isMinor: false,
+  },
+  grandchild_minor: {
+    id: "grandchild_minor",
+    label: "조부모 → 미성년 손자녀 (공제 2천만 · 세대생략 30% / 20억 초과 40% 할증, 상증세법 §57)",
+    shortLabel: "미성년 손자녀",
+    deduction: 20_000_000,
+    isImmediateFamily: true,
+    allowsMarriageDeduction: false,
+    isGenerationSkip: true,
+    isMinor: true,
   },
   lineal_descendant: {
     id: "lineal_descendant",
@@ -322,6 +344,24 @@ export function validateHouseTaxInput(raw) {
   if (raw.recipientSameHouseholdAcq !== undefined && typeof raw.recipientSameHouseholdAcq !== "boolean") {
     errors.push("취득세 기준 같은 세대 여부: 예/아니오(boolean) 값이어야 합니다.");
   }
+  if (raw.roundingMode !== undefined && raw.roundingMode !== "standard_round" && raw.roundingMode !== "nts_trunc") {
+    errors.push("단수 처리 방식(roundingMode)은 'standard_round' 또는 'nts_trunc'여야 합니다.");
+  }
+  if (raw.transferYear !== undefined && raw.transferYear !== 2026 && raw.transferYear !== 2027) {
+    errors.push("양도·증여 연도(transferYear)는 2026 또는 2027이어야 합니다.");
+  }
+  if (raw.saleToNonRelatedParty !== undefined && typeof raw.saleToNonRelatedParty !== "boolean") {
+    errors.push("A안 제3자(비특수관계인) 양도 비교 여부: 예/아니오(boolean) 값이어야 합니다.");
+  }
+  if (
+    raw.ownershipShareRatioBp !== undefined &&
+    (!isStrictSafeNonNegInt(raw.ownershipShareRatioBp, 10_000) || raw.ownershipShareRatioBp < 1)
+  ) {
+    errors.push("공동소유·분할양도 지분비율(ownershipShareRatioBp)은 1 ~ 10000 범위의 정수여야 합니다.");
+  }
+  if (raw.skipSurchargeExempt !== undefined && typeof raw.skipSurchargeExempt !== "boolean") {
+    errors.push("세대생략 대습상속 할증 제외 여부(skipSurchargeExempt): 예/아니오(boolean) 값이어야 합니다.");
+  }
 
   if (errors.length > 0) {
     return { valid: false, errorCode: "INVALID_TYPE_OR_RANGE", errors };
@@ -387,8 +427,17 @@ export function validateHouseTaxInput(raw) {
       priorHomeRegulated: raw.priorHomeRegulated,
       debtAssumptionProven: raw.debtAssumptionProven,
       acquirerDebtProof: raw.acquirerDebtProof,
+      roundingMode: raw.roundingMode === undefined ? "standard_round" : raw.roundingMode,
+      transferYear: raw.transferYear === undefined ? 2026 : raw.transferYear,
+      saleToNonRelatedParty: raw.saleToNonRelatedParty === true,
+      ownershipShareRatioBp: raw.ownershipShareRatioBp === undefined ? 10_000 : raw.ownershipShareRatioBp + 0,
+      skipSurchargeExempt: raw.skipSurchargeExempt === true,
     },
   };
+}
+
+function trunc10Big(n) {
+  return n <= 0n ? 0n : (n / 10n) * 10n;
 }
 
 function calcProgressiveBig(taxBaseBig, brackets) {
@@ -509,6 +558,7 @@ function computeCgt(inp, isFullSale, effectiveDebtBig) {
       shortTermRatePct,
       shortTermTax: 0,
       shortTermApplied: false,
+      longResidenceDed2027Applied: false,
       nationalTax: 0,
       localIncomeTax: 0,
       totalCgt: 0,
@@ -533,7 +583,31 @@ function computeCgt(inp, isFullSale, effectiveDebtBig) {
 
   const ltDeductionBig = divRoundHalfUp(taxableGainBig * BigInt(ltRatePct), 100n);
   const incomeAmountBig = taxableGainBig > ltDeductionBig ? taxableGainBig - ltDeductionBig : 0n;
-  const basicDedCap = BigInt(CGT_BASIC_DEDUCTION);
+
+  // 소득세법 §103① 단서·④·⑤ (2026.12.22 공포, 2027.1.1 이후 양도분 시행 — 시행령 공포 전 법률 본문 기준 시산):
+  // 1세대 1주택(실제 1주택)으로서 보유기간 중 거주기간 10년 이상·양도가액 30억 원 이하 주택을 특수관계인이 아닌 자에게 양도할 때 연 2,500만 원 공제
+  // (배우자 외 2인 이상 공동소유·분할양도는 보유지분·분할양도 비율 안분 §103④; 가족 간 부담부증여 채무분 및 친족 매매는 특수관계인 양도라 250만 원 유지)
+  const isNonRelatedTransfer =
+    inp.relationship === "non_relative" || (isFullSale && inp.saleToNonRelatedParty === true);
+  const longResidenceDed2027Applied =
+    inp.transferYear === 2027 &&
+    isNonRelatedTransfer &&
+    inp.donorHomes === 1 &&
+    oneHomeExempt &&
+    inp.residenceYears >= LONG_RESIDENCE_MIN_YEARS_2027 &&
+    inp.marketPrice <= LONG_RESIDENCE_MAX_PRICE_2027;
+
+  const base250Big = BigInt(CGT_BASIC_DEDUCTION);
+  let basicDedCap = base250Big;
+  if (longResidenceDed2027Applied) {
+    const raw2500Scaled =
+      inp.ownershipShareRatioBp === 10_000
+        ? BigInt(LONG_RESIDENCE_BASIC_DEDUCTION_2027)
+        : inp.roundingMode === "nts_trunc"
+        ? (BigInt(LONG_RESIDENCE_BASIC_DEDUCTION_2027) * BigInt(inp.ownershipShareRatioBp)) / 10_000n
+        : divRoundHalfUp(BigInt(LONG_RESIDENCE_BASIC_DEDUCTION_2027) * BigInt(inp.ownershipShareRatioBp), 10_000n);
+    basicDedCap = raw2500Scaled > base250Big ? raw2500Scaled : base250Big;
+  }
   const basicDeductionBig = incomeAmountBig < basicDedCap ? incomeAmountBig : basicDedCap;
   const taxBaseBig = incomeAmountBig - basicDeductionBig;
 
@@ -544,9 +618,28 @@ function computeCgt(inp, isFullSale, effectiveDebtBig) {
 
   const shortTermTaxBig =
     taxBaseBig > 0n && shortTermRatePct > 0 ? divRoundHalfUp(taxBaseBig * BigInt(shortTermRatePct), 100n) : 0n;
-  const shortTermApplied = shortTermTaxBig > progressiveTotalBig;
-  const nationalTaxBig = shortTermApplied ? shortTermTaxBig : progressiveTotalBig;
-  const localIncomeTaxBig = divRoundHalfUp(nationalTaxBig, 10n);
+
+  let shortTermApplied;
+  let nationalTaxBig;
+  let localIncomeTaxBig;
+  if (inp.roundingMode === "nts_trunc") {
+    // 국고금 관리법 §47① · 지방세법 §103조의3 · 지방세기본법 §59 (세목별 10원 미만 절사 — tax-check 0원 일치)
+    const progPctBig = BigInt(prog.ratePct + heavyAddRatePct);
+    const shortPctBig = BigInt(shortTermRatePct);
+    const progCents =
+      taxBaseBig > 0n && taxBaseBig * progPctBig > prog.progressiveDeduction * 100n
+        ? taxBaseBig * progPctBig - prog.progressiveDeduction * 100n
+        : 0n;
+    const shortCents = taxBaseBig > 0n ? taxBaseBig * shortPctBig : 0n;
+    shortTermApplied = shortCents > progCents;
+    const chosenCents = shortTermApplied ? shortCents : progCents;
+    nationalTaxBig = trunc10Big(chosenCents / 100n);
+    localIncomeTaxBig = trunc10Big(chosenCents / 1000n);
+  } else {
+    shortTermApplied = shortTermTaxBig > progressiveTotalBig;
+    nationalTaxBig = shortTermApplied ? shortTermTaxBig : progressiveTotalBig;
+    localIncomeTaxBig = divRoundHalfUp(nationalTaxBig, 10n);
+  }
   const totalCgtBig = nationalTaxBig + localIncomeTaxBig;
 
   return {
@@ -562,6 +655,7 @@ function computeCgt(inp, isFullSale, effectiveDebtBig) {
     ltDeduction: Number(ltDeductionBig),
     incomeAmount: Number(incomeAmountBig),
     basicDeduction: Number(basicDeductionBig),
+    longResidenceDed2027Applied,
     taxBase: Number(taxBaseBig),
     bracketRatePct: prog.ratePct,
     progressiveDeduction: Number(prog.progressiveDeduction),
@@ -599,17 +693,48 @@ function computeGiftTax(inp, recognizedDebtBig) {
   const belowTaxFloor = taxBaseBig > 0n && taxBaseBig < BigInt(GIFT_TAX_MIN_BASE);
   let bracketRatePct = 0;
   let progressiveDeductionBig = 0n;
+  let baseCalculatedTaxBig = 0n;
+
+  // 상증세법 §57① · 시행령 §46조의3: 자녀가 아닌 직계비속(손자녀) 증여 시 산출세액의 30%(미성년자이면서 증여재산가액 20억 초과 시 40%) 가산
+  // 단, 최근친 직계비속(자녀)이 사망하여 그 사망자의 최근친 직계비속이 증여받은 대습의 경우(skipSurchargeExempt)는 할증 제외
+  const skipSurchargeRatePct =
+    relSpec.isGenerationSkip && !inp.skipSurchargeExempt
+      ? relSpec.isMinor && M > 2_000_000_000n
+        ? 40
+        : 30
+      : 0;
+
+  let skipSurchargeTaxBig = 0n;
   let calculatedTaxBig = 0n;
+  let filingCreditBig = 0n;
+  let finalGiftTaxBig = 0n;
 
   if (taxBaseBig >= BigInt(GIFT_TAX_MIN_BASE)) {
     const prog = calcProgressiveBig(taxBaseBig, GIFT_TAX_BRACKETS);
     bracketRatePct = prog.ratePct;
     progressiveDeductionBig = prog.progressiveDeduction;
-    calculatedTaxBig = prog.tax;
-  }
+    baseCalculatedTaxBig = prog.tax;
 
-  const filingCreditBig = inp.applyFilingCredit ? divRoundHalfUp(calculatedTaxBig * 3n, 100n) : 0n;
-  const finalGiftTaxBig = calculatedTaxBig > filingCreditBig ? calculatedTaxBig - filingCreditBig : 0n;
+    if (inp.roundingMode === "nts_trunc") {
+      // 국고금 관리법 §47① · 상증세법 §57① · §69② (산출세액 + 세대생략 가산액에서 신고세액공제 3% 차감 후 10원 미만 절사)
+      const rawCents =
+        taxBaseBig * BigInt(bracketRatePct) > progressiveDeductionBig * 100n
+          ? taxBaseBig * BigInt(bracketRatePct) - progressiveDeductionBig * 100n
+          : 0n;
+      const surFactor = 100n + BigInt(skipSurchargeRatePct);
+      skipSurchargeTaxBig = skipSurchargeRatePct > 0 ? (rawCents * BigInt(skipSurchargeRatePct)) / 10_000n : 0n;
+      calculatedTaxBig = (rawCents * surFactor) / 10_000n;
+      const keepPct = inp.applyFilingCredit ? 97n : 100n;
+      finalGiftTaxBig = trunc10Big((rawCents * surFactor * keepPct) / 1_000_000n);
+      filingCreditBig = calculatedTaxBig > finalGiftTaxBig ? calculatedTaxBig - finalGiftTaxBig : 0n;
+    } else {
+      skipSurchargeTaxBig =
+        skipSurchargeRatePct > 0 ? divRoundHalfUp(baseCalculatedTaxBig * BigInt(skipSurchargeRatePct), 100n) : 0n;
+      calculatedTaxBig = baseCalculatedTaxBig + skipSurchargeTaxBig;
+      filingCreditBig = inp.applyFilingCredit ? divRoundHalfUp(calculatedTaxBig * 3n, 100n) : 0n;
+      finalGiftTaxBig = calculatedTaxBig > filingCreditBig ? calculatedTaxBig - filingCreditBig : 0n;
+    }
+  }
 
   return {
     grossGiftValue: Number(M),
@@ -622,6 +747,9 @@ function computeGiftTax(inp, recognizedDebtBig) {
     belowTaxFloor,
     bracketRatePct,
     progressiveDeduction: Number(progressiveDeductionBig),
+    baseCalculatedTax: Number(baseCalculatedTaxBig),
+    skipSurchargeRatePct,
+    skipSurchargeTax: Number(skipSurchargeTaxBig),
     calculatedTax: Number(calculatedTaxBig),
     filingCredit: Number(filingCreditBig),
     finalGiftTax: Number(finalGiftTaxBig),
@@ -701,13 +829,22 @@ function resolveAcqRates(inp) {
   };
 }
 
-function computeAcqOnBase(baseBig, baseBp5, eduBp5, ruralBp5) {
+function computeAcqOnBase(baseBig, baseBp5, eduBp5, ruralBp5, roundingMode = "standard_round") {
   if (baseBig <= 0n) {
     return { taxBase: 0, acqTax: 0, localEduTax: 0, ruralSpecialTax: 0, totalAcqTax: 0 };
   }
-  const acqTaxBig = divRoundHalfUp(baseBig * baseBp5, 100_000n);
-  const eduTaxBig = divRoundHalfUp(baseBig * eduBp5, 100_000n);
-  const ruralTaxBig = divRoundHalfUp(baseBig * ruralBp5, 100_000n);
+  const acqTaxBig =
+    roundingMode === "nts_trunc"
+      ? trunc10Big((baseBig * baseBp5) / 100_000n)
+      : divRoundHalfUp(baseBig * baseBp5, 100_000n);
+  const eduTaxBig =
+    roundingMode === "nts_trunc"
+      ? trunc10Big((baseBig * eduBp5) / 100_000n)
+      : divRoundHalfUp(baseBig * eduBp5, 100_000n);
+  const ruralTaxBig =
+    roundingMode === "nts_trunc"
+      ? trunc10Big((baseBig * ruralBp5) / 100_000n)
+      : divRoundHalfUp(baseBig * ruralBp5, 100_000n);
   const totalBig = acqTaxBig + eduTaxBig + ruralTaxBig;
   return {
     taxBase: Number(baseBig),
@@ -971,8 +1108,42 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
     });
   }
 
-  // 일시적 2주택이 단서의 '대통령령으로 정하는 1세대 1주택'에 드는지는 시행령 확정 전이라 1주택자에게만 안내한다
-  if (
+  if (relSpec.isGenerationSkip && !inp.skipSurchargeExempt) {
+    const surPct = relSpec.isMinor && inp.marketPrice > 2_000_000_000 ? 40 : 30;
+    warnings.push({
+      level: "warn",
+      tag: "세대생략할증",
+      title: `조부모 → 손자녀 세대생략 증여 할증과세 +${surPct}% 반영 (상증세법 §57① · 시행령 §46조의3)`,
+      body: `수증자가 자녀가 아닌 직계비속이므로 증여세 산출세액에 ${surPct}%${
+        surPct === 40 ? "(미성년자 & 채무 차감 전 증여재산가액 20억 원 초과)" : ""
+      }를 가산한 뒤 신고세액공제(상증세법 §69②)를 적용했습니다. 증여자의 최근친 직계비속(자녀)이 먼저 사망하여 그 직계비속이 받는 대습 사유라면 할증이 제외됩니다.`,
+    });
+  }
+
+  // 일시적 2주택이 단서의 '대통령령으로 정하는 1세대 1주택'에 드는지는 시행령 확정 전이라 1주택자에게만 계산·안내한다
+  if (inp.transferYear === 2027) {
+    if (cgtSale.longResidenceDed2027Applied) {
+      warnings.push({
+        level: "info",
+        tag: "장기거주공제",
+        title: "2027.1.1 이후 비특수관계인 양도 — 장기거주 1주택 기본공제 2,500만 원 적용 (시행령 공포 전 법률 본문 기준 시산 · 소득세법 §103① 단서·④·⑤)",
+        body:
+          `1세대 1주택으로 보유기간 중 10년 이상 거주하고 양도가액이 30억 원 이하인 주택을 2027.1.1 이후 특수관계인이 아닌 사람에게 양도하는 조건으로 일반양도(A안)에 양도소득 기본공제 ${cgtSale.basicDeduction.toLocaleString("ko-KR")}원을 적용했습니다(시행령 공포 전 법률 본문 기준 시산). ` +
+          (inp.relationship !== "non_relative"
+            ? "부담부증여(C안) 채무분은 친족(특수관계인) 간 이전이므로 연 250만 원 기본공제가 유지됩니다. "
+            : "") +
+          "대상 1세대 1주택·특수관계인의 세부 범위와 거주기간·지분안분 산식은 후속 대통령령에 위임되어 있으므로 시행령 공포 후 반드시 재확인해야 합니다.",
+      });
+    } else {
+      warnings.push({
+        level: "info",
+        tag: "2027양도기준",
+        title: "2027.1.1 이후 양도 선택 — 기본공제 250만 원 유지 및 다주택 가산세율 시행령 위임 안내 (시행령 공포 전 법률 본문 기준 시산)",
+        body:
+          "2027.1.1 이후 양도분 중 장기거주 1세대 1주택 기본공제 2,500만 원(소득세법 §103① 단서·④·⑤, 시행령 공포 전 법률 본문 기준 시산)은 1주택·거주 10년 이상·시가 30억 원 이하·비특수관계인 양도 요건을 모두 채운 일반양도(A안)에만 적용됩니다. 또한 조정대상지역 다주택 가산세율 인하(§104⑧, +5%p/+10%p)는 대상 주택을 정하는 대통령령이 공포 전이고 개인지방소득세(지방세법 §103조의3) 개정 여부도 별도 확인해야 하므로 현행 법정 세율로 계산했습니다.",
+      });
+    }
+  } else if (
     inp.relationship === "non_relative" &&
     inp.donorHomes === 1 &&
     cgtSale.oneHomeExempt &&
@@ -984,7 +1155,7 @@ function buildWarnings(inp, rates, cgtSale, cgtBurdened, debtRecognized, debtPai
       level: "info",
       tag: "기본공제",
       title: "2027.1.1 이후 양도하면 장기거주주택 기본공제 2,500만 원 (소득세법 §103① 단서, 2026.12.22 개정)",
-      body: "1세대 1주택으로 보유기간 중 10년 이상 거주하고 양도가액이 30억 원 이하인 주택을 2027.1.1 이후 특수관계인이 아닌 사람에게 양도하면 양도소득 기본공제가 연 250만 원에서 2,500만 원으로 늘어납니다(250만 원 초과분은 그 주택의 양도소득금액 한도). 이 계산은 250만 원 기준이므로 2027년 이후 양도하면 일반양도(A안) 양도세가 이보다 적습니다. 대상 주택과 특수관계인의 범위는 시행령으로 정합니다.",
+      body: "1세대 1주택으로 보유기간 중 10년 이상 거주하고 양도가액이 30억 원 이하인 주택을 2027.1.1 이후 특수관계인이 아닌 사람에게 양도하면 양도소득 기본공제가 연 250만 원에서 2,500만 원으로 늘어납니다(250만 원 초과분은 그 주택의 양도소득금액 한도). 이 계산은 2026년 양도(250만 원) 기준이며, 상단 '양도·증여 연도'를 2027년으로 바꾸면 시행령 공포 전 법률 본문 기준 시산 세액을 바로 확인할 수 있습니다.",
     });
   }
 
@@ -1012,12 +1183,12 @@ export function calculateHouseTax(rawInput) {
 
   // Strategy A: Direct Sale / Purchase (일반양도 · 유상매매)
   const cgtA = computeCgt(inp, true, M);
-  const acqA = computeAcqOnBase(M, rates.paidBaseBp5, rates.paidEduBp5, rates.paidRuralBp5);
+  const acqA = computeAcqOnBase(M, rates.paidBaseBp5, rates.paidEduBp5, rates.paidRuralBp5, inp.roundingMode);
   const totalTaxA = cgtA.totalCgt + acqA.totalAcqTax;
 
   // Strategy B: Direct Gift (단순증여)
   const giftB = computeGiftTax(inp, 0n);
-  const acqB = computeAcqOnBase(M, rates.freeBaseBp5, rates.freeEduBp5, rates.freeRuralBp5);
+  const acqB = computeAcqOnBase(M, rates.freeBaseBp5, rates.freeEduBp5, rates.freeRuralBp5, inp.roundingMode);
   const totalTaxB = giftB.finalGiftTax + acqB.totalAcqTax;
 
   // Strategy C: Burdened Gift (부담부증여)
@@ -1029,11 +1200,11 @@ export function calculateHouseTax(rawInput) {
   if (!debtPaidRecognized) {
     // 지방세법 §7⑪⑫ 미입증 또는 채무 0: 전체 시가 단일 과세표준 무상취득(단순증여와 0원 오차 일치)
     acqCPaid = { taxBase: 0, acqTax: 0, localEduTax: 0, ruralSpecialTax: 0, totalAcqTax: 0 };
-    acqCFree = computeAcqOnBase(M, rates.freeBaseBp5, rates.freeEduBp5, rates.freeRuralBp5);
+    acqCFree = computeAcqOnBase(M, rates.freeBaseBp5, rates.freeEduBp5, rates.freeRuralBp5, inp.roundingMode);
     acqCTotal = acqCFree.totalAcqTax;
   } else {
-    acqCPaid = computeAcqOnBase(effectiveDebtBig, rates.paidBaseBp5, rates.paidEduBp5, rates.paidRuralBp5);
-    acqCFree = computeAcqOnBase(M - effectiveDebtBig, rates.freeBaseBp5, rates.freeEduBp5, rates.freeRuralBp5);
+    acqCPaid = computeAcqOnBase(effectiveDebtBig, rates.paidBaseBp5, rates.paidEduBp5, rates.paidRuralBp5, inp.roundingMode);
+    acqCFree = computeAcqOnBase(M - effectiveDebtBig, rates.freeBaseBp5, rates.freeEduBp5, rates.freeRuralBp5, inp.roundingMode);
     acqCTotal = acqCPaid.totalAcqTax + acqCFree.totalAcqTax;
   }
   const totalTaxC = cgtC.totalCgt + giftC.finalGiftTax + acqCTotal;

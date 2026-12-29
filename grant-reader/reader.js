@@ -168,7 +168,7 @@ function diagnose(){
     out.append(node('strong',label),node('p',text));notes.push(label+' — '+text);
   }
   if(!['national','local'].includes(fund)||!el('scope').checked){
-    row('적용 범위 확인','재원과 대상 조건을 먼저 확인하세요. 다른 연도, 혼합재원, 위탁·특례 사업은 개별 검토가 필요합니다.');
+    row('적용 범위 확인','재원과 대상 조건(2026~2027 단년도 민간 단독사업 여부)을 먼저 확인하세요. 다년도 계속사업, 다른 회계연도, 혼합재원, 위탁·특례 사업은 개별 검토가 필요합니다.');
   }else if(Number.isNaN(project)||Number.isNaN(year)||project===0){
     row('입력 확인','이 사업 금액은 0원보다 커야 합니다. 10조 원 이하 정수로 입력하고, 모르는 금액은 비워 두세요.');
   }else if(year!==null&&project!==null&&year<project){

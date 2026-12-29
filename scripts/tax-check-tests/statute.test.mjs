@@ -107,22 +107,22 @@ test("연두색 번호판(법인령 §50조의2④ · 법인규칙 §27조의2�
 });
 
 test("주식 양도세율(소득세법 §104①11호 · 시행령 §163⑤1호가목)과 최대주주 할증(상증세법 §63③)", () => {
-  // 거래가 479,980,000, 증권거래세 1,679,930(필요경비 공제), 차익 429,980,000 − 1,679,930 − 250만 = 과표 425,800,070
-  assert.equal(val(ev("unlisted-stock", 0), "opt2").natTax, 91_450_018); // 대주주: 3억×20% + 초과 25%
-  assert.equal(val(ev("unlisted-stock", 0, { isLargeStockholder: false }), "opt2").natTax, 42_580_007); // 중소 소액 10%
+  // 1주당 floor((53,333×3 + 40,000×2)/5) = 47,999원 → 거래가 479,990,000, 증권거래세 1,679,965(필요경비 공제), 차익 429,990,000 − 1,679,965 − 250만 = 과표 425,810,035
+  assert.equal(val(ev("unlisted-stock", 0), "opt2").natTax, 91_452_509); // 대주주: 3억×20% + 초과 25%
+  assert.equal(val(ev("unlisted-stock", 0, { isLargeStockholder: false }), "opt2").natTax, 42_581_004); // 중소 소액 10%
   const mid = ev("unlisted-stock", 0, { isLargeStockholder: false, companySize: "중견" });
-  assert.equal(val(mid, "opt2").natTax, 85_160_014); // 중견 소액 20%
+  assert.equal(val(mid, "opt2").natTax, 85_162_007); // 중견 소액 20%
   assert.equal(val(mid, "val").premiumApplied, false); // 중견은 할증 제외
   const big = ev("unlisted-stock", 0, { isLargeStockholder: false, companySize: "일반", isMajorShareholder: true, majorPremiumExempt: "해당없음" });
-  assert.equal(val(big, "val").finalPricePerShare, 57_598); // 47,998 × 1.2
+  assert.equal(val(big, "val").finalPricePerShare, 57_598); // floor(47,999 × 1.2) = 57,598
   // 거래가 575,980,000, 증권거래세 2,015,930 → 과표 521,464,070 × 20% = 104,292,814
   assert.equal(val(big, "opt2").natTax, 104_292_814);
 });
 
-test("의제배당(소득세법 §17·§62, Gross-up 10%): 차익 429,980,000 → 151,484,036", () => {
+test("의제배당(소득세법 §17·§62, Gross-up 10%): 차익 429,990,000 → 151,488,018", () => {
   const r = ev("unlisted-stock", 0);
-  assert.equal(val(r, "trade").tradeGain, 429_980_000);
-  assert.equal(val(r, "opt1").total, 151_484_036);
+  assert.equal(val(r, "trade").tradeGain, 429_990_000);
+  assert.equal(val(r, "opt1").total, 151_488_018);
 });
 
 test("상속인 구성(민법 §1000·§1003, 상증세법 §19·§21② · 시행령 §17①2호): 배우자+직계존속, 배우자 단독", () => {
