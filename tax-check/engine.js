@@ -15,7 +15,7 @@
  */
 
 export const AS_OF_DATE = "2026-12-26";
-export const SCHEMA_VERSION = "20261229a";
+export const SCHEMA_VERSION = "20261230a";
 // 기준일(2026-12-26) 모드는 2027.1.1 이후 달라지는 규정을 반영하지 않고, "2027이후" 모드는 2026.12.22 공포 확정 세법 본문을 반영한다.
 export const BASIS_LABEL = `기준일 ${AS_OF_DATE} 현재 시행 법령 · 모든 거래일을 기준일로 가정(2027.1.1 이후 달라지는 규정 미반영)`;
 export const BASIS_LABEL_2027 =
@@ -243,13 +243,15 @@ export const RATES_2026 = {
 
 function calcProgressive(taxBase, brackets) {
   if (!Number.isFinite(taxBase) || taxBase <= 0) return { rate: 0, progressiveDeduction: 0, tax: 0 };
-  for (const b of brackets) {
-    if (taxBase <= b.max) {
-      return { rate: b.rate, progressiveDeduction: b.deduction, tax: excelRound(taxBase * b.rate - b.deduction, 0) };
-    }
-  }
-  const last = brackets[brackets.length - 1];
-  return { rate: last.rate, progressiveDeduction: last.deduction, tax: excelRound(taxBase * last.rate - last.deduction, 0) };
+  const baseFloor = Math.floor(taxBase);
+  if (baseFloor <= 0) return { rate: 0, progressiveDeduction: 0, tax: 0 };
+  const baseBig = BigInt(baseFloor);
+  const b = brackets.find((row) => baseFloor <= row.max) || brackets[brackets.length - 1];
+  const ratePctBig = BigInt(rateInt(b.rate, 100));
+  const grossBig = (baseBig * ratePctBig) / 100n;
+  const dedBig = BigInt(b.deduction);
+  const taxBig = grossBig > dedBig ? grossBig - dedBig : 0n;
+  return { rate: b.rate, progressiveDeduction: b.deduction, tax: Number(taxBig) };
 }
 
 export function calcIncomeTax(taxBase) {
@@ -1275,19 +1277,18 @@ function evaluateBurdenedGift(v, missing) {
           ? 40
           : 30
         : 0;
-    const surchargeTax = c.belowFloor ? 0 : Math.floor((c.tax * surchargePct) / 100);
-    const calculatedTaxWithSurcharge = c.tax + surchargeTax;
-    // 납부세액 = (산출세액 + 세대생략 가산액) × (1 − 신고세액공제 3%, 상증세법 §69②), 10원 미만 버림(국고금 관리법 §47①)
-    const keepPct = 100 - rateInt(RATES_2026.reportCreditRate, 100);
-    const finalTax = c.belowFloor
-      ? 0
-      : truncTax10(
-          taxBase,
-          rateInt(c.rate, 100) * (100 + surchargePct) * keepPct,
-          1_000_000,
-          BigInt(c.progressiveDeduction) * 100n * BigInt(100 + surchargePct) * BigInt(keepPct)
-        );
-    const reportCredit = Math.max(0, calculatedTaxWithSurcharge - finalTax);
+    const baseTaxBig = c.belowFloor ? 0n : BigInt(c.tax);
+    const surchargeTaxBig = c.belowFloor ? 0n : (baseTaxBig * BigInt(surchargePct)) / 100n;
+    const totalCalcBig = baseTaxBig + surchargeTaxBig;
+    // 상증세법 §69② · 별지 제10호 서식 · 국고금 관리법 §47①: T = 산출세액 + 세대생략 가산액에서 신고세액공제 floor(0.03 × T) 차감 후 10원 미만 버림
+    const reportCreditPctBig = BigInt(rateInt(RATES_2026.reportCreditRate, 100));
+    const rawReportCreditBig = c.belowFloor ? 0n : (totalCalcBig * reportCreditPctBig) / 100n;
+    const afterCreditBig = totalCalcBig > rawReportCreditBig ? totalCalcBig - rawReportCreditBig : 0n;
+    const finalTaxBig = (afterCreditBig / 10n) * 10n;
+    const surchargeTax = Number(surchargeTaxBig);
+    const calculatedTaxWithSurcharge = Number(totalCalcBig);
+    const reportCredit = Number(rawReportCreditBig);
+    const finalTax = Number(finalTaxBig);
     return {
       netGiftValue, remainingGroupDed, totalDeduction, taxBase,
       calculatedTax: c.tax, surchargeRate: surchargePct / 100, surchargeTax, calculatedTaxWithSurcharge,
@@ -2180,18 +2181,21 @@ function evaluateUnlistedStock(v, missing) {
     let floorWins = weightedAvgBig < nav80FloorBig;
 
     if (treasuryAsAsset) {
-      // 처분 목적 일시 보유 자기주식: 발행주식총수를 분모로 두고 보유 자기주식 가액(자기주식 수 × 1주당 평가액)을 자산에 가산하는 연립산식(상증령 §54②·§55①)
+      // 처분 목적 일시 보유 자기주식: 발행주식총수를 분모로 두고 보유 자기주식 가액(자기주식 수 × 1주당 평가액)을 자산에 가산하는 연립산식(상증령 §54②·§55① · 원 미만 절사 순손익가치 대입)
       const A = effectiveNavBig;
-      const W = !liquidating && hasIncomeInputs && wSumBig > 0n ? wSumBig : 0n;
-      let waNum = earnWeight * W * 10n + 6n * navWeight * A;
-      let waDen = 6n * (5n * totalSharesBig - navWeight * tSharesBig);
+      const E = !liquidating && hasIncomeInputs ? incomeValueBig : 0n;
+      let waNum = earnWeight * totalSharesBig * E + navWeight * A;
+      let waDen = 5n * totalSharesBig - navWeight * tSharesBig;
       if (A < 0n) {
-        const earnNum = earnWeight * W * 10n;
-        const earnDen = 30n * totalSharesBig;
+        const earnNum = earnWeight * E;
+        const earnDen = 5n;
         if (earnNum * waDen >= waNum * earnDen) {
           waNum = earnNum;
           waDen = earnDen;
         }
+      }
+      if (waNum < 0n) {
+        waNum = 0n;
       }
       const flNum = A > 0n ? 8n * A : 0n;
       const flDen = 10n * totalSharesBig - 8n * tSharesBig;
@@ -2230,11 +2234,10 @@ function evaluateUnlistedStock(v, missing) {
       const tVal = tSharesBig * prePremiumBig;
       const navRaw = effectiveNavBig + tVal;
       const navTot = navRaw > 0n ? navRaw : 0n;
-      const W = !liquidating && hasIncomeInputs && wSumBig > 0n ? wSumBig : 0n;
       navPerShareBig = navTot / totalSharesBig;
       nav80FloorBig = (navTot * 8n) / (10n * totalSharesBig);
       weightedAvgBig = !liquidating && hasIncomeInputs
-        ? (earnWeight * W * 10n + 6n * navWeight * navTot) / (30n * totalSharesBig)
+        ? (earnWeight * incomeValueBig + navWeight * navPerShareBig) / 5n
         : 0n;
       if (liquidating || (is80Rule && !waBeatsNav)) navPerShareBig = prePremiumBig;
       else if (!is80Rule && floorWins) nav80FloorBig = prePremiumBig;

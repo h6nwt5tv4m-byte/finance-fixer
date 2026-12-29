@@ -112,7 +112,7 @@ test("P1-F5: 개인 건보 가입 유형(건보법 §6②·시행령 §9)과 소
   assert.equal(val(reg, "payback").fiveYearNet, 1_981_175);
   assert.equal(val(wp0, "ind").workplace, true);
   assert.equal(val(wp0, "ind").healthProp, 0);
-  assert.equal(val(wp0, "payback").fiveYearNet, -2_628_170);
+  assert.equal(val(wp0, "payback").fiveYearNet, -2_628_165);
 
   // 임대업에서 비친족 상시근로자 0명 + 직장가입자 → 개인은 직장가입자, 법인은 여전히 소규모 임대법인(20% 단일)
   const rentalWp = ev("corp-conversion", 1, { ceoHealthType: "직장가입자", maxEmployeeMonthlyWage: 4_000_000, nonFamilyEmployees: 0 });
@@ -211,15 +211,15 @@ test("P2-F8 & P2-M6: 연부연납 신청 불가(2천만↓)·기간 단축 필�
   assert.ok(!shownText(low).includes("751,750"));
   assert.ok(!shownText(low).includes("5,601,750"));
 
-  // M6: 납부세액 110,000,006원, 일반 10년(11회) → 11회 모두 1천만 원 초과 불가(최소 110,000,011원 필요) → out_of_scope
+  // M6: 납부세액 110,000,005원, 일반 10년(11회) → 11회 모두 1천만 원 초과 불가(최소 110,000,011원 필요) → out_of_scope
   const edgeFail = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_892, debtsAndTaxes: 0, funeralExpense: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
-  assert.equal(val(edgeFail, "inh.p2").finalTax, 110_000_006);
+  assert.equal(val(edgeFail, "inh.p2").finalTax, 110_000_005);
   assert.equal(st(edgeFail, "inst"), "out_of_scope");
   assert.ok(!shownText(edgeFail).includes("연부연납 가능"));
   assert.match(edgeFail.items.inst.reason, /기간 단축 필요/);
 
-  // 경계 통과: 납부세액이 정확히 110,000,011원 이상(상속재산 +17원 → 과표 578,006,909 → 산출 113,402,073 → 97% = 110,000,011원)이면 11회 모두 10,000,001원 > 10,000,000원
-  const edgeOk = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_909, debtsAndTaxes: 0, funeralExpense: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
+  // 경계 통과: 납부세액이 정확히 110,000,011원 이상(상속재산 +18원 → 과표 578,006,910 → 산출 113,402,073 → 97% = 110,000,011원)이면 11회 모두 10,000,001원 > 10,000,000원
+  const edgeOk = ev("unlisted-stock", 1, { spouseAlive: false, estateTotal: 1_083_006_910, debtsAndTaxes: 0, funeralExpense: 5_000_000, netFinancialAssets: 0, installmentType: "일반(10년)" });
   assert.equal(val(edgeOk, "inh.p2").finalTax, 110_000_011);
   assert.equal(st(edgeOk, "inst"), "ok");
   assert.equal(val(edgeOk, "inst").baseInstallment, 10_000_001);

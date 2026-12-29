@@ -90,3 +90,61 @@ test("WCA-03a · WCA-08 (Tab 3): 2027이후 모드에서 의제배당 Gross-up 1
   assert.equal(val(r27Untaxed, "opt1").grossUpRate, 0);
   assert.ok(val(r27Untaxed, "opt1").total > val(r27, "opt1").total);
 });
+
+test("W15B JS_PY_SEAM_02 · JS_PY_SEAM_03a · JS_PY_SEAM_03b: tax-check 산출세액 원 미만 절사(19,999,999원), 증여 신고세액공제(1,915,396,290원), 처분 자기주식 연립산식(477,115원) 0원 일치", () => {
+  // 1) JS_PY_SEAM_03b: 법인세 과세표준 199,999,999원 × 10% = floor(19,999,999.9) = 19,999,999원 (반올림 20,000,000원 아님)
+  assert.equal(E.calcCorpTax(199_999_999, false).tax, 19_999_999);
+  assert.equal(E.calcCorpTax(199_999_999, false).tax, CCS.calcCorpTax(199_999_999, false).nationalTax);
+  assert.equal(E.calcCorpTax(200_000_000, false).tax, 20_000_000);
+  assert.equal(E.calcCorpTax(200_000_001, false).tax, 20_000_000);
+  assert.equal(E.calcIncomeTax(13_999_999).tax, Math.floor((13_999_999 * 6) / 100));
+  assert.equal(E.calcGiftInheritanceTax(99_999_999).tax, 9_999_999);
+
+  // 2) JS_PY_SEAM_02: 증여세 산출세액 T = 1,974,635,350원 → 신고공제 floor(0.03 × T) = 59,239,060원 → 납부 1,915,396,290원
+  const gSeam02 = ev("burdened-gift", 0, {
+    marketPrice: 5_639_630_000,
+    assessedValue: 3_500_000_000,
+    acqPrice: 3_000_000_000,
+    expenses: 50_000_000,
+    debt: 620_359_300,
+    relationship: "조부모→성년손자녀",
+    marriageBirth: "전액적용",
+    skipHeirSubstitute: true,
+  });
+  assert.equal(val(gSeam02, "gift.burdened").reportCredit, 59_239_060);
+  assert.equal(val(gSeam02, "gift.burdened").finalTax, 1_915_396_290);
+
+  // 3) JS_PY_SEAM_03a: 처분 목적 자기주식 가중평균 연립산식 477,115원/주 & 일반 45,000주 83,999원/주
+  const sSeam03a = ev("unlisted-stock", 0, {
+    totalShares: 33_333,
+    hasTreasuryShares: true,
+    treasuryShares: 1_666,
+    treasuryHoldingPurpose: "처분목적",
+    heldShares: 10_000,
+    tradeShares: 1_000,
+    netIncome1: 3_157_472_925,
+    netIncome2: 1_036_683_870,
+    netIncome3: 1_052_857_801,
+    netAssetValue: 11_712_810_619,
+    totalAssetValue: 20_000_000_000,
+    bookAssetTotal: 20_000_000_000,
+    realEstateValue: 15_800_000_000,
+    otherStockValue: 0,
+  });
+  assert.equal(val(sSeam03a, "val").finalPricePerShare, 477_115);
+
+  const s45k = ev("unlisted-stock", 0, {
+    totalShares: 45_000,
+    heldShares: 20_000,
+    tradeShares: 1_000,
+    netIncome1: 450_000_000,
+    netIncome2: 360_000_000,
+    netIncome3: 270_000_000,
+    netAssetValue: 3_600_000_000,
+    totalAssetValue: 8_000_000_000,
+    bookAssetTotal: 8_000_000_000,
+    realEstateValue: 2_000_000_000,
+    otherStockValue: 0,
+  });
+  assert.equal(val(s45k, "val").finalPricePerShare, 83_999);
+});

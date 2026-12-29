@@ -22,11 +22,11 @@ const alertText = (r) => r.view.alerts.map((a) => `${a.title} ${a.body}`).join("
 const trunc10 = (base, numer, denom, minus = 0n) => Number(((BigInt(base) * BigInt(numer) - minus) / (BigInt(denom) * 10n)) * 10n);
 
 /* ---------- 판본 ---------- */
-test("판본: 고친 파일을 부르는 ?v= 값과 구조 버전이 20261229a 다", () => {
-  assert.equal(E.SCHEMA_VERSION, "20261229a");
-  assert.ok(app.includes('from "./engine.js?v=20261229a"'));
-  assert.ok(html.includes('src="./app.js?v=20261229a"'));
-  assert.ok(html.includes('href="./tax-check.css?v=20261229a"'));
+test("판본: 고친 파일을 부르는 ?v= 값과 구조 버전이 20261230a 다", () => {
+  assert.equal(E.SCHEMA_VERSION, "20261230a");
+  assert.ok(app.includes('from "./engine.js?v=20261230a"'));
+  assert.ok(html.includes('src="./app.js?v=20261230a"'));
+  assert.ok(html.includes('href="./tax-check.css?v=20261230a"'));
   assert.ok(!html.includes("20261220e") && !app.includes("20261220e") && !engine.includes("20261220e"));
 });
 

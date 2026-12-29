@@ -18,7 +18,7 @@ test("P1-F1: 운행기록 미작성 시 비업무사용분과 업무사용 감�
   assert.equal(val(p0, "corp").carNonBizDisallowed, 3_000_000);
   assert.equal(val(p0, "corp").carDeprExcess, 2_000_000);
   assert.equal(val(p0, "corp").carDisallowed, 5_000_000);
-  assert.equal(val(p0, "corp").total, 53_575_328);
+  assert.equal(val(p0, "corp").total, 53_575_327);
 
   // 리뷰 반례 재현: 설립비 3억 1,200만이면 5년 순절감 -245,365원(개인 유지 유리, 종전 +304,635원 아님)
   const flip = ev("corp-conversion", 0, { setupCosts: 312_000_000 });

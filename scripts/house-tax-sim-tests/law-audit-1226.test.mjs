@@ -469,8 +469,8 @@ test("house-tax-sim JSON-LD 가 JSON 으로 읽히고 캐시 값·엔진 판이 
   assert.equal(blocks.length, 1);
   const ld = JSON.parse(blocks[0][1]);
   assert.equal(ld["@graph"].length, 2);
-  assert.match(html, /src="\.\/ui\.js\?v=9f25b5b2-5885b3"/);
-  assert.match(uiSrc, /from "\.\/calc-engine\.js\?v=20261229a"/);
+  assert.match(html, /src="\.\/ui\.js\?v=6225e36e-d650a0"/);
+  assert.match(uiSrc, /from "\.\/calc-engine\.js\?v=20261230a"/);
   assert.equal(html.match(/data-engine-version="([^"]+)"/)[1], ENGINE_VERSION);
 });
 

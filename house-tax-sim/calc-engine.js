@@ -23,7 +23,7 @@
  *    (실제 고지·자진납부서상의 세목별 10원 미만 절사는 국고금 관리법 §47①·지방세기본법 §59 고지 참조)
  */
 
-export const ENGINE_VERSION = "2026.12.29-v1";
+export const ENGINE_VERSION = "2026.12.30-v1";
 export const AS_OF_DATE = "2026-12-26";
 export const MAX_SAFE_KRW = Number.MAX_SAFE_INTEGER; // 9,007,199,254,740,991
 
@@ -716,17 +716,18 @@ function computeGiftTax(inp, recognizedDebtBig) {
     baseCalculatedTaxBig = prog.tax;
 
     if (inp.roundingMode === "nts_trunc") {
-      // 국고금 관리법 §47① · 상증세법 §57① · §69② (산출세액 + 세대생략 가산액에서 신고세액공제 3% 차감 후 10원 미만 절사)
+      // 국고금 관리법 §47①·② · 상증세법 §57① · §69② · 별지 제10호 서식:
+      // 산출세액(원 미만 절사) + 세대생략 가산액(원 미만 절사) = T 에서 신고세액공제 floor(0.03 × T) 차감 후 10원 미만 절사
       const rawCents =
         taxBaseBig * BigInt(bracketRatePct) > progressiveDeductionBig * 100n
           ? taxBaseBig * BigInt(bracketRatePct) - progressiveDeductionBig * 100n
           : 0n;
-      const surFactor = 100n + BigInt(skipSurchargeRatePct);
-      skipSurchargeTaxBig = skipSurchargeRatePct > 0 ? (rawCents * BigInt(skipSurchargeRatePct)) / 10_000n : 0n;
-      calculatedTaxBig = (rawCents * surFactor) / 10_000n;
-      const keepPct = inp.applyFilingCredit ? 97n : 100n;
-      finalGiftTaxBig = trunc10Big((rawCents * surFactor * keepPct) / 1_000_000n);
-      filingCreditBig = calculatedTaxBig > finalGiftTaxBig ? calculatedTaxBig - finalGiftTaxBig : 0n;
+      baseCalculatedTaxBig = rawCents / 100n;
+      skipSurchargeTaxBig =
+        skipSurchargeRatePct > 0 ? (baseCalculatedTaxBig * BigInt(skipSurchargeRatePct)) / 100n : 0n;
+      calculatedTaxBig = baseCalculatedTaxBig + skipSurchargeTaxBig;
+      filingCreditBig = inp.applyFilingCredit ? (calculatedTaxBig * 3n) / 100n : 0n;
+      finalGiftTaxBig = trunc10Big(calculatedTaxBig > filingCreditBig ? calculatedTaxBig - filingCreditBig : 0n);
     } else {
       skipSurchargeTaxBig =
         skipSurchargeRatePct > 0 ? divRoundHalfUp(baseCalculatedTaxBig * BigInt(skipSurchargeRatePct), 100n) : 0n;

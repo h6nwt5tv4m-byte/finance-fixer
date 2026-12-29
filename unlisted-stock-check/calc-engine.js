@@ -591,22 +591,24 @@
       // 처분 목적 자기주식: 자기주식 1주의 가액 = 평가액 X (대법원 2025두33647 "자기주식의 가액과 그 외 발행주식의 가액은 서로 같아야")
       //   1주당 순자산가치 = (자기주식 외 순자산가액 A + T × X) ÷ 발행주식총수 N
       //   80% 하한 구간:   X = 0.8 × (A + T·X) ÷ N                        →  X = 8A ÷ (10N − 8T)      [판결 산식]
-      //   가중평균 구간:   X = {we × 순손익가치 + wn × (A + T·X) ÷ N} ÷ 5  →  X = (we·E + wn·A) ÷ (5N − wn·T), E = 가중순손익 × 10 ÷ 6
+      //   가중평균 구간:   X = {we × 순손익가치(원 미만 절사 E) + wn × (A + T·X) ÷ N} ÷ 5  →  X = (we·N·E + wn·A) ÷ (5N − wn·T)
       //   순자산 100% 구간: X = (A + T·X) ÷ N                             →  X = A ÷ (N − T)
       // 세 식 모두 기울기가 1보다 작아 max(가중평균, 하한)의 해는 각 해의 큰 값과 같다. 비교는 분수 교차곱으로 한다.
       // 0원 하한(상증령 §55①)은 자기주식 가액까지 더한 순자산가액에 적용한다. 자기주식 외 순자산가액이 음수면 음수 그대로 넣는다.
-      //   하한·순자산 100% 구간의 해는 0, 가중평균 구간은 자기주식을 더해도 0 이하이면 순손익가치만 남아 X = we·E ÷ 5N (두 해 중 큰 값).
+      //   하한·순자산 100% 구간의 해는 0, 가중평균 구간은 자기주식을 더해도 0 이하이면 순손익가치만 남아 X = we·E ÷ 5 (두 해 중 큰 값).
       const A = effectiveNetAsset;
-      const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
-      let waNum = earningsWeight * W * 10n + 6n * navWeight * A;
-      let waDen = 6n * (5n * N - navWeight * T);
+      let waNum = earningsWeight * N * earningsValuePerShare + navWeight * A;
+      let waDen = 5n * N - navWeight * T;
       if (A < 0n) {
-        const earnNum = earningsWeight * W * 10n;
-        const earnDen = 30n * N;
+        const earnNum = earningsWeight * earningsValuePerShare;
+        const earnDen = 5n;
         if (earnNum * waDen >= waNum * earnDen) {
           waNum = earnNum;
           waDen = earnDen;
         }
+      }
+      if (waNum < 0n) {
+        waNum = 0n;
       }
       const flNum = A > 0n ? 8n * A : 0n;
       const flDen = 10n * N - 8n * T;
@@ -722,10 +724,9 @@
       treasuryAssetValue = T * prePremiumPerShare;
       const navRaw = effectiveNetAsset + treasuryAssetValue;
       const navTotal = navRaw > 0n ? navRaw : 0n;
-      const W = weightedProfitSum <= 0n ? 0n : weightedProfitSum;
       navPerShare = navTotal / N;
       navFloor80PerShare = (navTotal * 8n) / (10n * N);
-      weightedAvgPerShare = (earningsWeight * W * 10n + 6n * navWeight * navTotal) / (30n * N);
+      weightedAvgPerShare = (earningsWeight * earningsValuePerShare + navWeight * navPerShare) / 5n;
       // 채택된 산식의 표시값은 원 미만 절사 차이가 나지 않도록 평가액과 맞춘다
       if (valuedAtNav100) navPerShare = prePremiumPerShare;
       else if (floor80Triggered) navFloor80PerShare = prePremiumPerShare;

@@ -11,7 +11,7 @@ import {
   formatKoreanShort,
   formatKrw,
   formatSignedKrw,
-} from "./calc-engine.js?v=20261229a";
+} from "./calc-engine.js?v=20261230a";
 
 const MONEY_KEYS = ["marketPrice", "assessedValue", "acqPrice", "expenses", "debt", "priorDeductionUsed"];
 

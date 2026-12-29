@@ -192,9 +192,9 @@ test("P1-6 반례 1: 배우자 20억 + 유증 8억 + 동거주택 10억 > 상속
   assert.equal(st(r, "inst"), "out_of_scope");
   notShown(r, 502_182_857);
   assert.match(E.formatSummaryText(r), /입력한 실제 분할안 계산 범위 밖 — 상담 필요/);
-  // 법정최대안(배우자 12.88억(장례비 미차감) + 유증 8억 + 주택 10억 ≤ 35억)은 성립하고 268,551,429원은 그 안의 값으로만 나온다
+  // 법정최대안(배우자 12.88억(장례비 미차감) + 유증 8억 + 주택 10억 ≤ 35억)은 성립하고 268,551,428원은 그 안의 값으로만 나온다
   assert.equal(st(r, "inh.p3"), "ok");
-  assert.equal(val(r, "inh.p3").finalTax, 268_551_429);
+  assert.equal(val(r, "inh.p3").finalTax, 268_551_428);
   assert.equal(st(r, "inh.p1"), "ok");
 });
 

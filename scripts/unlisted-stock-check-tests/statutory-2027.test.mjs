@@ -258,3 +258,47 @@ test("WCA-08: 2027 자기주식 비과세 재원 Gross-up 제외(소득세법 §
   assert.match(USC_UI, /법인세법 §17①7|처분손익/);
   assert.match(USC_UI, /상증세법 §63②4|해외/);
 });
+
+test("W15B JS_PY_SEAM_03a: 2025두33647 처분 목적 자기주식 가중평균 연립산식이 원 미만 절사 순손익가치(ev_per_share)를 대입해 oegam-guard·capital_tx_2027 과 477,115원/주 0원 일치", () => {
+  // 발행주식 33,333주, 처분목적 자기주식 1,666주, 순자산 11,712,810,619원, 3개년 순손익 3,157,472,925 / 1,036,683,870 / 1,052,857,801원, 부동산 79%(2:3)
+  // 가중순손익 합 W = 12,598,644,316 → 1주당 순손익가치 E = floor(125,986,443,160 / 199,998) = 629,938원
+  // X = floor((2 × 33,333 × 629,938 + 3 × 11,712,810,619) / (5 × 33,333 − 3 × 1,666)) = floor(77,133,978,605 / 161,667) = 477,115원 (미절사 477,116원 아님)
+  const uscSeam03a = USC.diagnoseUnlistedStock({
+    ...USC.PRESETS[0].inputs,
+    totalIssuedShares: 33_333,
+    treasuryShares: 1_666,
+    treasuryHoldingPurpose: "disposal",
+    targetShares: 10_000,
+    treasuryActionShares: 1_000,
+    netProfitY1: 3_157_472_925,
+    netProfitY2: 1_036_683_870,
+    netProfitY3: 1_052_857_801,
+    netAssetValue: 11_712_810_619,
+    totalAssets: 20_000_000_000,
+    totalAssetsAppraised: 20_000_000_000,
+    realEstateAssets: 15_800_000_000, // 79% -> 2:3
+    otherStockAssets: 0,
+  });
+  const tcSeam03a = tcStock(0, {
+    totalShares: 33_333,
+    hasTreasuryShares: true,
+    treasuryShares: 1_666,
+    treasuryHoldingPurpose: "처분목적",
+    heldShares: 10_000,
+    tradeShares: 1_000,
+    netIncome1: 3_157_472_925,
+    netIncome2: 1_036_683_870,
+    netIncome3: 1_052_857_801,
+    netAssetValue: 11_712_810_619,
+    totalAssetValue: 20_000_000_000,
+    bookAssetTotal: 20_000_000_000,
+    realEstateValue: 15_800_000_000,
+    otherStockValue: 0,
+  });
+
+  assert.equal(uscSeam03a.ok, true);
+  assert.equal(uscSeam03a.valuation.earningsValuePerShare, 629_938);
+  assert.equal(uscSeam03a.valuation.finalPerShare, 477_115);
+  assert.equal(tcSeam03a.items.val.value.incomeValuePerShare, 629_938);
+  assert.equal(tcSeam03a.items.val.value.finalPricePerShare, 477_115);
+});

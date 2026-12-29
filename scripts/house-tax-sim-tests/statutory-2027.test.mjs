@@ -149,3 +149,63 @@ test("WCA-09b: 2027 장기거주 1주택 제3자 매각 2,500만 원 기본공�
   });
   assert.equal(res9Yr.strategies.sale.cgt.basicDeduction, 2_500_000);
 });
+
+test("W15B JS_PY_SEAM_02: 상증세법 §69② 신고세액공제 3%가 별지 제10호 서식 trunc10(T - floor(0.03 * T)) 산식으로 1,915,396,290원 0원 일치", () => {
+  // 재현 벡터: 시가 5,639,630,000원, 채무 620,359,300원, 성년 손자녀, 혼인공제 1억, 대습 할증제외
+  // 순증여 5,019,270,700 − 공제 1.5억 = 과표 4,869,270,700 → 산출세액 T = 1,974,635,350원
+  // 신고세액공제 floor(T × 3%) = 59,239,060원 → 차감납부세액 trunc10(1,974,635,350 − 59,239,060) = 1,915,396,290원 (여집합 97% 1,915,396,280원 아님)
+  const htsRes = HTS.calculateHouseTax({
+    ...HTS.PRESETS[0].input,
+    marketPrice: 5_639_630_000,
+    assessedValue: 3_500_000_000,
+    acqPrice: 3_000_000_000,
+    expenses: 50_000_000,
+    debt: 620_359_300,
+    relationship: "grandchild_adult",
+    marriageChildbirthDeduction: true,
+    skipSurchargeExempt: true,
+    roundingMode: "nts_trunc",
+  });
+  const tcRes = tcGift(0, {
+    marketPrice: 5_639_630_000,
+    assessedValue: 3_500_000_000,
+    acqPrice: 3_000_000_000,
+    expenses: 50_000_000,
+    debt: 620_359_300,
+    relationship: "조부모→성년손자녀",
+    marriageBirth: "전액적용",
+    skipHeirSubstitute: true,
+  });
+
+  assert.equal(htsRes.strategies.burdened.giftTax.calculatedTax, 1_974_635_350);
+  assert.equal(htsRes.strategies.burdened.giftTax.filingCredit, 59_239_060);
+  assert.equal(htsRes.strategies.burdened.giftTax.finalGiftTax, 1_915_396_290);
+  assert.equal(tcRes.items["gift.burdened"].value.calculatedTaxWithSurcharge, 1_974_635_350);
+  assert.equal(tcRes.items["gift.burdened"].value.reportCredit, 59_239_060);
+  assert.equal(tcRes.items["gift.burdened"].value.finalTax, 1_915_396_290);
+
+  // 3T mod 100 != 0 이면서 (T - floor(0.03T)) mod 10 == 0 인 경계 전수 점검(0원 오차)
+  for (const extraWon of [0, 100, 350, 700, 1_050]) {
+    const mp = 5_639_630_000 + extraWon;
+    const h = HTS.calculateHouseTax({
+      ...HTS.PRESETS[0].input,
+      marketPrice: mp,
+      debt: 620_359_300,
+      relationship: "grandchild_adult",
+      marriageChildbirthDeduction: true,
+      skipSurchargeExempt: true,
+      roundingMode: "nts_trunc",
+    }).strategies.burdened.giftTax;
+    const t = tcGift(0, {
+      marketPrice: mp,
+      debt: 620_359_300,
+      relationship: "조부모→성년손자녀",
+      marriageBirth: "전액적용",
+      skipHeirSubstitute: true,
+    }).items["gift.burdened"].value;
+    const T = BigInt(h.calculatedTax);
+    const expectedFinal = Number(((T - (T * 3n) / 100n) / 10n) * 10n);
+    assert.equal(h.finalGiftTax, expectedFinal);
+    assert.equal(t.finalTax, expectedFinal);
+  }
+});
