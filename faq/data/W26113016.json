@@ -53,7 +53,7 @@
   "상속받은 것이 농지이면 세율이 2.3%로 달라집니다.",
   "취득일(상속개시일) 이후 지방세법이 개정되면 그 개정 내용과 시행일을 다시 확인해야 합니다."
  ],
- "basis_date": "2026-11-30",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.34714520000000004,
  "_turns": 8,
  "_searches": 6,
@@ -63,11 +63,19 @@
  "topic": "상속 감정가 취득세 과표",
  "n_asked": 1,
  "generated": "2026-11-30",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "model": "claude-opus-5-5",
   "date": "2026-11-30",
   "searches": 2
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 4
  }
 }

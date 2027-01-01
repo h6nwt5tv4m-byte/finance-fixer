@@ -78,7 +78,7 @@
   "기존 부동산을 제공한 조합원인지, 입주권을 사서 들어온 조합원인지에 따라 양도차익 계산과 장기보유특별공제 적용 여부가 달라집니다.",
   "입주권이 아니라 완공된 새 주택을 팔면 소득세법 시행령 제166조 제2항에 따라 분담금 납부분과 기존 부동산분의 양도차익을 나누어 계산합니다."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.9036232000000001,
  "_turns": 22,
  "_searches": 5,
@@ -88,12 +88,20 @@
  "topic": "공동투자 입주권 추가분담금",
  "n_asked": 2,
  "generated": "2026-12-28",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 1
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 4
  }
 }
