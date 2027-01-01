@@ -25,14 +25,14 @@
   "빈용기보증금",
   "과세표준"
  ],
- "confidence": "중",
+ "confidence": "상",
  "caveats": [
   "보증금 명목이어도 용기 반환 조건이 없거나 병값을 포함해 판매하면 공급가액에 포함될 수 있습니다.",
   "소매점이 빈 병 회수 대가로 제조사에서 받는 수수료는 보증금과 별개로 과세 여부를 확인해야 합니다.",
   "장기간 돌아오지 않은 보증금을 반환하지 않기로 하고 수익 처리하는 경우 과세 여부를 별도로 검토해야 합니다.",
   "세금계산서·영수증에 보증금을 음료 값과 구분해 적지 않으면 공급가액 구분을 입증하기 어려울 수 있습니다."
  ],
- "basis_date": "2026-12-21",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.3276194,
  "_turns": 6,
  "_searches": 5,
@@ -42,7 +42,7 @@
  "topic": "빈병 보증금 공급가액",
  "n_asked": 1,
  "generated": "2026-12-21",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [
    {
@@ -69,5 +69,13 @@
   "model": "claude-opus-5-5",
   "date": "2026-12-21",
   "searches": 1
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 4
  }
 }

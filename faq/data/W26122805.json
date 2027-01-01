@@ -46,7 +46,7 @@
   "오픈마켓이 제출한 월별 거래 명세에서 결제 내역이 확인되지 않으면 시행령 제88조 제1항 제2호에 따른 공제를 받을 수 없습니다.",
   "간이과세자도 공제 합계가 납부세액을 넘는 부분은 없는 것으로 보므로 이 공제로 환급이 생기지 않습니다."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.4256592,
  "_turns": 8,
  "_searches": 3,
@@ -56,12 +56,20 @@
  "topic": "카드 발행세액공제",
  "n_asked": 2,
  "generated": "2026-12-28",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 1
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 3
  }
 }

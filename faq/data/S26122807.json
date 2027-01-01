@@ -45,7 +45,7 @@
   "상속인이 2명 이상이고 상속재산에 보험금이 포함되면 법정상속분이 아니라 각자 받은 재산가액의 비율로 세금을 나눕니다.",
   "보험금 규정은 2024년 12월 31일 등 여러 차례 개정되었으므로, 과거에 시작된 상속은 당시 적용되는 규정을 확인해야 합니다."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.5468602,
  "_turns": 11,
  "_searches": 6,
@@ -56,12 +56,20 @@
  "n_asked": null,
  "generated": "2026-12-28",
  "src": "synth",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 0
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 3
  }
 }

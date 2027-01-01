@@ -67,7 +67,7 @@
   "함께 적용한 것이 세액감면이 아니라 세액공제라면 법인세법 시행령 제56조 제8항의 중복 배제 대상이 아닙니다.",
   "부정행위로 과소신고한 경우 그 부분의 과소신고가산세율은 40%(역외거래 60%)이고, 법인은 수입금액 기준 금액과 비교해 큰 쪽이 적용됩니다."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.585731,
  "_turns": 15,
  "_searches": 4,
@@ -78,12 +78,20 @@
  "n_asked": null,
  "generated": "2026-12-28",
  "src": "synth",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 0
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 3
  }
 }
