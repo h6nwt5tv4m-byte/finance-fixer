@@ -45,7 +45,7 @@
   "지출한 사업이 정관상 목적사업이라도 세법상 수익사업에 해당하면, 시행령 제56조 제6항에서 따로 인정하는 경우가 아닌 한 자체재원 지출도 사용액으로 인정되지 않습니다.",
   "준비금으로 취득한 유형·무형자산을 고유목적사업에 3년 이상 직접 사용하지 않고 처분하면 그 취득비용은 사용액으로 보지 않습니다."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.7560914000000001,
  "_turns": 12,
  "_searches": 6,
@@ -56,12 +56,20 @@
  "n_asked": null,
  "generated": "2026-12-28",
  "src": "synth",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 3
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 5
  }
 }

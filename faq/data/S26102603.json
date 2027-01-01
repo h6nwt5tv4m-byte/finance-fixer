@@ -48,7 +48,7 @@
   "영업인가 취소로 리츠가 해산하면 법인세에 이자상당가산액이 더해집니다.",
   "현물출자 외의 방법으로 산 같은 리츠 주식을 팔아도 현물출자 주식을 먼저 판 것으로 보아 익금산입 대상이 됩니다."
  ],
- "basis_date": "2026-10-26",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.2967908,
  "_turns": 6,
  "_searches": 3,
@@ -58,11 +58,19 @@
  "topic": "공모리츠 현물출자 과세이연",
  "n_asked": 1,
  "generated": "2026-10-26",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "model": "claude-opus-5-5",
   "date": "2026-10-26",
   "searches": 0
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 2
  }
 }

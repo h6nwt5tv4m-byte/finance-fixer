@@ -51,7 +51,7 @@
   "밀린 월세를 임차인의 파산, 강제집행 등 법에서 정한 사유로 받을 수 없게 되었다면 이미 신고한 부가가치세를 대손세액 공제(대손금액×10/110)로 돌려받을 수 있습니다. 단순 연체만으로는 공제되지 않습니다(부가가치세법 제45조 제1항, 시행령 제87조).",
   "임대차가 끝났는데도 임대 용역 없이 세금계산서를 발급했다면, 폐업신고 여부와 별개로 임대인에게 가산세가 부과될 수 있습니다(부가가치세법 제60조 제3항 제1호)."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.6904326,
  "_turns": 16,
  "_searches": 6,
@@ -61,12 +61,20 @@
  "topic": "임차인 폐업 미신고",
  "n_asked": 2,
  "generated": "2026-12-28",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 0
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 2
  }
 }

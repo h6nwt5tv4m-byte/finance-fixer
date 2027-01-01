@@ -45,7 +45,7 @@
   "사망 전에 이미 갚았거나 면제받은 빚이라면 사망일 현재 남은 채무가 아니므로 공제되지 않습니다.",
   "세무서의 결정이나 경정으로 늘어난 세액은 처분을 안 날(통지를 받았으면 받은 날)부터 3개월 이내에 경정청구를 해야 하므로, 5년보다 기한이 짧을 수 있습니다."
  ],
- "basis_date": "2026-12-28",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.4709288,
  "_turns": 9,
  "_searches": 5,
@@ -55,12 +55,20 @@
  "topic": "사후 차용증 채무",
  "n_asked": 1,
  "generated": "2026-12-28",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "unverified": [],
   "model": "claude-opus-5-6",
   "date": "2026-12-28",
   "searches": 0
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 3
  }
 }

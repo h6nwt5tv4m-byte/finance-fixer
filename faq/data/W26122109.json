@@ -33,7 +33,7 @@
   "발코니 확장 잔금을 매수자가 내거나 매수자가 확장 계약을 새로 맺은 경우 그 금액은 양도자의 필요경비가 아님",
   "잔금 지급이 늦어져 추가로 생긴 연체이자는 취득원가에 포함하지 않음(시행령 제163조 제1항 제3호 단서)"
  ],
- "basis_date": "2026-12-21",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.5737784,
  "_turns": 8,
  "_searches": 7,
@@ -43,7 +43,7 @@
  "topic": "분양권 후불이자 양도가액",
  "n_asked": 1,
  "generated": "2026-12-21",
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [
    {
@@ -70,5 +70,13 @@
   "model": "claude-opus-5-5",
   "date": "2026-12-21",
   "searches": 1
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 5
  }
 }

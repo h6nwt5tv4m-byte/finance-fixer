@@ -46,7 +46,7 @@
   "5년은 건물 취득일부터 셉니다. 신축 건물의 취득일(사용승인일 등)이 언제인지는 사실관계에 따라 확인이 필요합니다.",
   "증축은 바닥면적 합계가 85제곱미터를 넘을 때만, 증축한 부분에만 적용됩니다."
  ],
- "basis_date": "2026-11-09",
+ "basis_date": "2027-01-02",
  "_cost_usd": 0.30581780000000003,
  "_turns": 6,
  "_searches": 4,
@@ -57,11 +57,19 @@
  "n_asked": 1,
  "generated": "2026-11-09",
  "reworked": 2,
- "verified": {
+ "verified_prev": {
   "verdict": "pass",
   "issues": [],
   "model": "claude-opus-5-5",
   "date": "2026-11-09",
   "searches": 0
+ },
+ "verified": {
+  "verdict": "pass",
+  "issues": [],
+  "unverified": [],
+  "model": "claude-opus-5-6",
+  "date": "2027-01-02",
+  "searches": 4
  }
 }
