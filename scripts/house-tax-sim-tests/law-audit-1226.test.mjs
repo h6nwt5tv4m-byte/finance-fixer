@@ -255,7 +255,7 @@ test("house-tax-sim#C19(V2) 취득자 기존 주택 수를 맞게 넣었거나 �
 // ───────────────────────── C8: 2027년 양도분 중과 가산세율 인하(계산은 그대로, 안내) ─────────────────────────
 const C8_PHRASES = [/2026\.5\.10~12\.31 양도분 중 2027\.1\.1 이후 신고분 포함/, /\+5%p\(3주택 이상 \+10%p\)/, /\+10%p\(\+15%p\)/, /소득세법 제104조제8항, 2026\.12\.22 개정/];
 
-const LOCAL_PHRASE = /개인지방소득세 가산세율도 같은 주택이면 2027년 \+0\.5%p\(3주택 이상 \+1%p\), 2028년 \+1%p\(\+1\.5%p\)로 낮아집니다\(지방세법 제103조의3제11항, 2026\.12\.31 개정\)\./;
+const LOCAL_PHRASE = /개인지방소득세 가산세율도 지방세법 시행령이 정하는 주택이면 2027년 \+0\.5%p\(3주택 이상 \+1%p\), 2028년 \+1%p\(\+1\.5%p\)로 낮아집니다\(지방세법 제103조의3제11항, 2026\.12\.31 개정\)\./;
 
 test("house-tax-sim#C8 2026년 양도 계산(+20%p·+30%p)은 그대로", () => {
   // 조정 2주택 12억·취득 6억·경비 2천만: 차익 5.8억, 과표 577,500,000
@@ -289,7 +289,7 @@ test("house-tax-sim#C8 메타 설명·JSON-LD·면책 고지·유의사항에 20
   // 지방세법 §103조의3⑪(2026-12-31 공포): 국세 가산세율의 10분의 1
   assert.match(faq[0].acceptedAnswer.text, LOCAL_PHRASE);
   assert.match(disclaimer, LOCAL_PHRASE);
-  assert.match(uiSrc, /개인지방소득세는 2027년 \+0\.5%p\(\+1%p\)·2028년 \+1%p\(\+1\.5%p\)로 지방세법 제103조의3제11항/);
+  assert.match(uiSrc, /개인지방소득세는 지방세법 시행령이 정하는 주택이면 2027년 \+0\.5%p\(\+1%p\)·2028년 \+1%p\(\+1\.5%p\)로 지방세법 제103조의3제11항/);
   for (const re of C8_PHRASES.slice(0, 3)) assert.match(uiSrc, re);
 });
 
@@ -334,8 +334,19 @@ test("house-tax-sim#C12 거주 10년 미만·30억 초과·가족 양도·다주
 
 test("house-tax-sim#C12 조문 목록·유의사항·면책 고지에 적용 시점이 적혀 있다", () => {
   assert.match(uiSrc, /제103조\(기본공제 250만 원, 2027\.1\.1 이후 양도하는 장기거주주택은 2,500만 원\)/);
-  assert.match(uiSrc, /기본공제가 2,500만 원입니다\(제103조제1항 단서\)/);
+  assert.match(uiSrc, /기본공제가 2,500만 원입니다\(제103조제1항 단서\. 기준 연도를 2027년으로 고르면 일반양도\(A안\)에 반영하고, 가산세율 인하는 반영하지 않습니다\)/);
   assert.match(html, /양도소득 기본공제가 250만 원에서 2,500만 원으로 늘고\(제103조제1항 단서\)/);
+});
+
+test("house-tax-sim 안내 문구와 계산이 같다: 2027년을 고르면 기본공제 2,500만 원만 반영하고 가산세율은 인하 전 그대로", () => {
+  const one = { ...base, donorHomes: 1, residenceYears: 10, holdingYears: 10, marketPrice: 1_500_000_000, acqPrice: 500_000_000, saleToNonRelatedParty: true };
+  assert.equal(run({ ...one, transferYear: 2026 }).strategies.sale.cgt.basicDeduction, 2_500_000);
+  assert.equal(run({ ...one, transferYear: 2027 }).strategies.sale.cgt.basicDeduction, 25_000_000);
+  // 조정 2주택 10억·취득 5억·보유 5년: 과표 497,500,000 × (40% + 20%) − 25,940,000 = 272,560,000(2027년을 골라도 인하 전 가산세율)
+  const two = { ...base, donorHomes: 2, regulatedZone: true, regulatedAtAcq: true, marketPrice: 1_000_000_000, acqPrice: 500_000_000, assessedValue: 700_000_000, saleToNonRelatedParty: true };
+  for (const transferYear of [2026, 2027]) assert.equal(run({ ...two, transferYear }).strategies.sale.cgt.nationalTax, 272_560_000);
+  assert.match(html, /이 가운데 장기거주 1주택 기본공제 2,500만 원만 기준 연도를 2027년으로 고를 때 \(A\) 일반양도에 반영하고, 가산세율 인하와 2028년 장기거주 소득공제는 계산에 반영되어 있지 않습니다\./);
+  for (const s of [html, uiSrc]) assert.ok(!/본 계산은 2026년 양도 기준입니다|이 세 가지는 계산에 반영되어 있지 않습니다/.test(s));
 });
 
 // ───────────────────────── N1: 2028.1.1 이후 장기거주 소득공제(안내) ─────────────────────────
