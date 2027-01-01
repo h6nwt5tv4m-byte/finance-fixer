@@ -255,6 +255,8 @@ test("house-tax-sim#C19(V2) 취득자 기존 주택 수를 맞게 넣었거나 �
 // ───────────────────────── C8: 2027년 양도분 중과 가산세율 인하(계산은 그대로, 안내) ─────────────────────────
 const C8_PHRASES = [/2026\.5\.10~12\.31 양도분 중 2027\.1\.1 이후 신고분 포함/, /\+5%p\(3주택 이상 \+10%p\)/, /\+10%p\(\+15%p\)/, /소득세법 제104조제8항, 2026\.12\.22 개정/];
 
+const LOCAL_PHRASE = /개인지방소득세 가산세율도 같은 주택이면 2027년 \+0\.5%p\(3주택 이상 \+1%p\), 2028년 \+1%p\(\+1\.5%p\)로 낮아집니다\(지방세법 제103조의3제11항, 2026\.12\.31 개정\)\./;
+
 test("house-tax-sim#C8 2026년 양도 계산(+20%p·+30%p)은 그대로", () => {
   // 조정 2주택 12억·취득 6억·경비 2천만: 차익 5.8억, 과표 577,500,000
   // 577,500,000 × 42% − 35,940,000 = 206,610,000, 가산 20% 115,500,000 → 322,110,000
@@ -271,7 +273,8 @@ test("house-tax-sim#C8 중과가 적용된 결과의 경고에 2027년 개정 �
   assert.equal(w.length, 1);
   for (const re of C8_PHRASES) assert.match(w[0].body, re);
   assert.match(w[0].body, /대상 주택 범위는 시행령 확정 뒤 반영/);
-  assert.match(w[0].body, /지방소득세는 지방세법 개정 확인 뒤 반영/);
+  assert.match(w[0].body, LOCAL_PHRASE);
+  for (const src of [engineSrc, uiSrc, html]) assert.ok(!/지방세법 개정 확인|개정 여부도 별도 확인/.test(src));
 });
 
 test("house-tax-sim#C8 메타 설명·JSON-LD·면책 고지·유의사항에 2027년 개정 안내가 있다", () => {
@@ -283,6 +286,10 @@ test("house-tax-sim#C8 메타 설명·JSON-LD·면책 고지·유의사항에 20
   for (const re of C8_PHRASES) assert.match(faq[0].acceptedAnswer.text, re);
   const disclaimer = html.match(/<aside class="disclaimer-box"[\s\S]*?<\/aside>/)[0];
   for (const re of C8_PHRASES) assert.match(disclaimer, re);
+  // 지방세법 §103조의3⑪(2026-12-31 공포): 국세 가산세율의 10분의 1
+  assert.match(faq[0].acceptedAnswer.text, LOCAL_PHRASE);
+  assert.match(disclaimer, LOCAL_PHRASE);
+  assert.match(uiSrc, /개인지방소득세는 2027년 \+0\.5%p\(\+1%p\)·2028년 \+1%p\(\+1\.5%p\)로 지방세법 제103조의3제11항/);
   for (const re of C8_PHRASES.slice(0, 3)) assert.match(uiSrc, re);
 });
 
@@ -469,8 +476,8 @@ test("house-tax-sim JSON-LD 가 JSON 으로 읽히고 캐시 값·엔진 판이 
   assert.equal(blocks.length, 1);
   const ld = JSON.parse(blocks[0][1]);
   assert.equal(ld["@graph"].length, 2);
-  assert.match(html, /src="\.\/ui\.js\?v=6225e36e-d650a0"/);
-  assert.match(uiSrc, /from "\.\/calc-engine\.js\?v=20261230a"/);
+  assert.match(html, /src="\.\/ui\.js\?v=20270102a"/);
+  assert.match(uiSrc, /from "\.\/calc-engine\.js\?v=20270102a"/);
   assert.equal(html.match(/data-engine-version="([^"]+)"/)[1], ENGINE_VERSION);
 });
 

@@ -22,11 +22,11 @@ const alertText = (r) => r.view.alerts.map((a) => `${a.title} ${a.body}`).join("
 const trunc10 = (base, numer, denom, minus = 0n) => Number(((BigInt(base) * BigInt(numer) - minus) / (BigInt(denom) * 10n)) * 10n);
 
 /* ---------- 판본 ---------- */
-test("판본: 고친 파일을 부르는 ?v= 값과 구조 버전이 20261230a 다", () => {
-  assert.equal(E.SCHEMA_VERSION, "20261230a");
-  assert.ok(app.includes('from "./engine.js?v=20261230a"'));
-  assert.ok(html.includes('src="./app.js?v=20261230a"'));
-  assert.ok(html.includes('href="./tax-check.css?v=20261230a"'));
+test("판본: 고친 파일을 부르는 ?v= 값과 구조 버전이 20270102a 다", () => {
+  assert.equal(E.SCHEMA_VERSION, "20270102a");
+  assert.ok(app.includes('from "./engine.js?v=20270102a"'));
+  assert.ok(html.includes('src="./app.js?v=20270102a"'));
+  assert.ok(html.includes('href="./tax-check.css?v=20270102a"'));
   assert.ok(!html.includes("20261220e") && !app.includes("20261220e") && !engine.includes("20261220e"));
 });
 
@@ -139,16 +139,18 @@ test("tax-check-2#C18 · tax-check-1#C39: 중과 결과와 고정 문구가 2027
 test("tax-check-2#C19 · tax-check-1#C75: FAQ(JSON-LD)의 다주택 중과 문장에 2027년 가산세율 인하를 함께 적는다", () => {
   const t = faqText("부담부증여가 단순증여보다");
   assert.match(t, /\+20%p·\+30%p 중과/);
-  assert.match(t, /2027\.1\.1 이후 양도분\(2026\.5\.10~12\.31 양도분 중 2027\.1\.1 이후 신고분 포함\)은 시행령이 정하는 주택이면 가산세율이 \+5%p\(3주택 이상 \+10%p\), 2028년 양도분은 \+10%p\(\+15%p\)로 낮아집니다\(소득세법 제104조제8항, 2026\.12\.22 개정\)\. 대상 주택 범위는 시행령 확정 뒤 반영합니다\./);
+  assert.match(t, /2027\.1\.1 이후 양도분\(2026\.5\.10~12\.31 양도분 중 2027\.1\.1 이후 신고분 포함\)은 시행령이 정하는 주택이면 가산세율이 \+5%p\(3주택 이상 \+10%p\), 2028년 양도분은 \+10%p\(\+15%p\)로 낮아집니다\(소득세법 제104조제8항, 2026\.12\.22 개정\)\. 개인지방소득세 가산세율도 같은 주택이면 2027년 \+0\.5%p\(3주택 이상 \+1%p\), 2028년 \+1%p\(\+1\.5%p\)로 낮아집니다\(지방세법 제103조의3제11항, 2026\.12\.31 개정\)\. 대상 주택 범위는 시행령 확정 뒤 반영합니다\./);
 });
 
-test("tax-check-2#N1: 지방소득세는 국세 × 10%가 아니라 지방세법 세율을 과세표준에 적용한 금액이고, 2027년분은 지방세법 확인 뒤 반영한다고 밝힌다", () => {
+test("tax-check-2#N1: 지방소득세는 국세 × 10%가 아니라 지방세법 세율을 과세표준에 적용한 금액이고, 2027·2028년 가산세율 인하(지방세법 §103의3⑪)를 함께 알린다", () => {
   assert.ok(!/nationalTax \* RATES_2026\.localIncomeTaxRate/.test(engine), "국세 × 10% 식이 남아 있다");
   // 지방세법 §103조의3: 과표 577,500,000 × (4.2% + 중과 1천분의 20) − 누진공제 3,594,000 = 32,211,000
   const x = val(ev("burdened-gift", 1), "xfer.sale");
   assert.equal(x.localTax, 577_500_000 * 0.062 - 3_594_000);
   assert.equal(x.localTax, 32_211_000);
-  assert.match(E.HEAVY_TAX_2027_NOTE, /지방소득세는 지방세법 개정 확인 뒤 반영합니다/);
+  assert.match(E.HEAVY_TAX_2027_NOTE, /개인지방소득세 가산세율도 같은 주택이면 2027년 \+0\.5%p\(3주택 이상 \+1%p\), 2028년 \+1%p\(\+1\.5%p\)로 낮아집니다\(지방세법 제103조의3제11항, 2026\.12\.31 개정\)\./);
+  // 2026-12-31 공포로 확정됐으므로 '개정 확인 뒤' 문구는 어느 화면에도 남지 않는다
+  for (const src of [engine, app, html]) assert.ok(!/지방세법 개정 확인|지방세법 미개정|대응 개정이 없다/.test(src));
 });
 
 test("tax-check-2#C22: 중과 근거 시행령은 2주택 §167조의10, 3주택 이상 §167조의3 이다", () => {
@@ -229,9 +231,10 @@ test("tax-check-2#C31: '상가·토지'는 비사업용 토지·농지를 계산
   assert.ok(!ev("burdened-gift", 0).cautions.join("\n").includes("비사업용 토지(기본세율 +10%p"), "주택 결과에는 붙이지 않는다");
 });
 
-test("tax-check-2#C50: 생애최초 취득세 감면 한도는 200만 원, 소형 비아파트·인구감소지역 주택은 300만 원이다", () => {
+test("tax-check-2#C50: 생애최초 취득세 감면 한도는 200만 원, 소형 비아파트·인구감소지역 주택은 300만 원이고 2027년 확대분을 함께 적는다", () => {
   const t = alertText(ev("burdened-gift", 0));
-  assert.match(t, /생애최초 취득세 감면\(200만 원, 전용 60㎡ 이하 소형 비아파트·인구감소지역 주택은 300만 원 한도\)이 배제됩니다/);
+  // 지특법 §36의3①1호 라·바목(2026-12-31 공포, 시행 이후 납세의무 성립분): 소형 오피스텔과 40세 미만도 300만 원 한도
+  assert.match(t, /생애최초 취득세 감면\(200만 원, 전용 60㎡ 이하 소형 비아파트·인구감소지역 주택은 300만 원 한도\. 2027\.1\.1 이후 취득은 오피스텔도 대상이고, 40세 미만과 전용 60㎡ 이하 소형 오피스텔도 300만 원 한도\)이 배제됩니다/);
   assert.ok(!engine.includes("최대 200만 원"));
 });
 
