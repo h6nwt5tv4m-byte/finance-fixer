@@ -81,7 +81,11 @@ test("WCA-11: 경비율 추계 계산기가 1원 단위 정밀 금액과 2027 �
   assert.ok(getEl("r-exp").innerHTML.includes(`${Math.round(exp).toLocaleString("ko-KR")}원`), "인정경비 1원 정밀 표기");
   assert.ok(getEl("r-std").innerHTML.includes(`${std.toLocaleString("ko-KR")}원`), "기준경비율 1원 정밀 표기");
   assert.match(getEl("r-note").textContent, /2\.2%/);
-  assert.match(getEl("r-note").textContent, /5만원 미만 소액부징수/);
+  // 계속적·반복적 인적용역 사업소득은 소액부징수 대상이 아니다(소득세법 §86 1호 괄호, 시행령 §149의3)
+  assert.ok(!getEl("r-note").textContent.includes("5만원 미만"), "소액부징수 미징수 문구가 남아 있으면 안 됨");
+  assert.match(getEl("r-note").textContent, /1,000원 미만이어도 원천징수합니다\(§86 1호·시행령 §149의3\)/);
+  assert.ok(!RATES_HTML.includes("지급액 5만원 미만"), "안내 문단에도 미징수 문구가 없어야 함");
+  assert.match(RATES_HTML, /원천징수세액이 1,000원 미만이어도 원천징수합니다\(소득세법 제86조제1호, 같은 법 시행령 제149조의3\)/);
   assert.match(getEl("r-note").textContent, /의료보건용역·보험모집·방문판매·음료품배달/);
   assert.match(getEl("r-note").textContent, /소득세법 §129①3·부칙 §16/);
 
